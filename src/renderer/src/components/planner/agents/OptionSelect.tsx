@@ -41,7 +41,13 @@ export function OptionSelect({
   return (
     <Select
       value={value ?? NONE}
-      onValueChange={(next) => onChange(next === NONE ? null : next)}
+      onValueChange={(next) => {
+        // Radix emits '' while its option list catches up with a late-loaded catalog; that is not a choice.
+        if (next !== NONE && next !== value && !choices.some((c) => c.value === next)) {
+          return
+        }
+        onChange(next === NONE ? null : next)
+      }}
       disabled={props.disabled || loading || noChoices}
     >
       <SelectTrigger
