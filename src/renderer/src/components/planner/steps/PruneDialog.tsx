@@ -54,12 +54,12 @@ export function PruneDialog({
                 ? ` · ${t('planner.steps.pruneKept', 'Kept, in use: {{value0}}', { value0: keptText })}`
                 : '')
       )
+      setBusy(false)
       onOpenChange(false)
       onDone()
     } catch (error) {
-      toastError(toCliError(error))
-    } finally {
       setBusy(false)
+      toastError(toCliError(error))
     }
   }
 

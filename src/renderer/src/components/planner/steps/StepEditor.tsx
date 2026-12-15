@@ -105,14 +105,14 @@ export function StepEditor({
             ? t('planner.steps.unchanged', '{{value0}} is unchanged', { value0: ref })
             : t('planner.steps.saved', 'Saved {{value0}}', { value0: ref })
       )
+      setSaving(false)
       onSaved(saved.step.id)
     } catch (error) {
+      setSaving(false)
       const cli = toCliError(error)
       const found = cli.metadata?.problems
       setServerProblems(Array.isArray(found) ? found.map(String) : [])
       toastError(cli)
-    } finally {
-      setSaving(false)
     }
   }
 
