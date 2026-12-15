@@ -5,6 +5,7 @@ import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
 import { RailPageNotice } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
+import { PlannerButton } from '@/components/planner/PlannerButton'
 
 type Props = { model: TaskPageComposerActionsModel }
 
@@ -42,6 +43,7 @@ export function TaskPageListBands({
           <>
             <TaskPageSourceBar model={model} />
             {scope}
+            <PlannerButton disabledReason={showContext ? 'remote' : undefined} />
           </>
         }
         meta={showContext ? taskSourceContextSummary.label : undefined}

@@ -11,6 +11,7 @@ describe('checkCliRequest [new]', () => {
     ['object arg', { argv: ['plan', {}] }],
     ['argv not an array', { argv: 'plan list' }],
     ['--store flag', { argv: ['plan', 'list', '--store', '/tmp/x'] }],
+    ['--store=value flag', { argv: ['plan', 'list', '--store=/tmp/x'] }],
     ['--backend flag', { argv: ['plan', 'list', '--backend', 'x'] }],
     ['--env-file flag', { argv: ['plan', 'list', '--env-file', '/tmp/e'] }],
     ['missing uploaded file', { argv: ['import', '--path', '@file:missing.md'], files: {} }],
