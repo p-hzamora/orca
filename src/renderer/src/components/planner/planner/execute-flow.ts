@@ -1,13 +1,11 @@
 import { translate } from '@/i18n/i18n'
 import type {
-  DispatchOutcome,
   ExecuteModels,
   ExecutePorts,
   OrcaTarget
 } from '../../../../../shared/planner/planner-ports'
 import {
   buildCoordinatorPrompt,
-  buildDispatchArgs,
   coordinatorSteps,
   dispatchSteps,
   missingTargets,
@@ -47,7 +45,7 @@ async function resolveRepo(
   return repo
 }
 
-/** Dispatches every ready step on the worker model, then opens the coordinator terminal. Failures come back as a result. */
+/** Opens the coordinator terminal only: the coordinator creates its Run and dispatches every step with `--run`. Failures come back as a result. */
 export async function executePlan(
   id: string,
   ports: ExecutePorts,
@@ -76,17 +74,6 @@ export async function executePlan(
       repo,
       model: models.worker,
       ...(models.effort ? { effort: models.effort } : {})
-    }
-    for (const step of steps) {
-      const task = step.node ?? ''
-      let outcome: DispatchOutcome
-      try {
-        await ports.run(buildDispatchArgs(step, target))
-        outcome = { task, status: 'dispatched' }
-      } catch (error) {
-        outcome = { task, status: 'failed', message: messageOf(error) }
-      }
-      ports.onOutcome?.(outcome)
     }
     await ports.startCoordinator(
       buildCoordinatorPrompt({ plan: id, models, steps }),

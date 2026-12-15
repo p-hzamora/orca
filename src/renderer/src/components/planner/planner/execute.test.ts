@@ -1,99 +1,53 @@
-// Kind: new (design 2). Worker model fills `--model`; one failure never stops the rest.
+// Execute opens the coordinator only; the worker model is named in its prompt for every dispatch.
 import { describe, expect, it } from 'vitest'
-import type { ExecutePorts, OrcaTarget, Run } from '../../../../../shared/planner/planner-ports'
-import { buildDispatchArgs, type InstructionStep } from './execute'
+import type { ExecutePorts, Run } from '../../../../../shared/planner/planner-ports'
+import { withCatalogModels } from './agent-models'
+import { buildCoordinatorPrompt, type InstructionStep } from './execute'
 import { executePlan } from './execute-flow'
 
-const step = (node: string, extra = ''): InstructionStep => ({
+const step = (node: string): InstructionStep => ({
   kind: 'dispatch',
   node,
   commands: [
-    `orca-planner orca dispatch demo ${node} 1 --run <run-id> --repo <repo> --model claude-opus-5-5 ${extra}--yes`
+    `orca-planner orca dispatch demo ${node} 1 --run <run-id> --repo <repo> --model claude-opus-5-5 --yes`
   ]
 })
-const target: OrcaTarget = { run: 'run_1', repo: '/repo', model: 'claude-haiku-5-5' }
 
-describe('[new] buildDispatchArgs', () => {
-  it('replaces the model and keeps the effort', () => {
-    expect(buildDispatchArgs(step('contract', '--effort high '), target)).toEqual([
-      'orca',
-      'dispatch',
-      'demo',
-      'contract',
-      '1',
-      '--run',
-      'run_1',
-      '--repo',
-      '/repo',
-      '--model',
-      'claude-haiku-5-5',
-      '--effort',
-      'high',
-      '--yes'
-    ])
-  })
-  it('handles --model=X form', () => {
-    const s: InstructionStep = {
-      kind: 'dispatch',
-      node: 'a',
-      commands: ['orca-planner orca dispatch demo a 1 --model=x --yes']
-    }
-    expect(buildDispatchArgs(s, target)).toContain('claude-haiku-5-5')
-    expect(buildDispatchArgs(s, target).join(' ')).not.toContain('=x')
-  })
-})
-
-function ports(steps: InstructionStep[], failNode?: string) {
-  const dispatched: string[][] = []
-  const events: string[] = []
+function ports(steps: InstructionStep[]) {
+  const argvs: string[][] = []
+  const started: { prompt: string; model: string }[] = []
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fake answers by argv, so it cannot satisfy the generic Run result type.
   const run = (async (args: string[]) => {
-    if (args[0] === 'instructions') {
-      return { plan_id: 'demo', protocol: [], steps, blocked: [] }
-    }
-    if (args[0] === 'orca') {
-      events.push(`dispatch:${args[3]}`)
-      dispatched.push(args)
-      if (args[3] === failNode) {
-        throw new Error('boom')
-      }
-    }
-    return {}
+    argvs.push(args)
+    return { plan_id: 'demo', protocol: [], steps, blocked: [] }
   }) as Run
   const p: ExecutePorts = {
     run,
-    startCoordinator: async () => {
-      events.push('coordinator')
+    startCoordinator: async (prompt, _target, model) => {
+      started.push({ prompt, model })
     },
     readConfig: async () => ({ repo: '/repo', model: 'claude-haiku-5-5' }),
     saveConfig: async () => {},
     askTargets: async () => null
   }
-  return { p, dispatched, events }
+  return { p, argvs, started }
 }
 
 describe('[new] executePlan', () => {
   const models = { coordinator: 'claude-opus-5-5', worker: 'claude-haiku-5-5' }
-  it('dispatches every ready step with the worker model, then starts the coordinator', async () => {
-    const { p, dispatched, events } = ports([step('intake'), step('contract')])
+  it('runs no dispatch itself and starts the coordinator with the worker model in its prompt', async () => {
+    const { p, argvs, started } = ports([step('intake'), step('contract')])
     expect(await executePlan('demo', p, models)).toEqual({ status: 'started' })
-    expect(dispatched.every((a) => a.includes('claude-haiku-5-5'))).toBe(true)
-    expect(events).toEqual(['dispatch:intake', 'dispatch:contract', 'coordinator'])
-  })
-  it('one failed dispatch does not stop the others', async () => {
-    const { p, events } = ports([step('a'), step('b'), step('c')], 'b')
-    await executePlan('demo', p, models)
-    expect(events.filter((e) => e.startsWith('dispatch'))).toEqual([
-      'dispatch:a',
-      'dispatch:b',
-      'dispatch:c'
-    ])
+    expect(argvs.every((a) => a[0] === 'instructions')).toBe(true)
+    expect(started).toHaveLength(1)
+    expect(started[0]?.model).toBe('claude-opus-5-5')
+    expect(started[0]?.prompt).toContain('--model claude-haiku-5-5')
   })
   it('cancel from the repository prompt launches nothing', async () => {
-    const { p, events } = ports([step('a')])
+    const { p, started } = ports([step('a')])
     const noRepo: ExecutePorts = { ...p, readConfig: async () => ({}) }
     expect(await executePlan('demo', noRepo, models)).toEqual({ status: 'cancelled' })
-    expect(events).toEqual([])
+    expect(started).toEqual([])
   })
   it('coordinator launch failure is returned, not thrown', async () => {
     const { p } = ports([step('a')])
@@ -107,5 +61,26 @@ describe('[new] executePlan', () => {
       status: 'failed',
       message: 'no terminal'
     })
+  })
+  it('names an effort in the prompt only when one is chosen', () => {
+    const prompt = buildCoordinatorPrompt({
+      plan: 'demo',
+      models: { ...models, effort: 'high' },
+      steps: []
+    })
+    expect(prompt).toContain('--effort high')
+  })
+})
+
+describe('[new] withCatalogModels', () => {
+  const catalog = { agents: [{ id: 'codex', models: [{ id: 'gpt-a', label: 'A', efforts: [] }] }] }
+  it('swaps a model the catalog lacks for its first model, keeps a listed one', () => {
+    expect(withCatalogModels({ coordinator: 'claude-opus-5-5', worker: 'gpt-a' }, catalog)).toEqual(
+      { coordinator: 'gpt-a', worker: 'gpt-a' }
+    )
+  })
+  it('keeps the choice when the catalog is empty', () => {
+    const chosen = { coordinator: 'claude-opus-5-5', worker: 'claude-sonnet-5-5' }
+    expect(withCatalogModels(chosen, { agents: [] })).toEqual(chosen)
   })
 })

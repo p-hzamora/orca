@@ -16,11 +16,6 @@ export type ExecuteModels = {
 }
 export type TargetKey = 'repo' | 'model'
 export type TargetConfig = { readonly repo?: string; readonly model?: string }
-export type DispatchOutcome = {
-  readonly task: string
-  readonly status: 'dispatched' | 'failed'
-  readonly message?: string
-}
 
 export type Run = <T>(
   args: string[],
@@ -43,7 +38,6 @@ export type TargetPrompterPort = {
 
 export type ExecutePorts = {
   run: Run
-  onOutcome?(o: DispatchOutcome): void
 } & OrcaOrchestrationPort &
   OrcaConfigPort &
   TargetPrompterPort

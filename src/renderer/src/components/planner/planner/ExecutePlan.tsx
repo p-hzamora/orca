@@ -26,7 +26,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
 import type {
-  DispatchOutcome,
   ExecuteModels,
   TargetKey,
   TargetPrompterPort
@@ -35,7 +34,7 @@ import type { Plan } from '../../../../../shared/planner/planner-types'
 import { EffortSelect } from '../agents/selects'
 import { loadModels, saveModels } from '../lib/execute-models'
 import { toastOk } from '../lib/toasts'
-import { agentOfModel } from './agent-models'
+import { agentOfModel, withCatalogModels } from './agent-models'
 import {
   buildCoordinatorPrompt,
   dispatchSteps,
@@ -71,7 +70,7 @@ function ModelMenu({
         <SelectValue placeholder={t('planner.agents.loading', 'Loading models…')} />
       </SelectTrigger>
       <SelectContent>
-        {known ? null : <SelectItem value={value}>{value}</SelectItem>}
+        {known || models !== undefined ? null : <SelectItem value={value}>{value}</SelectItem>}
         {(models?.agents ?? []).map((agent) => (
           <SelectGroup key={agent.id}>
             <SelectLabel>{agent.id}</SelectLabel>
@@ -105,7 +104,6 @@ export function ExecutePlan({
   const [open, setOpen] = useState(false)
   const [running, setRunning] = useState(false)
   const [asking, setAsking] = useState<Asking | null>(null)
-  const [outcomes, setOutcomes] = useState<DispatchOutcome[]>([])
   const [result, setResult] = useState<ExecuteResult | null>(null)
   const [models, setModels] = useState<ExecuteModels>(loadModels)
   const [orcaModels, setOrcaModels] = useState<OrcaModels | undefined>(undefined)
@@ -126,7 +124,12 @@ export function ExecutePlan({
     }
     let live = true
     flows.orca.models().then(
-      (loaded) => live && setOrcaModels(loaded),
+      (loaded) => {
+        if (live) {
+          setOrcaModels(loaded)
+          setModels((current) => withCatalogModels(current, loaded))
+        }
+      },
       (error: unknown) =>
         live && setModelsError(error instanceof Error ? error.message : String(error))
     )
@@ -151,15 +154,13 @@ export function ExecutePlan({
 
   const send = async (): Promise<void> => {
     setRunning(true)
-    setOutcomes([])
     setResult(null)
     const askTargets: TargetPrompterPort['askTargets'] = (missing) =>
       new Promise((resolve) => setAsking({ missing, resolve }))
     const reply = await flows.execute({
       id: plan.id,
       models,
-      askTargets,
-      onOutcome: (o) => setOutcomes((all) => [...all, o])
+      askTargets
     })
     setAsking(null)
     setRunning(false)
@@ -186,7 +187,6 @@ export function ExecutePlan({
           return
         }
         setResult(null)
-        setOutcomes([])
         setOpen(true)
       }}
     >
@@ -286,20 +286,6 @@ export function ExecutePlan({
               {running && !asking ? (
                 <p className="text-muted-foreground">{t('planner.execute.running', 'Running…')}</p>
               ) : null}
-              {outcomes.map((o) => (
-                <p key={o.task} className="flex justify-between gap-2">
-                  <span className="font-mono">{o.task}</span>
-                  <span
-                    className={o.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}
-                  >
-                    {o.status === 'failed'
-                      ? t('planner.execute.dispatchFailed', 'failed: {{value0}}', {
-                          value0: o.message ?? ''
-                        })
-                      : t('planner.execute.dispatched', 'dispatched')}
-                  </span>
-                </p>
-              ))}
               {result?.status === 'started' ? (
                 <p className="text-muted-foreground">
                   {t('planner.execute.coordinatorStarted', 'Coordinator started.')}

@@ -35693,8 +35693,6 @@
       "coordinatorModel": "Coordinator model",
       "coordinatorStarted": "Coordinator started.",
       "description": "Opens a coordinator agent terminal that runs the plan on the worker model.",
-      "dispatchFailed": "failed: {{value0}}",
-      "dispatched": "dispatched",
       "effort": "Worker effort",
       "instructionsError": "Cannot read instructions: {{value0}}",
       "nothingToRun": "Nothing is ready to execute.",

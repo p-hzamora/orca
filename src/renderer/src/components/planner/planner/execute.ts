@@ -1,8 +1,7 @@
-/** Execute a plan in Orca: domain rules, prompt text and dispatch argv. Pure, no I/O. */
+/** Execute a plan in Orca: domain rules and the coordinator prompt. Pure, no I/O. */
 import type { Worker } from '../../../../../shared/planner/planner-types'
 import type {
   ExecuteModels,
-  OrcaTarget,
   TargetConfig,
   TargetKey
 } from '../../../../../shared/planner/planner-ports'
@@ -25,10 +24,6 @@ export type ExecuteBlock = 'outside-orca' | 'done' | 'nothing-ready'
 
 export class InvalidInstructions extends Error {
   readonly code = 'invalid_instructions'
-}
-
-export class InvalidDispatchStep extends Error {
-  readonly code = 'invalid_dispatch_step'
 }
 
 const BLOCK_TEXT: Record<ExecuteBlock, { key: string; text: string }> = {
@@ -122,72 +117,6 @@ export function dispatchSteps(i: Instructions): InstructionStep[] {
 
 export function coordinatorSteps(i: Instructions): InstructionStep[] {
   return i.steps.filter((s) => s.kind === 'decide' || s.kind === 'approve')
-}
-
-/** Sets the value of `--model` (or `--model=`); appends the flag when the command has none. */
-function withModel(args: string[], model: string): string[] {
-  const at = args.findIndex((a) => a === '--model' || a.startsWith('--model='))
-  if (at === -1) {
-    return [...args, '--model', model]
-  }
-  if (args[at] !== '--model') {
-    return [...args.slice(0, at), '--model', model, ...args.slice(at + 1)]
-  }
-  return [...args.slice(0, at + 1), model, ...args.slice(at + 2)]
-}
-
-/** Sets the value of `--effort` when the dialog chose one; otherwise the printed effort stays. */
-function withEffort(args: string[], effort: string | undefined): string[] {
-  if (!effort) {
-    return args
-  }
-  const at = args.findIndex((a) => a === '--effort' || a.startsWith('--effort='))
-  if (at === -1) {
-    return [...args, '--effort', effort]
-  }
-  return [
-    ...args.slice(0, at),
-    '--effort',
-    effort,
-    ...args.slice(args[at] === '--effort' ? at + 2 : at + 1)
-  ]
-}
-
-/** Drops `--run <run-id>` when no Run exists yet: the coordinator creates its own. */
-function withoutRun(args: string[]): string[] {
-  const at = args.indexOf('--run')
-  return at === -1 ? args : [...args.slice(0, at), ...args.slice(at + 2)]
-}
-
-/**
- * The step's dispatch argv with its placeholders filled in. The target's model wins over the one the
- * command names (the declared worker's or `[orca] model`); a printed `--effort` stays.
- */
-export function buildDispatchArgs(step: InstructionStep, target: OrcaTarget): string[] {
-  const line = step.commands[0]
-  if (!line || !line.trim()) {
-    throw new InvalidDispatchStep(`Task ${step.node ?? '?'} has no dispatch command.`)
-  }
-  const tokens = line.trim().split(/\s+/)
-  if (tokens[0] === 'orca-planner') {
-    tokens.shift()
-  }
-  const values: Record<string, string> = {
-    '<run-id>': target.run,
-    '<repo>': target.repo,
-    '<model>': target.model
-  }
-  let args = tokens.map((token) => {
-    let out = token
-    for (const [placeholder, value] of Object.entries(values)) {
-      out = out.replaceAll(placeholder, value)
-    }
-    return out
-  })
-  if (target.run === '') {
-    args = withoutRun(args)
-  }
-  return withEffort(withModel(args, target.model), target.effort)
 }
 
 /** The message the coordinator terminal starts with: it creates the Run and dispatches on the worker model. */
