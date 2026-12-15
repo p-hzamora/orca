@@ -40,6 +40,24 @@ Plan actions:
 
 For plans with sub-workflows, the **Instances** menu filters cards by instance path (for example `first.build`), and **Group by instance** adds a heading per instance.
 
+## Steps tab
+
+The Steps tab lists every step in the orca-planner store. Search by text, and filter by scope: **All**, **Project** or **User** (your choice is remembered).
+
+Select a step to open it. Tabs: **Edit**, **YAML** and **Brief**.
+
+- **Edit**: id, kind, profile, description, prompt, inputs, outputs, writes, forbidden reads, tools, optional skills, params and done-when checks. Under **Role and variant** set the role (`implements`) and the variant; give both or neither. Under **Worker** pick the agent, model and effort the step runs with.
+- **Prompt**: type `/` to mention a skill and `@` to mention an agent. Mentions not marked optional become the step's required skills and agents.
+- **Brief**: the message an executor receives for that step version (`orca-planner step brief ID@VERSION`).
+
+Actions:
+
+- **Save** validates the step, then creates or edits it. Saving a pinned step writes the next version. A task needs at least one done-when check.
+- **Delete** removes a step after a confirmation.
+- **Prune** removes old versions in each store after a confirmation, and reports what was removed and which versions stay because plans use them.
+
+Every action runs through the CLI. If it fails, the toast shows the CLI error code and its next steps (for example `step_exists`).
+
 ## Developer log
 
 Turn on **Developer log** in the page header to list every `orca-planner` call Orca makes: its arguments, result and time, with a copyable command.

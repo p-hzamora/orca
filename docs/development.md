@@ -75,6 +75,23 @@ The Planner page (Tasks header button) drives the external `orca-planner` CLI. U
 
 `planner:run` accepts only a non-empty array of strings starting with an allow-listed group (`plan task decision workflow step instructions program orca import`). `--store`, `--backend` and `--env-file` are refused; `import` takes only known flags and uploaded `@file:NAME` documents. Main runs the CLI with an argv array and no shell.
 
+### Steps tab
+
+`components/planner/steps/` is the Steps tab feature, mounted by `panels/StepsPanel.tsx`; `components/planner/mentions/` is the `/skill` and `@agent` textarea (catalog via `window.api.planner.catalog()`). Pure logic: `steps/model.ts` (step YAML parse/serialize, required skills and agents from the prompt), `steps/prune.ts`, `mentions/query.ts`. Saves send the YAML as `files: {'step.yaml': text}` and run `step validate`, then `step create|edit ID --from @file:step.yaml --yes`. No new IPC channels.
+
+Gotchas:
+
+- `agents/OptionSelect.tsx` ignores values that are neither the marker, the current value nor a choice. Radix Select emits an empty value while options catch up with the late-loaded model catalog, which used to clear a saved worker model and effort.
+- Avoid `try/finally` in the steps dialogs; the react-compiler ratchet counts it as a bailout (baseline 0).
+- Merging this plan hit a conflict in the protected copy keys; resolve it keeping both sides.
+- Hidden renderers never fire `requestAnimationFrame`, so CDP screenshots hang. Verify with DOM text, and use an isolated profile (`ORCA_E2E_USER_DATA_DIR` plus `HOME`). Attaching to a running Orca's CDP port touches the real profile, and a built app launched without isolation ran pty history GC on the real profile and pruned 12 orphaned dirs.
+
+Verify:
+
+```bash
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/steps/model.test.ts src/renderer/src/components/planner/steps/prune.test.ts src/renderer/src/components/planner/mentions/query.test.ts --maxWorkers=2
+```
+
 ### Planner tab (board)
 
 `components/planner/planner/` is the Planner tab feature; `panels/BoardPanel.tsx` mounts `PlannerBoardView`. Pure logic lives in `board.ts` (columns, cards, instance path grouping), `edit.ts` and `execute.ts`; flows (`edit-flow.ts`, `execute-flow.ts`) use the shared ports, wired in `flows.ts`. The board polls through `useCli` from `lib/`. No new IPC channels: everything goes through `window.api.planner.run`.
