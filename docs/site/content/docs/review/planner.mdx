@@ -19,6 +19,27 @@ The page shows "orca-planner is not installed" with the install command. Use the
 
 Click **Save**, then **Try again**.
 
+## Planner tab: the board
+
+The Planner tab shows one plan at a time as a board with six columns: Blocked, Ready, In progress, Needs you, Failed and Done. It polls the CLI, so changes made by agents or by `orca-planner` in another terminal appear without a reload. Polling pauses while the window is hidden.
+
+Pick a plan from the plan picker, or create one with **New plan**: choose a workflow and version, fill in its parameters and set **Human in the loop**. Click a card to open the task drawer.
+
+In the task drawer you can:
+
+- **Claim** a ready task, then **Complete** it with notes and evidence. Evidence is a flat list of file paths; the CLI stores each file under `evidence/<task>/<task>-1/`.
+- **Fail** or **Retry** a task.
+- **Approve** a gate, or **Decide** with an optional reason. On a loop gate, choosing retry with a reason reopens the loop and records the reason.
+- Open **Brief** to see the full message an executor receives, and copy the `orca-planner orca dispatch ... --model <model>` command.
+
+Plan actions:
+
+- **Edit plan** (pencil on the plan header): change parameters and the human-in-the-loop flag. It is disabled once any task has started.
+- **Delete plan**: the dialog lists what is removed. A plan with unfinished work needs **Delete unfinished work** ticked first.
+- **Execute plan**: pick the coordinator and worker agent, model and effort. Orca opens a background coordinator terminal; the coordinator creates the Run and dispatches ready tasks with the worker model. The button is disabled when nothing is ready or outside Orca. If no repository is configured, Orca asks for one.
+
+For plans with sub-workflows, the **Instances** menu filters cards by instance path (for example `first.build`), and **Group by instance** adds a heading per instance.
+
 ## Developer log
 
 Turn on **Developer log** in the page header to list every `orca-planner` call Orca makes: its arguments, result and time, with a copyable command.
