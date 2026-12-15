@@ -1,5 +1,6 @@
 /** The Execute dialog's last model choice, remembered in Orca's planner settings (one global choice, not per plan). */
 import type { ExecuteModels } from '../../../../../shared/planner/planner-ports'
+import { isRecord, parseExecuteModels } from '../../../../../shared/planner/planner-guards'
 import { readCache, writeCache } from './settings-cache'
 
 export const MODELS_STORAGE_KEY = 'orca-planner-gui.execute-models'
@@ -21,7 +22,7 @@ const settingsStore: Store = {
   },
   setItem: (key, value) => {
     if (key === MODELS_STORAGE_KEY) {
-      writeCache({ executeModels: JSON.parse(value) as ExecuteModels })
+      writeCache({ executeModels: parseExecuteModels(JSON.parse(value)) })
     }
   }
 }
@@ -29,7 +30,8 @@ const settingsStore: Store = {
 export function loadModels(store: Store | undefined = settingsStore): ExecuteModels {
   try {
     const raw = store?.getItem(MODELS_STORAGE_KEY)
-    const v = raw ? (JSON.parse(raw) as Partial<Record<keyof ExecuteModels, unknown>> | null) : null
+    const parsed: unknown = raw ? JSON.parse(raw) : null
+    const v = isRecord(parsed) ? parsed : null
     return {
       coordinator: known(v?.coordinator, DEFAULT_MODELS.coordinator),
       worker: known(v?.worker, DEFAULT_MODELS.worker)
