@@ -1,0 +1,211 @@
+import { FileText, Monitor } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
+import {
+  checkPage,
+  DEFAULT_PAGE,
+  pageSize,
+  type Orientation,
+  type PageSpec,
+  type Preset
+} from './page'
+import type { Target } from './settings'
+
+type PageControlProps = {
+  page: Target
+  /** How big the drawing as it stands prints on the page; null on a Free page or the screen. */
+  fit: number | null
+  disabled?: boolean
+  onChange: (t: Target) => void
+}
+
+const short = (p: PageSpec): string =>
+  p.preset === 'custom' ? `${pageSize(p).width}×${pageSize(p).height}` : p.preset
+
+const num = (v: string): number => (v === '' ? Number.NaN : Number(v))
+const shown = (n: number): string | number => (Number.isNaN(n) ? '' : n)
+
+/** The page the editor lays the flow out for: the screen, Free (one band), or a sheet the flow is folded to fill. */
+const ORIENTATIONS: Orientation[] = ['portrait', 'landscape']
+
+export function PageControl({
+  page: target,
+  fit,
+  disabled,
+  onChange
+}: PageControlProps): React.JSX.Element {
+  const t = useTranslate()
+  const page = target === 'screen' ? null : target
+  const p = page ?? DEFAULT_PAGE
+  const problems = page ? checkPage(page) : []
+  const set = (next: Partial<PageSpec>): void => onChange({ ...p, ...next })
+  const choice = target === 'screen' ? 'screen' : page ? page.preset : 'free'
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={t('planner.workflows.page.label', 'Page')}
+          disabled={disabled}
+        >
+          {target === 'screen' ? (
+            <Monitor />
+          ) : (
+            <FileText className={cn(page?.orientation === 'landscape' && '-rotate-90')} />
+          )}
+          <span>
+            {target === 'screen'
+              ? t('planner.workflows.page.screen', 'Screen')
+              : page
+                ? short(page)
+                : t('planner.workflows.page.free', 'Free')}
+          </span>
+          {page && fit !== null ? (
+            <span className="text-xs text-muted-foreground">{Math.round(fit * 100)}%</span>
+          ) : null}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64">
+        <div className="space-y-3 text-sm">
+          <div className="space-y-1">
+            <span className="text-xs text-muted-foreground">
+              {t('planner.workflows.page.layoutFor', 'Lay the flow out for')}
+            </span>
+            <Select
+              value={choice}
+              onValueChange={(v) =>
+                v === 'free'
+                  ? onChange(null)
+                  : v === 'screen'
+                    ? onChange('screen')
+                    : // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the select only offers Preset values.
+                      set({ preset: v as Preset })
+              }
+            >
+              <SelectTrigger
+                aria-label={t('planner.workflows.page.size', 'Page size')}
+                className="w-full"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="screen">
+                  {t('planner.workflows.page.screen', 'Screen')}
+                </SelectItem>
+                <SelectItem value="free">{t('planner.workflows.page.free', 'Free')}</SelectItem>
+                <SelectItem value="A4">{t('planner.workflows.page.a4', 'DIN A4')}</SelectItem>
+                <SelectItem value="A3">{t('planner.workflows.page.a3', 'DIN A3')}</SelectItem>
+                <SelectItem value="custom">
+                  {t('planner.workflows.page.custom', 'Custom…')}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {!page ? (
+            <p className="text-xs text-muted-foreground">
+              {target === 'screen'
+                ? t(
+                    'planner.workflows.page.screenHint',
+                    'Folds the flow to the shape of the canvas. Free keeps it on one axis; A4, A3 or Custom fold it for printing.'
+                  )
+                : t('planner.workflows.page.freeHint', 'One band, as long as the flow.')}
+            </p>
+          ) : (
+            <>
+              {page.preset === 'custom' ? (
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1">
+                    <span className="text-xs text-muted-foreground">
+                      {t('planner.workflows.page.width', 'Width (mm)')}
+                    </span>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={shown(page.width)}
+                      onChange={(e) => set({ width: num(e.target.value) })}
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-xs text-muted-foreground">
+                      {t('planner.workflows.page.height', 'Height (mm)')}
+                    </span>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={shown(page.height)}
+                      onChange={(e) => set({ height: num(e.target.value) })}
+                    />
+                  </label>
+                </div>
+              ) : null}
+              <div
+                role="radiogroup"
+                aria-label={t('planner.workflows.page.orientation', 'Orientation')}
+                className="flex rounded-md border border-input p-0.5"
+              >
+                {ORIENTATIONS.map((o) => (
+                  <button
+                    key={o}
+                    type="button"
+                    role="radio"
+                    aria-checked={page.orientation === o}
+                    onClick={() => set({ orientation: o })}
+                    className={cn(
+                      'flex h-7 flex-1 items-center justify-center rounded-sm text-xs',
+                      page.orientation === o
+                        ? 'bg-accent text-foreground'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {o === 'portrait'
+                      ? t('planner.workflows.page.portrait', 'Portrait')
+                      : t('planner.workflows.page.landscape', 'Landscape')}
+                  </button>
+                ))}
+              </div>
+              <label className="block space-y-1">
+                <span className="text-xs text-muted-foreground">
+                  {t('planner.workflows.page.margin', 'Margin (mm)')}
+                </span>
+                <Input
+                  type="number"
+                  min={0}
+                  value={shown(page.margin)}
+                  onChange={(e) => set({ margin: num(e.target.value) })}
+                />
+              </label>
+              {problems.length > 0 ? (
+                <ul className="space-y-0.5 text-xs text-destructive">
+                  {problems.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  {t('planner.workflows.page.size_mm', '{{value0}} × {{value1}} mm', {
+                    value0: pageSize(page).width,
+                    value1: pageSize(page).height
+                  })}
+                  {fit !== null
+                    ? ` · ${t('planner.workflows.page.fits', 'Fits at {{value0}}%', { value0: Math.round(fit * 100) })}`
+                    : ''}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
