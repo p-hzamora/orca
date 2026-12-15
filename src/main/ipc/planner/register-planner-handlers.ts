@@ -21,7 +21,7 @@ import {
   writePlannerSettings
 } from './planner-config'
 import { readLayouts, saveLayout, validLayoutId } from './planner-layouts'
-import { createOrcaRun, listOrcaModels, startOrcaCoordinator } from './planner-orca'
+import { listOrcaModels, startOrcaCoordinator } from './planner-orca'
 
 function requireString(value: unknown, name: string): string {
   if (!isValidTargetValue(value)) {
@@ -33,7 +33,7 @@ function requireString(value: unknown, name: string): string {
 function parseTarget(value: unknown): OrcaTarget {
   const v = isRecord(value) ? value : {}
   return {
-    run: requireString(v.run, 'run'),
+    run: typeof v.run === 'string' ? v.run : '',
     repo: requireString(v.repo, 'repo'),
     model: requireString(v.model, 'model')
   }
@@ -106,12 +106,6 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
   handle(C.orcaModels, async () =>
     listOrcaModels(runtime, (await readPlannerSettings()).projectFolder)
   )
-  handle(C.orcaCreateRun, (objective) => {
-    if (typeof objective !== 'string' || objective.trim() === '' || objective.startsWith('-')) {
-      throw new Error('objective must be a non-empty string.')
-    }
-    return createOrcaRun(runtime, objective)
-  })
   handle(C.orcaStartCoordinator, async (prompt, target, model) => {
     const checkedTarget = parseTarget(target)
     const checkedModel = requireString(model, 'model')
