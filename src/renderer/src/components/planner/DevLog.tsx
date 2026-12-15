@@ -88,7 +88,6 @@ export function DevLog(): React.JSX.Element {
   const calls = useSyncExternalStore(subscribeCallLog, getCallLog)
   return (
     <section
-      role="region"
       aria-label={t('planner.devLog.title', 'Developer CLI log')}
       className="flex min-h-0 flex-1 flex-col"
     >
@@ -111,6 +110,7 @@ export function DevLog(): React.JSX.Element {
       ) : (
         <ul
           tabIndex={0}
+          aria-label={t('planner.devLog.title', 'Developer CLI log')}
           className="min-h-0 flex-1 overflow-auto outline-none scrollbar-sleek focus-visible:ring-2 focus-visible:ring-ring"
         >
           {calls.map((call) => (
