@@ -4,6 +4,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 
+const INSTALL_COMMAND = 'uv tool install orca-planner'
+
 export type PlannerPathsDraft = { cliPath: string; projectFolder: string }
 
 /** Shown when `orca-planner` cannot run: how to install it, and where to point Orca at it and at the project folder. */
@@ -55,7 +57,7 @@ export function InstallEmptyState({
           )}
         </p>
         <code className="w-fit rounded-md bg-muted px-2 py-1 font-mono text-xs">
-          uv tool install orca-planner
+          {INSTALL_COMMAND}
         </code>
       </div>
       <form onSubmit={submit} className="flex flex-col gap-3">

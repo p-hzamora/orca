@@ -11,27 +11,28 @@ import {
   EAGER_RPC_METHODS
 } from '../../runtime/rpc/methods/eager-rpc-method-registry'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../runtime-client/desktop-renderer-runtime-capabilities'
+import { isRecord, isStringList } from '../../../shared/planner/planner-guards'
 import { agentOfModel, workerSpec } from './planner-dispatch'
+
+function installedAgentIds(reply: unknown): string[] {
+  return isRecord(reply) && isStringList(reply.agents) ? reply.agents : []
+}
 
 const PLANNER_COORDINATOR = 'planner-gui'
 
-type RpcOutcome =
-  | { ok: true; result: unknown }
-  | { ok: false; error: { code?: string; message: string } }
-
 let dispatcher: RpcDispatcher | undefined
 
-function callRuntime(
+async function call(
   runtime: OrcaRuntimeService,
   method: string,
   params: unknown
-): Promise<RpcOutcome> {
+): Promise<unknown> {
   dispatcher ??= new RpcDispatcher({
     runtime,
     methods: EAGER_RPC_METHODS,
     lazyGroups: DEFAULT_LAZY_RPC_METHOD_GROUPS
   })
-  return dispatcher.dispatch(
+  const response = await dispatcher.dispatch(
     {
       id: 'planner-ipc',
       authToken: 'planner-ipc',
@@ -45,35 +46,24 @@ function callRuntime(
       clientKind: 'runtime',
       clientCapabilities: DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES
     }
-  ) as Promise<RpcOutcome>
-}
-
-async function call<T>(runtime: OrcaRuntimeService, method: string, params: unknown): Promise<T> {
-  const outcome = await callRuntime(runtime, method, params)
-  if (!outcome.ok) {
-    throw new Error(outcome.error.message)
+  )
+  if (!response.ok) {
+    throw new Error(response.error.message)
   }
-  return outcome.result as T
+  return response.result
 }
 
 /** Installed agents with the models (and efforts) Orca lists for each, as `orca agent models` does. */
 export async function listOrcaModels(runtime: OrcaRuntimeService): Promise<OrcaModels> {
-  const { agents: installed } = await call<{ agents: string[] }>(
-    runtime,
-    'preflight.installedAgents',
-    {}
-  )
+  const installed = installedAgentIds(await call(runtime, 'preflight.installedAgents', {}))
   const agents: OrcaModels['agents'] = []
   for (const id of installed) {
     try {
-      const catalog = await call<AgentSessionModelCatalogResult>(
-        runtime,
-        'agentSession.modelCatalog',
-        {
-          agent: id,
-          waitForListing: true
-        }
-      )
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: agentSession.modelCatalog is typed AgentSessionModelCatalogResult by its RPC contract.
+      const catalog = (await call(runtime, 'agentSession.modelCatalog', {
+        agent: id,
+        waitForListing: true
+      })) as AgentSessionModelCatalogResult
       if (catalog.origin === 'unknown') {
         continue
       }
@@ -96,11 +86,12 @@ export async function createOrcaRun(
   runtime: OrcaRuntimeService,
   objective: string
 ): Promise<string> {
-  const reply = await call<{ run?: { id?: unknown } }>(runtime, 'orchestration.runCreate', {
+  const reply = await call(runtime, 'orchestration.runCreate', {
     objective,
     from: PLANNER_COORDINATOR
   })
-  const id = reply.run?.id
+  const run = isRecord(reply) ? reply.run : undefined
+  const id = isRecord(run) ? run.id : undefined
   if (typeof id !== 'string' || id === '') {
     throw new Error('Orca returned no run id.')
   }

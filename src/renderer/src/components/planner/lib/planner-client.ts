@@ -7,6 +7,7 @@ import type {
   ImageReadReply,
   RunOptions
 } from '../../../../../shared/planner/planner-types'
+import { translate } from '@/i18n/i18n'
 import { pushCall } from './call-log'
 
 export class CliFailure extends Error {
@@ -74,6 +75,7 @@ export async function run<T>(args: string[], options: RunOptions = {}): Promise<
   if (!reply.ok) {
     throw new CliFailure(reply.error)
   }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the caller names the result type of the command it runs; the CLI envelope is untyped JSON.
   return reply.value as T
 }
 
@@ -147,15 +149,19 @@ export async function importImagePreview(
   let attempt = 0
   while (reply.status !== 'done' || !reply.diagram) {
     if (!reply.handle) {
-      throw new CliFailure({ code: 'error', message: 'The planner returned no read handle.' })
+      throw new CliFailure({ code: 'error', message: translate('planner.import.noHandle', 'The planner returned no read handle.') })
     }
     if (now() - began >= timeoutMs) {
       throw new CliFailure({
         code: 'vision_worker_timeout',
-        message: `The Orca worker did not finish reading the image within ${timeoutMs / 1000} seconds.`,
+        message: translate(
+          'planner.import.timeout',
+          'The Orca worker did not finish reading the image within {{value0}} seconds.',
+          { value0: timeoutMs / 1000 }
+        ),
         next_steps: [
-          'Try again, or use a smaller or clearer image.',
-          'Check the worker in the Orca workspace.'
+          translate('planner.import.retryHint', 'Try again, or use a smaller or clearer image.'),
+          translate('planner.import.checkWorker', 'Check the worker in the Orca workspace.')
         ]
       })
     }

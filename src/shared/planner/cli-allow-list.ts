@@ -1,4 +1,5 @@
 /** Security boundary: which orca-planner commands the renderer may run. Pure, used by the main process. */
+import { isRecord, isStringList } from './planner-guards'
 import type { CliError, FileEntry } from './planner-types'
 
 const COMMANDS: ReadonlySet<string> = new Set([
@@ -40,15 +41,7 @@ function isFileEntry(value: unknown): value is FileEntry {
   if (typeof value === 'string') {
     return true
   }
-  if (typeof value !== 'object' || value === null) {
-    return false
-  }
-  const keys = Object.keys(value)
-  return (
-    keys.length === 1 &&
-    keys[0] === 'base64' &&
-    typeof (value as { base64: unknown }).base64 === 'string'
-  )
+  return isRecord(value) && Object.keys(value).length === 1 && typeof value.base64 === 'string'
 }
 
 function importProblem(argv: readonly string[]): string | null {
@@ -93,14 +86,13 @@ function importProblem(argv: readonly string[]): string | null {
 
 /** Validates an untrusted request; never throws. */
 export function checkCliRequest(req: unknown): CliRequestCheck {
-  if (typeof req !== 'object' || req === null) {
+  if (!isRecord(req)) {
     return refuse('Send an object.')
   }
-  const { argv, files } = req as Record<string, unknown>
-  if (!Array.isArray(argv) || argv.length === 0 || !argv.every((a) => typeof a === 'string')) {
+  const { argv: args, files } = req
+  if (!isStringList(args) || args.length === 0) {
     return refuse('argv must be a non-empty list of strings.')
   }
-  const args = argv as string[]
   if (!COMMANDS.has(args[0])) {
     return refuse(`Unknown command group '${args[0]}'.`)
   }
@@ -110,7 +102,7 @@ export function checkCliRequest(req: unknown): CliRequestCheck {
   }
   const checkedFiles: Record<string, FileEntry> = {}
   if (files !== undefined) {
-    if (typeof files !== 'object' || files === null || Array.isArray(files)) {
+    if (!isRecord(files)) {
       return refuse('files must be an object.')
     }
     for (const [name, entry] of Object.entries(files)) {

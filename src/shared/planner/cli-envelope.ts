@@ -5,7 +5,7 @@ export type CliEnvelope = { ok: true; result: unknown } | { ok: false; error: Cl
 
 export function parseCliEnvelope(stdout: string, stderr: string): CliEnvelope {
   try {
-    const parsed = JSON.parse(stdout) as { ok?: unknown; result?: unknown; error?: CliError }
+    const parsed: { ok?: unknown; result?: unknown; error?: CliError } = JSON.parse(stdout)
     if (parsed.ok === true) {
       return { ok: true, result: parsed.result }
     }

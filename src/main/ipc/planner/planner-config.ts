@@ -7,6 +7,7 @@ import {
   type PlannerSettings
 } from '../../../shared/planner/planner-channels'
 import type { TargetConfig } from '../../../shared/planner/planner-ports'
+import { isErrnoCode, isRecord, parseExecuteModels } from '../../../shared/planner/planner-guards'
 
 type TargetKey = 'repo' | 'model'
 
@@ -26,14 +27,9 @@ function settingsFile(): string {
   return path.join(app.getPath('userData'), 'planner', 'settings.json')
 }
 
-function isModels(value: unknown): value is { coordinator: string; worker: string } {
-  const v = value as { coordinator?: unknown; worker?: unknown } | null
-  return typeof v?.coordinator === 'string' && typeof v?.worker === 'string'
-}
-
 /** Keeps only well-typed fields, so a hand-edited file cannot feed the CLI runner a bad value. */
 function normalize(raw: unknown): PlannerSettings {
-  const v = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
+  const v = isRecord(raw) ? raw : {}
   return {
     cliPath:
       typeof v.cliPath === 'string' && v.cliPath.trim() !== ''
@@ -44,7 +40,7 @@ function normalize(raw: unknown): PlannerSettings {
         ? v.projectFolder.trim()
         : null,
     devMode: v.devMode === true,
-    executeModels: isModels(v.executeModels) ? v.executeModels : null
+    executeModels: parseExecuteModels(v.executeModels)
   }
 }
 
@@ -132,7 +128,11 @@ export function parseOrcaTable(toml: string): TargetConfig {
     }
     const value = stringValue(match[2])
     if (value !== undefined && value !== '') {
-      config[match[1] as TargetKey] = value
+      if (match[1] === 'repo') {
+        config.repo = value
+      } else {
+        config.model = value
+      }
     }
   }
   return config
@@ -191,7 +191,7 @@ async function readConfigText(file: string): Promise<string> {
   try {
     return await readFile(file, 'utf8')
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    if (isErrnoCode(error, 'ENOENT')) {
       return ''
     }
     throw error

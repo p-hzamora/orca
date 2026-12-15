@@ -48,7 +48,9 @@ function CallRow({ call }: { call: CallRecord }): React.JSX.Element {
             {call.ok ? t('planner.devLog.ok', 'ok') : t('planner.devLog.failed', 'failed')}
           </Badge>
           <code className="min-w-0 flex-1 truncate font-mono">{command}</code>
-          <span className="shrink-0 tabular-nums text-muted-foreground">{call.ms} ms</span>
+          <span className="shrink-0 tabular-nums text-muted-foreground">
+            {t('planner.devLog.ms', '{{value0}} ms', { value0: call.ms })}
+          </span>
         </summary>
         <div className="flex flex-col gap-2 px-(--rail-page-gutter) pb-3">
           <div className="flex items-center gap-2">
@@ -62,7 +64,8 @@ function CallRow({ call }: { call: CallRecord }): React.JSX.Element {
                   key={name}
                   className="overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs"
                 >
-                  {`@file:${name}\n${text}`}
+                  {t('planner.devLog.file', '@file:{{value0}}', { value0: name })}
+{text}
                 </pre>
               ))
             : null}
@@ -70,7 +73,7 @@ function CallRow({ call }: { call: CallRecord }): React.JSX.Element {
             <span className="text-xs font-medium">{t('planner.devLog.result', 'Result')}</span>
             <CopyButton text={resultText(call)} />
           </div>
-          <pre className="max-h-72 overflow-auto rounded-md bg-muted p-2 font-mono text-xs">
+          <pre className="max-h-72 overflow-auto rounded-md bg-muted p-2 font-mono text-xs scrollbar-sleek">
             {resultText(call)}
           </pre>
         </div>
@@ -106,10 +109,9 @@ export function DevLog(): React.JSX.Element {
           {t('planner.devLog.empty', 'No orca-planner calls yet.')}
         </p>
       ) : (
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll area must be keyboard reachable.
         <ul
           tabIndex={0}
-          className="min-h-0 flex-1 overflow-auto outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-0 flex-1 overflow-auto outline-none scrollbar-sleek focus-visible:ring-2 focus-visible:ring-ring"
         >
           {calls.map((call) => (
             <CallRow key={call.id} call={call} />

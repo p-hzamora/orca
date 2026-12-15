@@ -5,6 +5,7 @@
 import { app } from 'electron'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { isErrnoCode } from '../../../shared/planner/planner-guards'
 
 const LAYOUT_ID = /^[A-Za-z0-9][\w.-]{0,127}$/
 const MAX_BYTES = 2_000_000
@@ -29,7 +30,7 @@ export async function readLayouts(id: string): Promise<unknown> {
   try {
     return JSON.parse(await readFile(layoutFile(id), 'utf8'))
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    if (isErrnoCode(error, 'ENOENT')) {
       return null
     }
     throw error

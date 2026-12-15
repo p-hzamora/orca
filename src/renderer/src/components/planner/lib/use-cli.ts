@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import type { CliError } from '../../../../../shared/planner/planner-types'
 import { run, toCliError } from './planner-client'
 
@@ -12,12 +13,23 @@ export type Query<T> = {
 
 type Loaded<T> = { key: string | null; data?: T; error?: CliError }
 
+type ReadResult<T> = { data: T; error?: undefined } | { data?: undefined; error: CliError }
+
+async function read<T>(args: string[], quiet: boolean): Promise<ReadResult<T>> {
+  try {
+    return { data: await run<T>(args, { quiet }) }
+  } catch (error) {
+    return { error: toCliError(error) }
+  }
+}
+
 /**
  * Read with the CLI and keep it fresh. `args` null skips the call. With `pollMs` the read repeats,
  * so work done by agents in other terminals shows up without a refresh.
  */
 export function useCli<T>(args: string[] | null, pollMs?: number): Query<T> {
   const key = args ? JSON.stringify(args) : null
+  const argv = useMemo<string[] | null>(() => (key ? JSON.parse(key) : null), [key])
   const [state, setState] = useState<Loaded<T>>({ key: null })
   const [loading, setLoading] = useState(false)
   // Reads can overlap (a slow CLI, a poll and a refetch): only the newest one may land.
@@ -30,29 +42,27 @@ export function useCli<T>(args: string[] | null, pollMs?: number): Query<T> {
 
   const load = useCallback(
     async (quiet: boolean): Promise<void> => {
-      if (!key) {
+      if (!key || !argv) {
         return
       }
       const ticket = ++issued.current
-      const latest = (): boolean => keyRef.current === key && issued.current === ticket
       setLoading(true)
-      try {
-        const data = await run<T>(JSON.parse(key) as string[], { quiet })
-        if (latest()) {
-          setState({ key, data })
-        }
-      } catch (error) {
-        if (latest()) {
-          const failure = toCliError(error)
-          setState((s) => ({ key, data: s.key === key ? s.data : undefined, error: failure }))
-        }
-      } finally {
-        if (issued.current === ticket) {
-          setLoading(false)
-        }
+      const result = await read<T>(argv, quiet)
+      if (issued.current !== ticket) {
+        return
+      }
+      setLoading(false)
+      if (keyRef.current !== key) {
+        return
+      }
+      if (result.error) {
+        const failure = result.error
+        setState((s) => ({ key, data: s.key === key ? s.data : undefined, error: failure }))
+      } else {
+        setState({ key, data: result.data })
       }
     },
-    [key]
+    [key, argv]
   )
 
   useEffect(() => {
@@ -60,18 +70,7 @@ export function useCli<T>(args: string[] | null, pollMs?: number): Query<T> {
     if (!pollMs) {
       return
     }
-    const poll = (): void => {
-      if (document.visibilityState === 'visible') {
-        void load(true)
-      }
-    }
-    const timer = setInterval(poll, pollMs)
-    // Polls pause while the window is hidden: read again as soon as it is back.
-    document.addEventListener('visibilitychange', poll)
-    return () => {
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', poll)
-    }
+    return installWindowVisibilityInterval({ run: () => void load(true), intervalMs: pollMs })
   }, [load, pollMs])
 
   const same = state.key === key

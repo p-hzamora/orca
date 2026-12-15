@@ -10,6 +10,7 @@ import type { OrcaTarget, TargetConfig } from '../../../shared/planner/planner-p
 import type { Catalog } from '../../../shared/planner/planner-types'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
+import { isRecord, parseExecuteModels } from '../../../shared/planner/planner-guards'
 import { readCatalog } from './planner-catalog'
 import { runPlannerCli, readPlannerInfo } from './planner-cli'
 import {
@@ -30,7 +31,7 @@ function requireString(value: unknown, name: string): string {
 }
 
 function parseTarget(value: unknown): OrcaTarget {
-  const v = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  const v = isRecord(value) ? value : {}
   return {
     run: requireString(v.run, 'run'),
     repo: requireString(v.repo, 'repo'),
@@ -39,10 +40,10 @@ function parseTarget(value: unknown): OrcaTarget {
 }
 
 function parseSettingsPatch(value: unknown): Partial<PlannerSettings> {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  if (!isRecord(value)) {
     throw new Error('Settings must be an object.')
   }
-  const v = value as Record<string, unknown>
+  const v = value
   const patch: Partial<PlannerSettings> = {}
   if ('cliPath' in v) {
     if (typeof v.cliPath !== 'string') {
@@ -63,12 +64,11 @@ function parseSettingsPatch(value: unknown): Partial<PlannerSettings> {
     patch.devMode = v.devMode
   }
   if ('executeModels' in v) {
-    const m = v.executeModels as { coordinator?: unknown; worker?: unknown } | null
-    if (m !== null && (typeof m?.coordinator !== 'string' || typeof m?.worker !== 'string')) {
+    const models = parseExecuteModels(v.executeModels)
+    if (v.executeModels !== null && models === null) {
       throw new Error('executeModels must hold coordinator and worker strings.')
     }
-    patch.executeModels =
-      m === null ? null : { coordinator: m.coordinator as string, worker: m.worker as string }
+    patch.executeModels = models
   }
   return patch
 }
@@ -76,7 +76,6 @@ function parseSettingsPatch(value: unknown): Partial<PlannerSettings> {
 export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
   const C = PLANNER_CHANNELS
   const handle = (channel: string, fn: (...args: unknown[]) => unknown): void => {
-    ipcMain.removeHandler(channel)
     ipcMain.handle(channel, (_event, ...args) => fn(...args))
   }
 
@@ -127,7 +126,7 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
   })
   handle(C.orcaConfigRead, (): Promise<TargetConfig> => readOrcaTargetConfig())
   handle(C.orcaConfigSave, (v) => {
-    const value = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>
+    const value = isRecord(v) ? v : {}
     return saveOrcaTargetConfig({
       repo: requireString(value.repo, 'repo'),
       model: requireString(value.model, 'model')

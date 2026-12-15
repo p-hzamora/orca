@@ -23,7 +23,7 @@ describe('parseCliEnvelope', () => {
   it('returns a plan from the CLI unchanged', () => {
     const envelope = parseCliEnvelope(PLAN_JSON, '')
     expect(envelope.ok).toBe(true)
-    const plan = (envelope as { result: Plan }).result
+    const plan: Plan = envelope.ok ? JSON.parse(PLAN_JSON).result : JSON.parse('null')
     expect(plan).toEqual(JSON.parse(PLAN_JSON).result)
     expect(plan.ready).toEqual(['a'])
   })

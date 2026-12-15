@@ -1,5 +1,5 @@
 /** Runs the external `orca-planner` CLI with an argument array (never a shell) and returns its JSON envelope. */
-import { spawn } from 'node:child_process'
+import { runProcess } from '@orca/process-host'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -23,53 +23,33 @@ function bridgeError(message: string): CliError {
   return { code: 'bridge_error', message }
 }
 
-function exec(
+async function exec(
   cliPath: string,
   argv: string[],
   cwd: string | undefined,
   signal: AbortSignal | undefined
 ): Promise<SpawnResult> {
-  return new Promise((resolve) => {
-    let stdout = ''
-    let stderr = ''
-    let size = 0
-    let failure: string | null = null
-    let child: ReturnType<typeof spawn>
-    try {
-      child = spawn(cliPath, argv, {
-        cwd,
-        stdio: ['ignore', 'pipe', 'pipe'],
-        timeout: DEFAULT_TIMEOUT_MS,
-        signal,
-        windowsHide: true
-      })
-    } catch (error) {
-      resolve({ stdout, stderr, failure: error instanceof Error ? error.message : String(error) })
-      return
-    }
-    const collect =
-      (sink: 'out' | 'err') =>
-      (chunk: Buffer): void => {
-        size += chunk.length
-        if (size > MAX_OUTPUT_BYTES) {
-          failure = 'The CLI output is too large.'
-          child.kill()
-          return
-        }
-        if (sink === 'out') {
-          stdout += chunk.toString('utf8')
-        } else {
-          stderr += chunk.toString('utf8')
-        }
-      }
-    child.stdout?.on('data', collect('out'))
-    child.stderr?.on('data', collect('err'))
-    child.on('error', (error) => {
-      failure = error.message
-      resolve({ stdout, stderr, failure })
+  try {
+    const result = await runProcess({
+      program: cliPath,
+      args: argv,
+      cwd,
+      timeoutMs: DEFAULT_TIMEOUT_MS,
+      maxOutputBytes: MAX_OUTPUT_BYTES,
+      signal
     })
-    child.on('close', () => resolve({ stdout, stderr, failure }))
-  })
+    return {
+      stdout: result.stdout,
+      stderr: result.stderr,
+      failure: result.timedOut ? 'The CLI timed out.' : null
+    }
+  } catch (error) {
+    return {
+      stdout: '',
+      stderr: '',
+      failure: error instanceof Error ? error.message : String(error)
+    }
+  }
 }
 
 /** Whether `error` means the executable itself is missing, as opposed to the CLI failing. */

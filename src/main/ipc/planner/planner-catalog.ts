@@ -18,7 +18,8 @@ const FENCE = /^---[ \t]*$/
 function unquote(v: string): string {
   if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) {
     try {
-      return JSON.parse(v) as string
+      const parsed: string = JSON.parse(v)
+      return parsed
     } catch {
       return v.slice(1, -1)
     }
@@ -133,11 +134,11 @@ async function agentsIn(dir: string): Promise<Found[]> {
 
 async function plugins(claudeDir: string): Promise<{ plugin: string; installPath: string }[]> {
   try {
-    const json = JSON.parse(
-      await readFile(path.join(claudeDir, 'plugins', 'installed_plugins.json'), 'utf8')
-    ) as {
+    const json: {
       plugins?: Record<string, { installPath?: unknown } | { installPath?: unknown }[]>
-    }
+    } = JSON.parse(
+      await readFile(path.join(claudeDir, 'plugins', 'installed_plugins.json'), 'utf8')
+    )
     const out: { plugin: string; installPath: string }[] = []
     for (const [key, value] of Object.entries(json.plugins ?? {})) {
       const plugin = key.split('@')[0]
