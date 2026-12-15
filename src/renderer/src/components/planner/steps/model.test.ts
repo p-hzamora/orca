@@ -232,7 +232,7 @@ function workerIn(yaml: string): Record<string, string> | null {
   return Object.fromEntries(
     [...line[1].matchAll(/(\w+):\s*("(?:[^"\\]|\\.)*")/g)].map((m) => [
       m[1],
-      JSON.parse(m[2]) as string
+      String(JSON.parse(m[2]))
     ])
   )
 }
