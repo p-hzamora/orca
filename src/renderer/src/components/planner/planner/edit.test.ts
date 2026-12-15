@@ -51,6 +51,7 @@ function setup(
   loaded: PlanEvent[] = [ev('created')]
 ) {
   const calls: string[][] = []
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fake answers by argv, so it cannot satisfy the generic Run result type.
   const run = (async (args: string[]) => {
     calls.push(args)
     return answer(args, calls.length - 1)

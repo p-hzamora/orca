@@ -46,6 +46,7 @@ describe('[new] buildDispatchArgs', () => {
 function ports(steps: InstructionStep[], failNode?: string) {
   const dispatched: string[][] = []
   const events: string[] = []
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fake answers by argv, so it cannot satisfy the generic Run result type.
   const run = (async (args: string[]) => {
     if (args[0] === 'instructions') {
       return { plan_id: 'demo', protocol: [], steps, blocked: [] }
@@ -59,7 +60,7 @@ function ports(steps: InstructionStep[], failNode?: string) {
     }
     return {}
   }) as Run
-  const p = {
+  const p: ExecutePorts = {
     run,
     startCoordinator: async () => {
       events.push('coordinator')
@@ -67,7 +68,7 @@ function ports(steps: InstructionStep[], failNode?: string) {
     readConfig: async () => ({ repo: '/repo', model: 'claude-haiku-5-5' }),
     saveConfig: async () => {},
     askTargets: async () => null
-  } as unknown as ExecutePorts
+  }
   return { p, dispatched, events }
 }
 
@@ -90,18 +91,18 @@ describe('[new] executePlan', () => {
   })
   it('cancel from the repository prompt launches nothing', async () => {
     const { p, events } = ports([step('a')])
-    const noRepo = { ...p, readConfig: async () => ({}) } as ExecutePorts
+    const noRepo: ExecutePorts = { ...p, readConfig: async () => ({}) }
     expect(await executePlan('demo', noRepo, models)).toEqual({ status: 'cancelled' })
     expect(events).toEqual([])
   })
   it('coordinator launch failure is returned, not thrown', async () => {
     const { p } = ports([step('a')])
-    const bad = {
+    const bad: ExecutePorts = {
       ...p,
       startCoordinator: async () => {
         throw new Error('no terminal')
       }
-    } as ExecutePorts
+    }
     expect(await executePlan('demo', bad, models)).toEqual({
       status: 'failed',
       message: 'no terminal'

@@ -49,17 +49,6 @@ export function listOrcaModels(): Promise<OrcaModels> {
 }
 
 export const OrcaAdapter: OrcaOrchestrationPort = {
-  async createRun(objective: string): Promise<string> {
-    try {
-      const id = await window.api.planner.orca.createRun(objective)
-      if (typeof id !== 'string' || id === '') {
-        throw new OrcaCallFailed('Orca returned no run id.')
-      }
-      return id
-    } catch (error) {
-      throw error instanceof OrcaCallFailed ? error : new OrcaCallFailed(reasonOf(error), error)
-    }
-  },
   async startCoordinator(prompt: string, target: OrcaTarget, model: string): Promise<void> {
     try {
       await window.api.planner.orca.startCoordinator(prompt, target, model)

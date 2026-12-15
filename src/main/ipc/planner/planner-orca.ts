@@ -1,4 +1,5 @@
 /** Orca side of "Execute plan": the model menus and worker dispatch, through the runtime's own RPC methods (no `orca` executable). */
+import { randomUUID } from 'node:crypto'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../../shared/orchestration/orchestration-runtime-capabilities'
 import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'
 import type { OrcaModels } from '../../../shared/planner/planner-channels'
@@ -12,13 +13,11 @@ import {
 } from '../../runtime/rpc/methods/eager-rpc-method-registry'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../runtime-client/desktop-renderer-runtime-capabilities'
 import { isRecord, isStringList } from '../../../shared/planner/planner-guards'
-import { agentOfModel, workerSpec } from './planner-dispatch'
+import { agentOfModel, coordinatorSession } from './planner-dispatch'
 
 function installedAgentIds(reply: unknown): string[] {
   return isRecord(reply) && isStringList(reply.agents) ? reply.agents : []
 }
-
-const PLANNER_COORDINATOR = 'planner-gui'
 
 /** Runs and workers belong to a live coordinator terminal or agent session; a desktop call has neither. */
 export const NEEDS_COORDINATOR_MARKER = 'planner_needs_coordinator'
@@ -148,22 +147,11 @@ async function readCatalog(
   return call(runtime, 'agentSession.modelCatalog', { agent, waitForListing: true })
 }
 
-export async function createOrcaRun(
-  runtime: OrcaRuntimeService,
-  objective: string
-): Promise<string> {
-  const reply = await call(runtime, 'orchestration.runCreate', {
-    objective,
-    from: PLANNER_COORDINATOR
-  })
-  const run = isRecord(reply) ? reply.run : undefined
-  const id = isRecord(run) ? run.id : undefined
-  if (typeof id !== 'string' || id === '') {
-    throw new Error('Orca returned no run id.')
-  }
-  return id
+function newOperationId(): string {
+  return `${Date.now()}-${randomUUID().replaceAll('-', '')}`
 }
 
+/** Opens an agent terminal on the coordinator model in the repository's workspace; the coordinator creates its own Run. */
 export async function startOrcaCoordinator(
   runtime: OrcaRuntimeService,
   models: OrcaModels,
@@ -175,8 +163,9 @@ export async function startOrcaCoordinator(
   if (agent === undefined) {
     throw new Error(`Unknown model '${model}': no Orca agent is known for it.`)
   }
-  await call(runtime, 'orchestration.workerStart', {
-    ...workerSpec(prompt, target, model, agent),
-    from: PLANNER_COORDINATOR
-  })
+  await call(
+    runtime,
+    'terminal.createAgentSession',
+    coordinatorSession(prompt, target, model, agent, newOperationId())
+  )
 }
