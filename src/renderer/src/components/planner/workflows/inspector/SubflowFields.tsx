@@ -13,6 +13,8 @@ import { workflowRef, WORKFLOW_PREFIX } from '../subflow'
 import { Labeled, Hint, Tags } from './parts'
 
 const titled = (id: string): string => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())
+const without = (all: Record<string, string>, key: string): Record<string, string> =>
+  Object.fromEntries(Object.entries(all).filter(([k]) => k !== key))
 
 /** A node that runs another workflow: its version, the inner parameters it binds, and the outputs it renames. */
 export function SubflowFields({
@@ -51,11 +53,11 @@ export function SubflowFields({
     })
   }
   const setWith = (name: string, value: string): void => {
-    const { [name]: _, ...rest } = node.with
+    const rest = without(node.with, name)
     update({ with: value ? { ...rest, [name]: value } : rest })
   }
   const setOutput = (name: string, value: string): void => {
-    const { [name]: _, ...rest } = node.outputs
+    const rest = without(node.outputs, name)
     update({ outputs: value && value !== name ? { ...rest, [name]: value } : rest })
   }
   const forwards = Object.keys(draft.params).map((p) => `params.${p}`)

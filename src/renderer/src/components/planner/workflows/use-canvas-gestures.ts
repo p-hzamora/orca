@@ -1,5 +1,11 @@
 import type { ReactFlowInstance } from '@xyflow/react'
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent
+} from 'react'
 import { intersects, type Box, type Size } from './layout'
 import type { Direction, Draft, Point } from './model'
 
@@ -13,7 +19,7 @@ export function usePickBox(a: {
   draft: Draft
   positions: Record<string, Point>
   sizeOf: (id: string) => Size
-  toggling: React.RefObject<boolean>
+  setToggling: (on: boolean) => void
   setGroup: (g: Set<string>) => void
   onSelect: (id: string | null) => void
 }): {
@@ -21,11 +27,11 @@ export function usePickBox(a: {
   wrapper: React.RefObject<HTMLDivElement | null>
   pickBox: (event: ReactPointerEvent<HTMLDivElement>) => void
 } {
-  const { flow, optionsStore, draft, positions, sizeOf, toggling, setGroup, onSelect } = a
+  const { flow, optionsStore, draft, positions, sizeOf, setToggling, setGroup, onSelect } = a
   const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
   const wrapper = useRef<HTMLDivElement>(null)
   const pickBox = (event: ReactPointerEvent<HTMLDivElement>) => {
-    toggling.current = event.shiftKey || event.ctrlKey || event.metaKey
+    setToggling(event.shiftKey || event.ctrlKey || event.metaKey)
     if (event.button !== 2) {
       return
     }
@@ -83,7 +89,7 @@ export function useFraming(a: {
   const { flow, draft, direction, positions, ready } = a
   const framed = useRef<string | null>(null)
   const along = (p: Point | undefined) => (direction === 'LR' ? p?.x : p?.y) ?? 0
-  useEffect(() => {
+  const frame = useEffectEvent(() => {
     const view = `${draft.id}:${direction}`
     if (!ready || framed.current === view) {
       return undefined
@@ -120,5 +126,6 @@ export function useFraming(a: {
       )
     }
     return () => clearTimeout(timer)
-  }, [ready, draft.id, direction]) // eslint-disable-line react-hooks/exhaustive-deps
+  })
+  useEffect(() => frame(), [ready, draft.id, direction])
 }

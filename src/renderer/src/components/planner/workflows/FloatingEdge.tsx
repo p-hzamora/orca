@@ -22,7 +22,7 @@ import {
 import { Check, RotateCcw, X } from 'lucide-react'
 import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { linesOf, snapPoint, useAlign, type Lines } from './align'
+import { linesOf, RegisterLine, snapPoint, useAlign, type Lines } from './align'
 import { cn } from '@/lib/class-names'
 import { asLayout, box, OUT, point, same } from './edge-geometry'
 import type { Direction, Point } from './model'
@@ -88,12 +88,11 @@ export function FloatingEdge({
   const zoom = useViewportStore((s) => s.transform[2])
   // Drags read the route as it is now, not as it was when the drag began.
   const live = useRef<Route>({})
-  live.current = data?.route ?? {}
+  useEffect(() => {
+    live.current = data?.route ?? {}
+  })
   // Every edge tells the canvas the line it draws, so a dragged edge can align with it.
   const align = useAlign()
-  const drawn = useRef<Point[] | null>(null)
-  useEffect(() => align.register(id, drawn.current), [align, id, data, from, to])
-  useEffect(() => () => align.register(id, null), [id, align])
   if (!from || !to || !data) {
     return null
   }
@@ -150,7 +149,6 @@ export function FloatingEdge({
     const [, midX, midY] = getSmoothStepPath({ ...step, borderRadius: 10 })
     ;[labelX, labelY] = branch ? [targetX + ix * 44, targetY + iy * 24] : [midX, midY]
   }
-  drawn.current = line
   // The bends a user can move or remove: every corner of the line as drawn, theirs or the
   // automatic route's, so an unwanted partition of an automatic line can go too. The stubs out of
   // each side stay.
@@ -288,6 +286,7 @@ export function FloatingEdge({
     'nodrag nopan pointer-events-auto absolute border-2 border-callout-note bg-card shadow-xs focus-visible:outline-2 focus-visible:outline-callout-note'
   return (
     <>
+      <RegisterLine id={id} line={line} />
       <BaseEdge
         id={id}
         path={path}

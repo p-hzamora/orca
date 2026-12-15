@@ -9,7 +9,7 @@ import {
   type EdgeChangeset,
   type NodeChangeset
 } from '@xyflow/react'
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type DragEvent } from 'react'
 import type { StepEntry } from '../../../../../shared/planner/planner-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { FloatingEdge, type FloatingFlowEdge } from './FloatingEdge'
@@ -126,17 +126,19 @@ function Canvas(props: Props): React.JSX.Element {
   // Start and End terminators, placed beyond the first and last nodes of the flow; they follow
   // the arrangement until the user drags one, and are never part of the workflow.
   const ends = useMemo(() => terminals(draft), [draft])
-  const terminalAt = useMemo(
-    () => terminalPlaces({ draft, positions, sizeOf, direction, TERMINAL, ends }),
-    [draft.nodes, positions, measured, direction, ends, groups, text] // eslint-disable-line react-hooks/exhaustive-deps
-  )
-  const outline = useMemo(
-    () => pageOutline({ page: page ?? null, draft, positions, sizeOf, terminalAt, TERMINAL }),
-    [page, draft.nodes, positions, terminalAt, measured, groups] // eslint-disable-line react-hooks/exhaustive-deps
-  )
+  const terminalAt = terminalPlaces({ draft, positions, sizeOf, direction, TERMINAL, ends })
+  const outline = pageOutline({
+    page: page ?? null,
+    draft,
+    positions,
+    sizeOf,
+    terminalAt,
+    TERMINAL
+  })
 
   const { onFit } = props
-  useEffect(() => onFit?.(outline ? outline.scale : null), [outline?.scale]) // eslint-disable-line react-hooks/exhaustive-deps
+  const outlineScale = outline ? outline.scale : null
+  useEffect(() => onFit?.(outlineScale), [onFit, outlineScale])
   const nodes = useMemo(
     () =>
       buildNodes({
@@ -307,18 +309,21 @@ function Canvas(props: Props): React.JSX.Element {
     draft,
     positions,
     sizeOf,
-    toggling,
+    setToggling: (on) => {
+      toggling.current = on
+    },
     setGroup,
     onSelect: props.onSelect
   })
 
-  const onSizes = props.onSizes
+  const reportSizes = useEffectEvent(() =>
+    props.onSizes(Object.fromEntries(draft.nodes.map((n) => [n.id, sizeOf(n.id)])))
+  )
   useEffect(() => {
-    if (!ready) {
-      return
+    if (ready) {
+      reportSizes()
     }
-    onSizes(Object.fromEntries(draft.nodes.map((n) => [n.id, sizeOf(n.id)])))
-  }, [ready, measured]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, measured])
 
   const onEdgesChange = (changes: EdgeChangeset<FloatingFlowEdge>) => {
     const picked = changes.getByType('select').findLast((c) => c.selected)

@@ -106,3 +106,13 @@ export function AlignGuides() {
     </ViewportPortal>
   )
 }
+
+/** Tells the canvas the line an edge draws, so a dragged edge can align with it. */
+export function RegisterLine({ id, line }: { id: string; line: Point[] }): null {
+  const align = useAlign()
+  useEffect(() => {
+    align.register(id, line)
+    return () => align.register(id, null)
+  }, [align, id, line])
+  return null
+}
