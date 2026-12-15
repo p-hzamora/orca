@@ -40,10 +40,12 @@ function kindOf(id: string, diagram: string): { kind: WorkflowNode['kind']; labe
 }
 
 function workflowOf(yaml: string): Workflow {
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: fixture YAML is shaped like Raw.
   const raw = parse(yaml) as Raw
   const nodes: Workflow['nodes'] = {}
   for (const [id, n] of Object.entries(raw.nodes)) {
     const shape = kindOf(id, raw.diagram)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fixture fills only the fields the model reads.
     nodes[id] = {
       kind: shape.kind,
       label: shape.label,
