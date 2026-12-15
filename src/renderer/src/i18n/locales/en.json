@@ -35517,5 +35517,76 @@
       "hostAsleep": "{{host}} is asleep. These forwards work again once it's woken: open a terminal on it to wake it.",
       "hostNeedsUpdate": "{{host}} needs an update on {{machine}} before these forwards work."
     }
+  },
+  "planner": {
+    "planner": {
+      "agents": {
+        "defaultEffort": "Default effort",
+        "defaultModel": "Default model",
+        "defaultWorker": "Default worker",
+        "loading": "Loading models…",
+        "none": "No models"
+      },
+      "board": {
+        "emptyBody": "Plans appear here.",
+        "emptyTitle": "No plans yet"
+      },
+      "cliVersion": "orca-planner {{value0}}",
+      "close": "Close planner",
+      "closeTooltip": "Close · Esc",
+      "devLog": {
+        "clear": "Clear",
+        "command": "Command",
+        "copied": "Copied",
+        "copy": "Copy",
+        "empty": "No orca-planner calls yet.",
+        "failed": "failed",
+        "ok": "ok",
+        "result": "Result",
+        "title": "Developer CLI log",
+        "toggle": "Developer log"
+      },
+      "install": {
+        "body": "The Planner drives the orca-planner command-line tool. Install it so it is on your PATH, or enter where it lives, then try again.",
+        "cliPath": "orca-planner path",
+        "failedTitle": "orca-planner did not run",
+        "missingTitle": "orca-planner is not installed",
+        "projectFolder": "Project folder",
+        "projectHint": "The folder the planner works in. Leave empty to use Orca’s folder.",
+        "retry": "Try again",
+        "save": "Save"
+      },
+      "kind": {
+        "approval": "Approvals",
+        "decision": "Decisions",
+        "task": "Tasks",
+        "workflow": "Workflows"
+      },
+      "loading": "Loading planner",
+      "open": "Planner",
+      "profile": {
+        "research": "Answers from sources and cites them; changes no files.",
+        "review": "Reviews someone else’s work; changes no files.",
+        "verify": "Runs every check as written; reports, does not fix."
+      },
+      "remoteOnly": "Planner works on local repositories only.",
+      "retry": "Retry",
+      "steps": {
+        "emptyBody": "Reusable steps appear here.",
+        "emptyTitle": "No steps yet"
+      },
+      "statusLine": "orca-planner {{value0}} · Store: {{value1}}",
+      "tabs": {
+        "label": "Planner sections",
+        "planner": "Planner",
+        "steps": "Steps",
+        "workflows": "Workflows"
+      },
+      "title": "Planner",
+      "workflows": {
+        "emptyBody": "Reusable workflows appear here.",
+        "emptyTitle": "No workflows yet"
+      }
+    }
   }
 }

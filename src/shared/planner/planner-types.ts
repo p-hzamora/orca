@@ -1,0 +1,276 @@
+/** The parts of orca-planner's --json results the UI reads. */
+
+export type Kind = 'task' | 'approval' | 'decision'
+/** A workflow node's kind: a step kind, or `workflow` for a node that runs a whole workflow. */
+export type NodeKind = Kind | 'workflow'
+
+export type Attempt = {
+  assignment: string
+  worker: string
+  generation: number
+  evidence: {
+    outputs: Record<string, string>
+    criteria: Record<string, string>
+    gui: Record<string, string>
+  } | null
+  failure: string | null
+  dispatch: unknown
+}
+
+/** A step's or node's suggestion of who runs it. */
+export type Worker = { model?: string | null; effort?: string | null }
+
+export type Definition = {
+  id: string
+  objective: string
+  instructions: string
+  inputs: string[]
+  outputs: string[]
+  criteria: string[]
+  requires: string[]
+  step: string | null
+  writes: string[]
+  profile?: Profile | null
+  worker?: Worker | null
+  role?: string | null
+  variant?: string | null
+}
+
+export type TaskStatus = 'pending' | 'claimed' | 'completed' | 'failed' | 'skipped' | 'split'
+
+export type Task = {
+  definition: Definition
+  blockers: string[]
+  status: TaskStatus
+  attempts: Attempt[]
+  children: string[]
+}
+
+export type Gate = {
+  kind: 'approval' | 'decision'
+  requires: string[]
+  branches: Record<string, string[]>
+  resolution: string | null
+  skipped: boolean
+  label: string
+  /** Who settles it: a workflow rule, a person, or an agent from `decision brief`. */
+  decider?: Decider
+  step?: string | null
+  reason?: string | null
+  loops?: Record<string, string[]>
+  when?: Record<string, string>
+  max_loops?: number
+  rounds?: number
+}
+
+export type Decider = 'rule' | 'person' | 'agent'
+
+export type DecisionBrief = {
+  node: string
+  label: string
+  branches: Record<string, string[]>
+  content: string
+}
+
+export type Plan = {
+  id: string
+  request: string
+  hitl: boolean
+  workflow: string | null
+  params: Record<string, string>
+  next_step: string
+  tasks: Record<string, Task>
+  sealed: boolean
+  ready: string[]
+  gates: Record<string, Gate>
+  warnings: string[]
+  /** With sub-workflows: every workflow version the plan uses. */
+  pins?: string[]
+  /** With sub-workflows: instance path to the version it runs; `""` is the top workflow. */
+  instances?: Record<string, string>
+  /** With sub-workflows: the instance paths `--expand` accepts. */
+  paths?: string[]
+  mermaid?: string
+}
+
+export type PlanSummary = {
+  id: string
+  request: string
+  hitl: boolean
+  workflow: string | null
+  next_step: string
+  sealed: boolean
+  statuses: Record<string, number>
+  ready: string[]
+  waiting: string[]
+}
+
+export type Param = {
+  type: string
+  default?: string | null
+  description?: string
+  values?: string[]
+}
+
+export type WorkflowNode = {
+  kind: NodeKind
+  label: string
+  uses: string
+  with_params: Record<string, string>
+  resolve: string | null
+  by?: 'person' | 'agent' | null
+  when?: Record<string, string>
+  max_loops?: number | null
+  /** On a sub-workflow node: renames of the inner workflow's outputs, `{INNER: OUTER}`. */
+  outputs?: Record<string, string>
+  worker?: Worker | null
+  /** On a `uses: role:ROLE` node: the variant key, or `params.NAME`. */
+  variant?: string | null
+}
+
+export type Workflow = {
+  id: string
+  version: number
+  status: string
+  description: string
+  params: Record<string, Param>
+  diagram: string
+  nodes: Record<string, WorkflowNode>
+  edges?: { source: string; target: string; label: string | null }[]
+  /** Names the workflow takes from the enclosing context when used as a node. */
+  inputs?: string[]
+  /** Names it publishes to the enclosing context when used as a node. */
+  outputs?: string[]
+}
+
+export type WorkflowShow = {
+  workflow: Workflow
+  layer: string
+  versions: number[]
+  pinned_by: string[]
+  stats: { started: number; finished: number; passed: number; failed_attempts: number }
+  /** The diagram, with the sub-workflows named by `--expand` drawn as subgraphs. */
+  mermaid?: string
+  /** Instance paths of every sub-workflow node, for `--expand`. */
+  paths?: string[]
+  /** Steps that still need a prompt (and, for tasks, a done_when check), by node. */
+  incomplete_steps?: IncompleteStep[]
+}
+
+/** A node whose step is a placeholder: `missing` names the empty fields. */
+export type IncompleteStep = { node: string; step: string; missing: string[] }
+
+/** The result of `orca-planner import`: the extracted diagram and, after a save, the step refs. */
+export type ImageImportResult = {
+  workflow: string
+  dry_run: boolean
+  reader: string
+  mermaid: string
+  nodes: { key: string; label: string; kind: 'task' | 'decision' | 'approval' }[]
+  edges: { source: string; target: string; label: string | null }[]
+  warnings: { code: string; node: string | null; message: string }[]
+  steps: string[]
+}
+
+export type ImageReadStatus = 'running' | 'done' | 'failed'
+
+/** One answer of `import --no-wait` / `import --result`: still reading, or done with the diagram. A failed read is an error envelope, never a reply. */
+export type ImageReadReply = {
+  handle: string | null
+  status: 'running' | 'done'
+  diagram: ImageImportResult | null
+  error: { code: string; message: string; next_steps: string[] } | null
+}
+
+export type Profile = 'review' | 'research' | 'verify'
+
+export type ToolKind = 'skill' | 'agent' | 'tool'
+
+/** Where an installed skill or agent was found. Twin of the type in server/catalog.ts. */
+export type CatalogSource = 'project' | 'user' | 'plugin'
+/** An installed Claude Code skill or agent, as GET /api/catalog lists it. Plugin items are named `plugin:name`. */
+export type CatalogItem = {
+  name: string
+  description: string
+  source: CatalogSource
+  plugin?: string
+}
+export type Catalog = {
+  skills: CatalogItem[]
+  agents: CatalogItem[]
+}
+export type OptionalTool = { kind: ToolKind; name: string; use: string; otherwise: string }
+export type Step = {
+  id: string
+  version: number
+  kind: Kind
+  description: string
+  prompt?: string
+  inputs: string[]
+  outputs: string[]
+  writes?: string[]
+  reads_forbidden?: string[]
+  requires?: { skills: string[]; agents: string[]; tools?: string[] }
+  optional?: OptionalTool[]
+  params?: Record<string, { default: string | null; description: string }>
+  done_when: string[]
+  profile?: Profile | null
+  worker?: Worker | null
+  implements?: string | null
+  variant?: string | null
+}
+
+export type StepEntry = {
+  step: Step
+  layer: string
+  versions: number[]
+  pinned_by: string[]
+  capabilities?: {
+    checked: boolean
+    missing_skills: string[]
+    missing_agents: string[]
+    note: string
+  }
+  /** Fields still empty on a placeholder step: "prompt", "done_when". */
+  gaps?: string[]
+}
+
+export type PlanEvent = {
+  at: string
+  kind: string
+  node: string | null
+  detail: Record<string, string>
+}
+
+/** A failed `orca-planner --json` call, or a failure to reach the CLI. */
+export type CliError = {
+  code: string
+  title?: string
+  message: string
+  metadata?: Record<string, unknown>
+  next_steps?: string[]
+}
+
+/** A document as text, or a binary file (an image) as base64. */
+export type FileEntry = string | { base64: string }
+
+export type RunOptions = {
+  /** Documents the command reads; pass `@file:NAME` in args where the path goes. */
+  files?: Record<string, FileEntry>
+  /** Polling reads: log them only when they fail. */
+  quiet?: boolean
+}
+
+/** One orca-planner call as the developer log shows it. */
+export type CallRecord = {
+  id: number
+  argv: string[]
+  ok: boolean
+  ms: number
+  at: string
+  result?: unknown
+  error?: CliError
+  write: boolean
+  /** Documents sent with the call, by the name `@file:NAME` refers to. */
+  files?: Record<string, string>
+}
