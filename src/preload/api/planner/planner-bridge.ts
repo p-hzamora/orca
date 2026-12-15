@@ -10,7 +10,6 @@ export const plannerApi: PlannerApi = {
   saveLayout: (id, layout) => ipcRenderer.invoke(C.layoutSave, id, layout),
   orca: {
     models: () => ipcRenderer.invoke(C.orcaModels),
-    createRun: (objective) => ipcRenderer.invoke(C.orcaCreateRun, objective),
     startCoordinator: (prompt, target, model) =>
       ipcRenderer.invoke(C.orcaStartCoordinator, prompt, target, model),
     readConfig: () => ipcRenderer.invoke(C.orcaConfigRead),

@@ -9,7 +9,6 @@ export const PLANNER_CHANNELS = {
   layouts: 'planner:layouts',
   layoutSave: 'planner:layout-save',
   orcaModels: 'planner:orca-models',
-  orcaCreateRun: 'planner:orca-create-run',
   orcaStartCoordinator: 'planner:orca-start-coordinator',
   orcaConfigRead: 'planner:orca-config-read',
   orcaConfigSave: 'planner:orca-config-save',
@@ -52,7 +51,6 @@ export type PlannerApiShape = {
   saveLayout(id: string, layout: unknown): Promise<void>
   orca: {
     models(): Promise<OrcaModels>
-    createRun(objective: string): Promise<string>
     startCoordinator(prompt: string, target: OrcaTarget, model: string): Promise<void>
     readConfig(): Promise<TargetConfig>
     saveConfig(v: Required<TargetConfig>): Promise<void>
