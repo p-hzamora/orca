@@ -153,6 +153,17 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
         activeView: state.previousViewBeforeArtifacts,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'artifacts')
       })),
+    openPlannerPage: () => {
+      set((state) => ({
+        activeView: 'planner',
+        previousViewBeforePlanner:
+          state.activeView === 'planner' ? state.previousViewBeforePlanner : state.activeView
+      }))
+    },
+    closePlannerPage: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforePlanner
+      })),
     openMobilePage: () => {
       if (!isMainWindow()) {
         routeAppViewToMainWindow({ view: 'mobile' })

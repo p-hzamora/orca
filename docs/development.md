@@ -63,3 +63,22 @@ pnpm dev:fresh [--keep] [--seed-from[=<profile dir>]]   # temporary profile, rem
 - Renderer misbehaving in dev: set `ORCA_DEV_BUNDLED=0` to turn off bundled dev mode, and report it.
 - Test passes alone but fails after others: add `// @orca-isolated-worker` to the file; `ORCA_VITEST_ISOLATE_EVERY_FILE=1` isolates every file to confirm a leak. Windows always isolates every file, because native addons kept across files corrupt the heap.
 - Slow typechecks: where supported, `pnpm tc` keeps incremental caches in `.cache/typecheck/`; delete it to force a fresh check.
+
+## Planner
+
+The Planner page (Tasks header button) drives the external `orca-planner` CLI. User docs: `docs/site/content/docs/review/planner.mdx`.
+
+- `src/shared/planner/`: IPC channel names, GUI types and ports, `cli-allow-list.ts`.
+- `src/main/ipc/planner/`: handlers registered in `register-planner-handlers.ts`; CLI spawn, catalog, layouts, `[orca]` config, in-process Orca calls.
+- `src/preload/api/planner/`: exposes `window.api.planner`.
+- `src/renderer/src/components/planner/`: page, button, dev log, `lib/` adapters and shared pieces. Feature code imports from here, not from peer features.
+
+`planner:run` accepts only a non-empty array of strings starting with an allow-listed group (`plan task decision workflow step instructions program orca import`). `--store`, `--backend` and `--env-file` are refused; `import` takes only known flags and uploaded `@file:NAME` documents. Main runs the CLI with an argv array and no shell.
+
+Verify:
+
+```bash
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/shared/planner/cli-allow-list.test.ts src/main/ipc/planner/planner-cli.test.ts --maxWorkers=2
+pnpm tc:node && pnpm tc:web
+pnpm check:dead-classes
+```

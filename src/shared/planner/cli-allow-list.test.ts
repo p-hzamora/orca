@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { checkCliRequest } from './cli-allow-list'
+
+// Kind: new (module does not exist yet). Security boundary for the planner CLI channel.
+describe('checkCliRequest [new]', () => {
+  const refused: [string, unknown][] = [
+    ['unknown command group', { argv: ['shell', 'rm'] }],
+    ['empty argv', { argv: [] }],
+    ['numeric arg', { argv: ['plan', 'list', 42] }],
+    ['null arg', { argv: ['plan', null] }],
+    ['object arg', { argv: ['plan', {}] }],
+    ['argv not an array', { argv: 'plan list' }],
+    ['--store flag', { argv: ['plan', 'list', '--store', '/tmp/x'] }],
+    ['--store=value flag', { argv: ['plan', 'list', '--store=/tmp/x'] }],
+    ['--backend flag', { argv: ['plan', 'list', '--backend', 'x'] }],
+    ['--env-file flag', { argv: ['plan', 'list', '--env-file', '/tmp/e'] }],
+    ['missing uploaded file', { argv: ['import', '--path', '@file:missing.md'], files: {} }],
+    [
+      'path-traversal file name',
+      { argv: ['import', '--path', '@file:../evil'], files: { '../evil': 'x' } }
+    ],
+    [
+      '65-char file name',
+      { argv: ['import', '--path', `@file:${'a'.repeat(65)}`], files: { ['a'.repeat(65)]: 'x' } }
+    ],
+    [
+      'import with unknown flag',
+      { argv: ['import', '--path', '@file:a.md', '--exec', 'x'], files: { 'a.md': 'x' } }
+    ]
+  ]
+
+  it.each(refused)('refuses %s', (_name, req) => {
+    const result = checkCliRequest(req)
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.error.code).toBe('bridge_error')
+    }
+  })
+
+  it('accepts plan list', () => {
+    const result = checkCliRequest({ argv: ['plan', 'list'] })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.argv).toEqual(['plan', 'list'])
+    }
+  })
+
+  it('accepts import with an uploaded file', () => {
+    const result = checkCliRequest({
+      argv: ['import', '--path', '@file:a.md'],
+      files: { 'a.md': 'x' }
+    })
+    expect(result.ok).toBe(true)
+  })
+})
