@@ -103,7 +103,9 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
     }
     return saveLayout(id, layout)
   })
-  handle(C.orcaModels, () => listOrcaModels(runtime))
+  handle(C.orcaModels, async () =>
+    listOrcaModels(runtime, (await readPlannerSettings()).projectFolder)
+  )
   handle(C.orcaCreateRun, (objective) => {
     if (typeof objective !== 'string' || objective.trim() === '' || objective.startsWith('-')) {
       throw new Error('objective must be a non-empty string.')
@@ -118,7 +120,7 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
     }
     return startOrcaCoordinator(
       runtime,
-      await listOrcaModels(runtime),
+      await listOrcaModels(runtime, (await readPlannerSettings()).projectFolder),
       prompt,
       checkedTarget,
       checkedModel

@@ -64,17 +64,57 @@ async function call(
   return response.result
 }
 
+type ModelWorkspace = { worktreeId: string; worktreeHostId: string }
+
+function workspaceOf(value: unknown): ModelWorkspace | undefined {
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.hostId !== 'string') {
+    return undefined
+  }
+  return value.id === '' || value.hostId === ''
+    ? undefined
+    : { worktreeId: value.id, worktreeHostId: value.hostId }
+}
+
+/** The Orca workspace that scopes model discovery, as the CLI uses the caller's workspace: the planner folder's, else the first one. */
+async function modelWorkspace(
+  runtime: OrcaRuntimeService,
+  projectFolder: string | null
+): Promise<ModelWorkspace | undefined> {
+  if (projectFolder) {
+    try {
+      const shown = await call(runtime, 'worktree.show', {
+        worktree: `path:${projectFolder}`,
+        matchFolderWorkspaces: true
+      })
+      const found = isRecord(shown) ? workspaceOf(shown.worktree) : undefined
+      if (found) {
+        return found
+      }
+    } catch {
+      // The folder is not an Orca workspace; use the first one.
+    }
+  }
+  try {
+    const listed = await call(runtime, 'worktree.list', {})
+    const worktrees = isRecord(listed) && Array.isArray(listed.worktrees) ? listed.worktrees : []
+    return worktrees.map(workspaceOf).find((w) => w !== undefined)
+  } catch {
+    return undefined
+  }
+}
+
 /** Installed agents with the models (and efforts) Orca lists for each, as `orca agent models` does. */
-export async function listOrcaModels(runtime: OrcaRuntimeService): Promise<OrcaModels> {
+export async function listOrcaModels(
+  runtime: OrcaRuntimeService,
+  projectFolder: string | null = null
+): Promise<OrcaModels> {
   const installed = installedAgentIds(await call(runtime, 'preflight.installedAgents', {}))
+  const workspace = await modelWorkspace(runtime, projectFolder)
   const agents: OrcaModels['agents'] = []
   for (const id of installed) {
     try {
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: agentSession.modelCatalog is typed AgentSessionModelCatalogResult by its RPC contract.
-      const catalog = (await call(runtime, 'agentSession.modelCatalog', {
-        agent: id,
-        waitForListing: true
-      })) as AgentSessionModelCatalogResult
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: both catalog RPCs are typed AgentSessionModelCatalogResult by their contract.
+      const catalog = (await readCatalog(runtime, id, workspace)) as AgentSessionModelCatalogResult
       if (catalog.origin === 'unknown') {
         continue
       }
@@ -91,6 +131,21 @@ export async function listOrcaModels(runtime: OrcaRuntimeService): Promise<OrcaM
     }
   }
   return { agents }
+}
+
+async function readCatalog(
+  runtime: OrcaRuntimeService,
+  agent: string,
+  workspace: ModelWorkspace | undefined
+): Promise<unknown> {
+  if (workspace) {
+    try {
+      return await call(runtime, 'preflight.agentModels', { agent, ...workspace })
+    } catch {
+      // Not every agent is listed per workspace; use the host catalog.
+    }
+  }
+  return call(runtime, 'agentSession.modelCatalog', { agent, waitForListing: true })
 }
 
 export async function createOrcaRun(
