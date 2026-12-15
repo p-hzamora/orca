@@ -1,26 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { create } from 'zustand'
+import { onHydrated, readCache, writeCache } from './settings-cache'
 
 /** Developer mode shows the CLI log: every call, its arguments and result. Persisted in Orca's planner settings. */
-export function useDevMode(): { on: boolean; toggle: () => void } {
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    let live = true
-    window.api.planner.settings
-      .get()
-      .then((s) => {
-        if (live) {
-          setOn(s.devMode)
-        }
-      })
-      .catch(() => undefined)
-    return () => {
-      live = false
-    }
-  }, [])
-  const toggle = useCallback(() => {
-    const next = !on
-    setOn(next)
-    window.api.planner.settings.set({ devMode: next }).catch(() => undefined)
-  }, [on])
-  return { on, toggle }
-}
+export const useDevMode = create<{ on: boolean; toggle: () => void }>((set) => ({
+  on: readCache().devMode,
+  toggle: () =>
+    set((s) => {
+      writeCache({ devMode: !s.on })
+      return { on: !s.on }
+    })
+}))
+
+onHydrated((value) => useDevMode.setState({ on: value.devMode }))

@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Terminal } from 'lucide-react'
 import { RailPage } from '@/components/rail-page/RailPage'
 import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
@@ -9,6 +9,7 @@ import { appStoreActions } from '@/store/actions'
 import { DevLog } from './DevLog'
 import { InstallEmptyState, type PlannerPathsDraft } from './InstallEmptyState'
 import { useDevMode } from './lib/dev-mode'
+import { hydrateSettingsCache } from './lib/settings-cache'
 import { PLANNER_TABS, type PlannerTabId } from './planner-tabs'
 import { usePlannerInfo } from './usePlannerInfo'
 
@@ -21,6 +22,10 @@ export default function PlannerPage(): React.JSX.Element {
   const { info, loading, error, refetch } = usePlannerInfo()
   const dev = useDevMode()
   const [activeTab, setActiveTab] = useState<PlannerTabId>('workflows')
+
+  useEffect(() => {
+    void hydrateSettingsCache()
+  }, [])
 
   const savePaths = async (draft: PlannerPathsDraft): Promise<void> => {
     await window.api.planner.settings.set({
