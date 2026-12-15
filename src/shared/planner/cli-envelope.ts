@@ -17,6 +17,6 @@ export function parseCliEnvelope(stdout: string, stderr: string): CliEnvelope {
   }
   return {
     ok: false,
-    error: { code: 'bridge_error', message: (stderr || stdout).trim() || 'No output.' }
+    error: { code: 'bad_output', message: (stderr || stdout).trim() || 'No output.' }
   }
 }

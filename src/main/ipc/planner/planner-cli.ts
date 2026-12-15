@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
-import { parseCliEnvelope } from '../../../shared/planner/cli-envelope'
+import { parseCliEnvelope, type CliEnvelope } from '../../../shared/planner/cli-envelope'
 import type {
   PlannerInfo,
   PlannerRunReply,
@@ -132,4 +132,9 @@ export async function readPlannerInfo(settings: PlannerSettings): Promise<Planne
     version,
     storePath: settings.projectFolder ? path.join(settings.projectFolder, '.orca-planner') : null
   }
+}
+
+/** Parses the CLI's stdout into its envelope; anything that is not an envelope is a `bad_output` error. */
+export function parsePlannerStdout(stdout: string, stderr = ''): CliEnvelope {
+  return parseCliEnvelope(stdout, stderr)
 }

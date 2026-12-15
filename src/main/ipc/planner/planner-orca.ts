@@ -20,6 +20,13 @@ function installedAgentIds(reply: unknown): string[] {
 
 const PLANNER_COORDINATOR = 'planner-gui'
 
+/** Runs and workers belong to a live coordinator terminal or agent session; a desktop call has neither. */
+export const NEEDS_COORDINATOR_MARKER = 'planner_needs_coordinator'
+const NEEDS_COORDINATOR_CODES: ReadonlySet<string> = new Set([
+  'stable_pane_required',
+  'run_required'
+])
+
 let dispatcher: RpcDispatcher | undefined
 
 async function call(
@@ -48,7 +55,11 @@ async function call(
     }
   )
   if (!response.ok) {
-    throw new Error(response.error.message)
+    throw new Error(
+      NEEDS_COORDINATOR_CODES.has(response.error.code)
+        ? NEEDS_COORDINATOR_MARKER
+        : response.error.message
+    )
   }
   return response.result
 }

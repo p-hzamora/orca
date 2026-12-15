@@ -35571,6 +35571,9 @@
     },
     "loading": "Loading planner",
     "open": "Planner",
+    "orca": {
+      "needsCoordinator": "Orca runs and workers need a coordinator terminal or agent session, which the Planner page does not have yet. Run the plan from an Orca coordinator terminal."
+    },
     "profile": {
       "research": "Answers from sources and cites them; changes no files.",
       "review": "Reviews someone else’s work; changes no files.",

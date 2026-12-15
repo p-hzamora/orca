@@ -1,4 +1,5 @@
 /** Adapter to Orca's own runtime through `window.api.planner.orca` (the main process dispatches workers itself). */
+import { translate } from '@/i18n/i18n'
 import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
 import type { OrcaOrchestrationPort, OrcaTarget } from '../../../../../shared/planner/planner-ports'
 
@@ -20,8 +21,17 @@ export class OrcaCallFailed extends Error {
   }
 }
 
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
+const NEEDS_COORDINATOR_MARKER = 'planner_needs_coordinator'
+
+function reasonOf(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error)
+  return message.includes(NEEDS_COORDINATOR_MARKER)
+    ? translate(
+        'planner.orca.needsCoordinator',
+        'Orca runs and workers need a coordinator terminal or agent session, which the Planner page does not have yet. Run the plan from an Orca coordinator terminal.'
+      )
+    : message
+}
 
 /** Inside the Orca app the runtime is always reachable. */
 export function orcaAvailability(): Promise<OrcaAvailability> {
