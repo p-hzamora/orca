@@ -45,8 +45,7 @@ function ToggleButton({
   return (
     <button
       type="button"
-      role="radio"
-      aria-checked={pressed}
+      aria-pressed={pressed}
       aria-label={label}
       title={label}
       disabled={disabled}
@@ -216,7 +215,7 @@ export function WorkflowsToolbar(p: ToolbarProps): React.JSX.Element {
       ) : null}
       {!yaml ? (
         <div
-          role="radiogroup"
+          role="group"
           aria-label={t('planner.workflows.layout', 'Layout')}
           className="flex rounded-md border border-input p-0.5"
         >
@@ -240,7 +239,7 @@ export function WorkflowsToolbar(p: ToolbarProps): React.JSX.Element {
       ) : null}
       {!yaml ? (
         <div
-          role="radiogroup"
+          role="group"
           aria-label={t('planner.workflows.endText', 'Start/End text')}
           className="flex rounded-md border border-input p-0.5"
         >

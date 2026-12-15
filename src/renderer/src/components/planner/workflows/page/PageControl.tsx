@@ -150,7 +150,7 @@ export function PageControl({
                 </div>
               ) : null}
               <div
-                role="radiogroup"
+                role="group"
                 aria-label={t('planner.workflows.page.orientation', 'Orientation')}
                 className="flex rounded-md border border-input p-0.5"
               >
@@ -158,8 +158,7 @@ export function PageControl({
                   <button
                     key={o}
                     type="button"
-                    role="radio"
-                    aria-checked={page.orientation === o}
+                    aria-pressed={page.orientation === o}
                     onClick={() => set({ orientation: o })}
                     className={cn(
                       'flex h-7 flex-1 items-center justify-center rounded-sm text-xs',

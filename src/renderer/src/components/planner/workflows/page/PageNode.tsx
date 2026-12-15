@@ -16,7 +16,7 @@ export function PageNode({ data }: NodeProps<PageFlowNode>) {
       className={cn(
         'pointer-events-none size-full',
         data.part === 'sheet'
-          ? 'rounded-sm border border-foreground/25 shadow-[0_0_0_1px_rgb(0_0_0/0.4),0_12px_40px_-8px_rgb(0_0_0/0.7)]'
+          ? 'rounded-sm border border-foreground/25 shadow-lg'
           : 'border border-dashed border-callout-note/60'
       )}
     />

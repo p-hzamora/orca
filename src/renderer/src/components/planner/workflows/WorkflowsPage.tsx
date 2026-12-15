@@ -11,6 +11,7 @@ import { PlannerPanelEmpty } from '../panels/PlannerPanelEmpty'
 import { ProblemsPanel } from './ProblemsPanel'
 import { WorkflowsToolbar } from './WorkflowsToolbar'
 import { DeleteWorkflowDialog } from './DeleteWorkflowDialog'
+import { DiscardChangesDialog } from './DiscardChangesDialog'
 import { FlowCanvas } from './FlowCanvas'
 import { Inspector } from './inspector'
 import { defaultSize, type Box, type Size, type TerminalText } from './layout'
@@ -129,6 +130,7 @@ export function WorkflowsPage(): React.JSX.Element {
   const [yaml, setYaml] = useState(false)
   const [issues, setIssues] = useState<Issue[] | null>(null)
   const [naming, setNaming] = useState(false)
+  const [discard, setDiscard] = useState<(() => void) | null>(null)
   const [deleting, setDeleting] = useState<{ id: string; busy: boolean } | null>(null)
   const [direction, setDirection] = useState<Direction>(savedDirection)
   const [terminalText, setTerminalText] = useState<TerminalText>(savedText)
@@ -610,17 +612,25 @@ export function WorkflowsPage(): React.JSX.Element {
   }
 
   const pickVersion = (v: number): void => {
-    if (dirty && !window.confirm(t('planner.workflows.discard', 'Discard unsaved changes?'))) {
+    if (dirty) {
+      setDiscard(() => () => pickVersion2(v))
       return
     }
+    pickVersion2(v)
+  }
+  const pickVersion2 = (v: number): void => {
     setDirty(false)
     setVersion(v)
   }
 
   const switchTo = (id: string): void => {
-    if (dirty && !window.confirm(t('planner.workflows.discard', 'Discard unsaved changes?'))) {
+    if (dirty) {
+      setDiscard(() => () => switchTo2(id))
       return
     }
+    switchTo2(id)
+  }
+  const switchTo2 = (id: string): void => {
     setDirty(false)
     setSelected(null)
     setIssues(null)
@@ -849,6 +859,15 @@ export function WorkflowsPage(): React.JSX.Element {
           </aside>
         ) : null}
       </div>
+      <DiscardChangesDialog
+        open={discard !== null}
+        onCancel={() => setDiscard(null)}
+        onConfirm={() => {
+          const go = discard
+          setDiscard(null)
+          go?.()
+        }}
+      />
       <DeleteWorkflowDialog
         id={deleting?.id ?? null}
         layer={show.data?.layer}

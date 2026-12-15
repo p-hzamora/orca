@@ -80,7 +80,7 @@ export function StepPicker({
         )}
 
         <div
-          role="radiogroup"
+          role="group"
           aria-label={t('planner.workflows.picker.version', 'Step version')}
           className="mt-2.5 flex flex-wrap gap-1"
         >
@@ -88,8 +88,7 @@ export function StepPicker({
             <button
               key={v}
               type="button"
-              role="radio"
-              aria-checked={v === version}
+              aria-pressed={v === version}
               onClick={() => onChange({ ...node, uses: `${stepId}@${v}` })}
               className={cn(
                 'flex h-6 items-center gap-1 rounded-md border px-2 font-mono text-[11px] transition-colors',
@@ -196,7 +195,7 @@ export function SwapList({
       </label>
       {mixed && (
         <div
-          role="radiogroup"
+          role="group"
           aria-label={t('planner.workflows.picker.show', 'Show')}
           className="flex gap-1"
         >
@@ -204,8 +203,7 @@ export function SwapList({
             <button
               key={key}
               type="button"
-              role="radio"
-              aria-checked={shown === key}
+              aria-pressed={shown === key}
               onClick={() => setShown(key)}
               className={cn(
                 'h-6 rounded-md border px-2 text-[11px] transition-colors',

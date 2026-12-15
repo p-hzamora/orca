@@ -88,6 +88,7 @@ export function useFraming(a: {
     if (!ready || framed.current === view) {
       return undefined
     }
+    const motionMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250
     const turned = framed.current?.startsWith(`${draft.id}:`)
     framed.current = view
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -107,14 +108,14 @@ export function useFraming(a: {
             padding: 0.1,
             minZoom: 0.55,
             maxZoom: 1,
-            duration: turned ? 250 : 0
+            duration: turned ? motionMs : 0
           }),
         60
       )
     } else if (turned) {
       // Same workflow turned the other way: frame the new shape.
       timer = setTimeout(
-        () => void flow.fitView({ padding: 0.15, minZoom: 0.55, maxZoom: 1, duration: 250 }),
+        () => void flow.fitView({ padding: 0.15, minZoom: 0.55, maxZoom: 1, duration: motionMs }),
         60
       )
     }

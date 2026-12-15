@@ -36,7 +36,7 @@ export function SettledBy({
     <div className="flex flex-col gap-2">
       <SectionTitle>{t('planner.workflows.inspector.settledBy', 'Settled by')}</SectionTitle>
       <div
-        role="radiogroup"
+        role="group"
         aria-label={t('planner.workflows.inspector.settledBy', 'Settled by')}
         className="grid grid-cols-3 gap-1 rounded-md bg-muted p-0.5"
       >
@@ -44,8 +44,7 @@ export function SettledBy({
           <button
             key={d}
             type="button"
-            role="radio"
-            aria-checked={current === d}
+            aria-pressed={current === d}
             onClick={() => choose(d)}
             className={cn(
               'flex h-7 items-center justify-center rounded-sm text-xs',

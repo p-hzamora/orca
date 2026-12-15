@@ -35945,6 +35945,9 @@
       "deleted": "Deleted {{value0}}",
       "diagram": "Diagram",
       "discard": "Discard unsaved changes?",
+      "discardBody": "The edits to this workflow are lost if you leave it now.",
+      "discardConfirm": "Discard changes",
+      "discardKeep": "Keep editing",
       "edge": {
         "addBend": "Double-click to add a bend",
         "bend": "Bend {{value0}}: drag to move, double-click or Delete to remove",

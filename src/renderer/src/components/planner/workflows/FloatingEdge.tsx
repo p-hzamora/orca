@@ -92,7 +92,7 @@ export function FloatingEdge({
   // Every edge tells the canvas the line it draws, so a dragged edge can align with it.
   const align = useAlign()
   const drawn = useRef<Point[] | null>(null)
-  useEffect(() => align.register(id, drawn.current))
+  useEffect(() => align.register(id, drawn.current), [align, id, data, from, to])
   useEffect(() => () => align.register(id, null), [id, align])
   if (!from || !to || !data) {
     return null
