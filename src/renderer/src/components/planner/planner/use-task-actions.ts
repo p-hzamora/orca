@@ -43,11 +43,9 @@ export function useTaskActions(options: {
       return false
     }
     toastOk(done)
-    try {
-      await onChanged()
-    } finally {
-      setPending(null)
-    }
+    // A failed refetch is not an action failure; polling catches up.
+    await onChanged().catch(() => undefined)
+    setPending(null)
     return true
   }
 

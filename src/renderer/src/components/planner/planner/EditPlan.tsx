@@ -69,23 +69,20 @@ function EditBody({
   const save = async (): Promise<void> => {
     setBusy(true)
     setFailure(null)
-    try {
-      const result = await onEdit(original, { ...original, hitl, params })
-      if (result.status === 'failed') {
-        setFailure(result)
-        // The plan list shows what is there now; a removed plan stays on screen here for recovery.
-        if (result.rolledBack) {
-          onSaved()
-        }
-        return
-      }
-      if (result.status === 'saved') {
+    const result = await onEdit(original, { ...original, hitl, params })
+    setBusy(false)
+    if (result.status === 'failed') {
+      setFailure(result)
+      // The plan list shows what is there now; a removed plan stays on screen here for recovery.
+      if (result.rolledBack) {
         onSaved()
       }
-      onClose()
-    } finally {
-      setBusy(false)
+      return
     }
+    if (result.status === 'saved') {
+      onSaved()
+    }
+    onClose()
   }
 
   return (
