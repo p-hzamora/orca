@@ -3465,6 +3465,13 @@
       "unsupportedFile": "Unsupported file. Pick a PNG, APNG, JPG, GIF, WebP, or SVG."
     }
   },
+  "planner": {
+    "tabs": {
+      "planner": "Planner",
+      "steps": "Steps",
+      "workflows": "Workflows"
+    }
+  },
   "plugins": {
     "displayText": {
       "t0b4f7e19": "Unofficial ports of VS Code's default color themes: Dark Modern, Light Modern, Dark+ and Light+.",

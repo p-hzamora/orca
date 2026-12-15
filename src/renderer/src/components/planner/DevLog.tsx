@@ -65,7 +65,7 @@ function CallRow({ call }: { call: CallRecord }): React.JSX.Element {
                   className="overflow-x-auto rounded-md bg-muted p-2 font-mono text-xs"
                 >
                   {t('planner.devLog.file', '@file:{{value0}}', { value0: name })}
-{text}
+                  {text}
                 </pre>
               ))
             : null}

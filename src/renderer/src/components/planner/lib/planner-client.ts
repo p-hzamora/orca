@@ -149,7 +149,10 @@ export async function importImagePreview(
   let attempt = 0
   while (reply.status !== 'done' || !reply.diagram) {
     if (!reply.handle) {
-      throw new CliFailure({ code: 'error', message: translate('planner.import.noHandle', 'The planner returned no read handle.') })
+      throw new CliFailure({
+        code: 'error',
+        message: translate('planner.import.noHandle', 'The planner returned no read handle.')
+      })
     }
     if (now() - began >= timeoutMs) {
       throw new CliFailure({
