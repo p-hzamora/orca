@@ -1,0 +1,28 @@
+---
+title: Planner
+description: Open the Planner page from the Tasks header to work with the external orca-planner CLI, and set the CLI path and project folder it uses.
+---
+
+The Planner page is Orca's front end for the external `orca-planner` CLI. It has Workflows, Steps and Planner tabs and shows the CLI version and the plan store path.
+
+## Open the Planner
+
+1. Install the CLI so `orca-planner` is on your `PATH`: `uv tool install orca-planner`. Check it with `orca-planner --version`.
+1. Open the Tasks page and click **Planner** in the header, next to the project picker. The button appears for every task provider.
+
+## If the CLI is missing
+
+The page shows "orca-planner is not installed" with the install command. Use the fields on that screen to set:
+
+- **CLI path**: the `orca-planner` executable. The default is `orca-planner`, found on `PATH`.
+- **Project folder**: the directory the CLI works in. It can be any folder, not only a git worktree.
+
+Click **Save**, then **Try again**.
+
+## Developer log
+
+Turn on **Developer log** in the page header to list every `orca-planner` call Orca makes: its arguments, result and time, with a copyable command.
+
+## Local repositories only
+
+For a remote or SSH repository the Planner button is disabled, and a tooltip says why.
