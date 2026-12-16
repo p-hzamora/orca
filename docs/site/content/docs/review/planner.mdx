@@ -56,6 +56,8 @@ The Workflows tab is a canvas editor for reusable workflows. Pick a workflow fro
 - **Share**: save or copy the diagram as SVG or PNG (2x, 4x or 8x), or print it to PDF. The SVG has the same structure as the standalone GUI's export.
 - **Saved layouts**: node positions, hand-shaped edges and the fold are remembered per workflow across reloads.
 
+To check it works: open a workflow, drag a node, reload the window and the node stays put. Grouping and import create workflows with the same CLI commands you can run by hand: `orca-planner workflow validate <id>` and `orca-planner workflow show <id> --json`.
+
 ## Steps tab
 
 The Steps tab lists every step in the orca-planner store. Search by text, and filter by scope: **All**, **Project** or **User** (your choice is remembered).
