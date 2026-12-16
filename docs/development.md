@@ -96,6 +96,17 @@ ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/steps/mod
 
 `components/planner/workflows/` is the Workflows tab feature, mounted by `panels/WorkflowsPanel.tsx` (`WorkflowsPage` is a thin shell over `WorkflowEditor`). Canvas: `@xyflow/react` with node and edge types defined at module scope (`FlowCanvas`, `StepNode`, `SubflowNode`, `TerminalNode`, `FloatingEdge`), themed with Orca tokens in `workflow-canvas.css`. Pure logic, no React: `model*.ts` (YAML <-> graph <-> YAML), `route.ts`, `room.ts`, `layout.ts`, `subflow.ts`, `prompt-fill.ts`, `page/`, `align/snap.ts`. Editor state is in hooks (`use-history`, `use-canvas-layout`, `use-workflow-io`). The draft is the initial state of `WorkflowEditor`, keyed by the loaded workflow; there is no Effect that mirrors it. Validate sends the YAML as `files: {'<id>.yaml': text}` and runs `workflow validate @file:<id>.yaml`; save runs `workflow create|edit ... --yes`. No new IPC channels.
 
+Editor extras live in feature folders under `workflows/`, each with an `index.ts`: `layout-store/` (saved layouts through `window.api.planner.layouts` and `saveLayout`, debounced), `group/` (`domain/` pure, `adapters/` call the CLI through `lib/planner-client.run`, `ui/`), `import/` (image reader state machine and dialog over `importImagePreview` and `importImageSave`) and `share/` (`svg.ts` renders a `Scene` taken from the canvas as drawn; `ShareMenu`). `wiring/` holds the glue hooks so `WorkflowEditor` and `FlowCanvas` only call them. `svg.ts` keeps colour literals on purpose: they are file output, not UI.
+
+Extras gotchas:
+
+- The GUI's `Scene` shape is kept so `svg.ts` output stays byte-identical to the GUI's for the same scene; a differential run of both `svg.ts` files on one scene of every node kind and edge tone matched. The Orca copy has no default case for unknown node kinds (unreachable by type).
+- Share and Group menus are pointer-anchored `DropdownMenu`s; the selection menu trigger is not keyboard focusable yet.
+- Import creates the draft directly (`import --diagram @file:diagram.mmd --id ID --yes`); the reader runs `import --path @file:image --dry-run`. SVG import needs no model; PNG/JPEG need an Orca worker with a vision provider.
+- Grouping a draft in place left the canvas stale because the editor key (`id@version`) did not change. Node ids are now part of `editorKey` in `WorkflowsPage.tsx`; keep them there.
+- A saved layout is ignored unless every node id has a saved position; it loads before the first auto layout so it is never overwritten. Moving nodes is not a workflow change (no validate, no dirty flag).
+- Orca dev mode ignores `ORCA_USER_DATA_PATH`; a first verification run opened the real `~/.config/orca-dev` profile. Use `ORCA_DEV_USER_DATA_PATH` with a throwaway `HOME`.
+
 Gotchas:
 
 - A component named `Symbol` (the legend) made React Compiler output call `Symbol.for` on the component, and the tab crashed with `V_.for is not a function`. It is now `LegendSymbol`; never shadow a global name.
@@ -112,6 +123,14 @@ pnpm tc:web
 pnpm check:dead-classes
 orca-planner workflow show feature-tdd --json
 ```
+
+Extras tests (group use case, SVG render round trip, layout `clean()` and save/load):
+
+```bash
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/workflows/group/domain/group-use-case.test.ts src/renderer/src/components/planner/workflows/share/svg.test.ts src/renderer/src/components/planner/workflows/layout-store/layout-store.test.ts --maxWorkers=2
+```
+
+Rendered proofs for the extras (Electron on an isolated profile, CDP state): right-click on a node and on the gap inside a box-selection frame opens **Group into a new workflow**; grouping creates the workflow and a `workflow:ID@1` node in the parent and `workflow validate` passes; importing an SVG gives a 12-node draft; dragging a node and reloading keeps its position; Save SVG writes valid XML. Not exercised: copy SVG/PNG, save PNG, PDF print (blocks on the native dialog), raster import. Screenshots hang in hidden launches, so evidence is DOM and CLI output.
 
 Rendered proofs (throwaway store, hidden renderer): `feature-tdd` expands to 23 nodes; Validate toasts "feature-tdd is valid"; Save toasts "Saved feature-tdd as version 7" and `orca-planner workflow show feature-tdd` reports version 7.
 

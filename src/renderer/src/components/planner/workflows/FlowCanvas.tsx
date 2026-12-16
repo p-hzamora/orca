@@ -21,6 +21,7 @@ import { AlignGuides, AlignProvider, snap, useAlign } from './align'
 import type { GroupLayout } from './subflow-group'
 import type { PageSpec } from './page/page'
 import { usePickBox, useFraming } from './use-canvas-gestures'
+import { canvasAriaLabels } from './canvas-aria'
 import { buildNodes } from './canvas-nodes'
 import { buildEdges } from './canvas-edges'
 import { isTerminal, pageOutline, terminalPlaces, type FlowNode } from './canvas-places'
@@ -28,6 +29,7 @@ import { PageNode } from './page/PageNode'
 import { StepNode } from './StepNode'
 import { GroupNode, PortNode } from './SubflowNode'
 import { TerminalNode } from './TerminalNode'
+import { useCanvasExtras, type CanvasExtras } from './wiring/use-canvas-extras'
 
 const nodeTypes = {
   step: StepNode,
@@ -72,6 +74,8 @@ type Props = {
   onFit?: (scale: number | null) => void
   /** Which way Start, End, ENTRY and EXIT write their text. */
   terminalText?: TerminalText
+  /** Share's scene reader, the picked nodes and the group menu request. */
+  extras?: CanvasExtras
 }
 
 export function FlowCanvas(props: Props): React.JSX.Element {
@@ -303,7 +307,10 @@ function Canvas(props: Props): React.JSX.Element {
     }
   }
 
+  const onRightClick = useCanvasExtras(props.extras, edges, group)
+
   const { box, wrapper, pickBox } = usePickBox({
+    onRightClick,
     flow,
     optionsStore,
     draft,
@@ -356,31 +363,7 @@ function Canvas(props: Props): React.JSX.Element {
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         connectionMode={ConnectionMode.Loose}
-        ariaLabelConfig={{
-          'node.a11yDescription.default': t(
-            'planner.workflows.canvas.nodeHelp',
-            'Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete to remove it and escape to cancel.'
-          ),
-          'node.a11yDescription.keyboardDisabled': t(
-            'planner.workflows.canvas.nodeHelpNoKeys',
-            'Press enter or space to select a node. Press delete to remove it and escape to cancel.'
-          ),
-          'node.a11yDescription.ariaLiveMessage': ({ direction, x, y }) =>
-            t(
-              'planner.workflows.canvas.moved',
-              'Moved selected node {{value0}}. New position, x: {{value1}}, y: {{value2}}',
-              { value0: direction, value1: x, value2: y }
-            ),
-          'edge.a11yDescription.default': t(
-            'planner.workflows.canvas.edgeHelp',
-            'Press enter or space to select an edge. You can then press delete to remove it or escape to cancel.'
-          ),
-          'controls.ariaLabel': t('planner.workflows.canvas.controls', 'Canvas controls'),
-          'controls.zoomIn.ariaLabel': t('planner.workflows.canvas.zoomIn', 'Zoom in'),
-          'controls.zoomOut.ariaLabel': t('planner.workflows.canvas.zoomOut', 'Zoom out'),
-          'controls.fitView.ariaLabel': t('planner.workflows.canvas.fit', 'Fit view'),
-          'handle.ariaLabel': t('planner.workflows.canvas.handle', 'Handle')
-        }}
+        ariaLabelConfig={canvasAriaLabels(t)}
         onNodeDragStart={() => props.onBeforeMove()}
         onSelectionDragStart={() => props.onBeforeMove()}
         onDelete={({ nodes: gone, edges: cut }) => {

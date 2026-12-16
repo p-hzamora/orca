@@ -55,12 +55,12 @@ export function WorkflowsPage(): React.JSX.Element {
     )
   }
 
-  // A new load (another workflow, version or saved copy) starts a fresh editor: no state to mirror.
+  // A new load (another workflow, version, saved copy or node set after a group) starts a fresh editor.
   const loaded = show.data?.workflow
   const editorKey = fresh
     ? `new:${fresh.id}`
     : loaded
-      ? `${loaded.id}@${loaded.version}:${show.data?.incomplete_steps?.length ?? 0}`
+      ? `${loaded.id}@${loaded.version}:${show.data?.incomplete_steps?.length ?? 0}:${Object.keys(loaded.nodes).join(',')}`
       : `loading:${current}`
   return (
     <WorkflowEditor

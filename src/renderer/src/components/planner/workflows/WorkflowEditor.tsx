@@ -1,5 +1,5 @@
 import { ReactFlowProvider } from '@xyflow/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { StepEntry, WorkflowShow } from '../../../../../shared/planner/planner-types'
@@ -18,9 +18,13 @@ import { prune } from './subflow'
 import { pruneRoutes, type Route, type Routes } from './route'
 import { edgeIds, initialDoc, type Fresh } from './editor-init'
 import { nextSpot, nodeForRef } from './add-step'
+import { ExtraDialogs } from './wiring/ExtraDialogs'
+import { ToolbarExtras } from './wiring/ToolbarExtras'
+import { useEditorExtras } from './wiring/use-editor-extras'
 import { useCanvasLayout } from './use-canvas-layout'
 import { useElementSize } from './use-element-size'
 import { useHistory } from './use-history'
+import { useUndoShortcuts } from './use-undo-shortcuts'
 import { useWorkflowIo } from './use-workflow-io'
 import type { Issue, Scope } from './workflow-actions'
 import './workflow-canvas.css'
@@ -31,10 +35,6 @@ const TEXT_KEY = 'orca-planner:terminal-text'
 const savedDirection = (): Direction => (localStorage.getItem(DIRECTION_KEY) === 'LR' ? 'LR' : 'TB')
 const savedText = (): TerminalText =>
   localStorage.getItem(TEXT_KEY) === 'vertical' ? 'vertical' : 'horizontal'
-
-const typing = (t: EventTarget | null): boolean =>
-  t instanceof HTMLElement &&
-  (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))
 
 export type WorkflowEditorProps = {
   /** The loaded workflow; the page keys this editor by it, so a new load starts a new editor. */
@@ -119,6 +119,17 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
     unmeasuredId: init.draft?.id ?? null
   })
 
+  const x = useEditorExtras({
+    draft,
+    fresh: !!fresh,
+    props: p,
+    view: { positions, routes, foldLen },
+    set: { positions: setPositions, routes: setRoutes, foldLen: setFoldLen },
+    keepSaved: layout.keepSaved,
+    setDirty,
+    openDraft: (id) => switchTo(id)
+  })
+
   const issuesKey = JSON.stringify(issues ?? [])
   const problemsHidden = hiddenFor === issuesKey
   const io = useWorkflowIo({
@@ -138,24 +149,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
     onDeleted: p.onDeleted
   })
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (!(e.ctrlKey || e.metaKey) || typing(e.target) || yaml) {
-        return
-      }
-      const key = e.key.toLowerCase()
-      if (key === 'z' && !e.shiftKey) {
-        undo()
-      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
-        redo()
-      } else {
-        return
-      }
-      e.preventDefault()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [undo, redo, yaml])
+  useUndoShortcuts(undo, redo, yaml)
 
   const route = (edgeId: string, r: Route | null): void =>
     setRoutes((all) => {
@@ -299,6 +293,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
         onYaml={() => setYaml(!yaml)}
         onValidate={() => void io.validate()}
         onSave={() => void io.save()}
+        extras={<ToolbarExtras x={x} hasDraft={!!draft} page={target === 'screen' ? null : page} />}
       />
       <div className="flex min-h-0 flex-1 flex-col @3xl/rail-page:flex-row">
         <Palette
@@ -314,7 +309,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
               onHide={() => setHiddenFor(issuesKey)}
             />
           ) : null}
-          {!draft ? (
+          {!draft || !x.layoutReady ? (
             <div
               role="status"
               className="grid h-full place-items-center p-6 text-center text-xs text-muted-foreground"
@@ -352,6 +347,11 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
                 page={target === 'screen' ? null : page}
                 terminalText={terminalText}
                 onFit={setFit}
+                extras={{
+                  setScene: x.share.setScene,
+                  onPicks: x.group.setPicks,
+                  onGroupMenu: x.group.openMenu
+                }}
               />
             </ReactFlowProvider>
           )}
@@ -401,6 +401,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           go?.()
         }}
       />
+      <ExtraDialogs x={x} sourceId={draft?.id ?? ''} />
       <DeleteWorkflowDialog
         id={io.deleting?.id ?? null}
         layer={shown?.layer}

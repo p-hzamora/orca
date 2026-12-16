@@ -51,7 +51,12 @@ The Workflows tab is a canvas editor for reusable workflows. Pick a workflow fro
 - **Page control and fold**, **align and snap**, and the **Legend** help with large graphs.
 - **Validate** runs `orca-planner workflow validate` on the draft and shows the result in a toast. **Save new version** creates or edits the workflow; saving a tested or pinned version writes the next version. **Delete** asks for confirmation and is refused by the CLI while a plan pins the workflow.
 
-Group selection, image import, sharing and saved layouts are not part of this tab yet.
+- **Group selection**: right-drag a box (or Shift-click) to pick connected steps, then right-click a picked step or the frame over the picks, or use the **Group selection** button. The dialog names the new workflow and its store; the steps move into it and one sub-workflow node takes their place. A selection that cannot become one node says why.
+- **Import from image**: choose, drop or paste a diagram image (PNG, JPEG, WEBP, GIF or SVG, up to 5 MB). An Orca worker reads it; name the new workflow and **Create draft** saves it as a draft with placeholder steps.
+- **Share**: save or copy the diagram as SVG or PNG (2x, 4x or 8x), or print it to PDF. The SVG has the same structure as the standalone GUI's export.
+- **Saved layouts**: node positions, hand-shaped edges and the fold are remembered per workflow across reloads.
+
+To check it works: open a workflow, drag a node, reload the window and the node stays put. Grouping and import create workflows with the same CLI commands you can run by hand: `orca-planner workflow validate <id>` and `orca-planner workflow show <id> --json`.
 
 ## Steps tab
 
