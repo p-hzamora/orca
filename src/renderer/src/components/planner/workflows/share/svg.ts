@@ -161,7 +161,6 @@ function shape(node: SceneNode): string {
         `${body(node, 24)}</g>`
       )
     case 'task':
-    default:
       return `${open}<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="6" fill="${KIND.task.fill}" stroke="${KIND.task.stroke}"/>${body(node, 14)}</g>`
   }
 }

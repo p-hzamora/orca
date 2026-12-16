@@ -1,11 +1,11 @@
 import { useEffect } from 'react'
 import type { FloatingFlowEdge } from '../FloatingEdge'
-import { useSceneSource, type SceneSource } from './use-scene-source'
+import { useSceneSource, type SetSceneReader } from './use-scene-source'
 import { useSelectionMenu, type RightClick } from './use-selection-menu'
 
 export type CanvasExtras = {
-  /** Filled with a reader of the picture as drawn, for Share. */
-  sceneRef: SceneSource
+  /** Hands Share a reader of the picture as drawn. */
+  setScene: SetSceneReader
   /** The picked nodes changed. */
   onPicks: (picks: ReadonlySet<string>) => void
   /** A right-click on a picked node or the frame over the picks, at the pointer. */
@@ -18,7 +18,7 @@ export function useCanvasExtras(
   edges: FloatingFlowEdge[],
   picks: ReadonlySet<string>
 ): (click: RightClick) => void {
-  useSceneSource(extras?.sceneRef, edges)
+  useSceneSource(extras?.setScene, edges)
   const onPicks = extras?.onPicks
   useEffect(() => onPicks?.(picks), [picks, onPicks])
   const onGroupMenu = extras?.onGroupMenu

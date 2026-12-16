@@ -1,5 +1,5 @@
 import { useReactFlow, type Node } from '@xyflow/react'
-import { useEffect, type RefObject } from 'react'
+import { useEffect } from 'react'
 import { useAlign } from '../align'
 import type { FloatingFlowEdge } from '../FloatingEdge'
 import type { Scene, SceneNode } from '../share'
@@ -7,7 +7,8 @@ import type { StepNodeData } from '../StepNode'
 import type { GroupNodeData, PortNodeData } from '../SubflowNode'
 import type { TerminalNodeData } from '../TerminalNode'
 
-export type SceneSource = RefObject<(() => Scene) | null>
+export type SceneReader = () => Scene
+export type SetSceneReader = (reader: SceneReader | null) => void
 
 function sceneNode(n: Node, depth: number, box: SceneNode['box']): SceneNode | null {
   if (n.type === 'step') {
@@ -35,16 +36,19 @@ function sceneNode(n: Node, depth: number, box: SceneNode['box']): SceneNode | n
 }
 
 /** Lets Share read the picture as drawn: every node where it stands on the canvas and every line. Call inside the flow and align providers. */
-export function useSceneSource(source: SceneSource | undefined, edges: FloatingFlowEdge[]): void {
+export function useSceneSource(
+  setReader: SetSceneReader | undefined,
+  edges: FloatingFlowEdge[]
+): void {
   const flow = useReactFlow()
   const align = useAlign()
   useEffect(() => {
-    if (!source) {
+    if (!setReader) {
       return undefined
     }
     const depthOf = (id: string | undefined): number =>
       id ? depthOf(flow.getNode(id)?.parentId) + 1 : 0
-    source.current = (): Scene => {
+    setReader((): Scene => {
       const nodes: SceneNode[] = []
       for (const n of flow.getNodes()) {
         const at = flow.getInternalNode(n.id)?.internals.positionAbsolute ?? n.position
@@ -69,9 +73,7 @@ export function useSceneSource(source: SceneSource | undefined, edges: FloatingF
             : []
         })
       }
-    }
-    return () => {
-      source.current = null
-    }
-  }, [source, flow, align, edges])
+    })
+    return () => setReader(null)
+  }, [setReader, flow, align, edges])
 }

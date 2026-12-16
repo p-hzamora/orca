@@ -348,7 +348,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
                 terminalText={terminalText}
                 onFit={setFit}
                 extras={{
-                  sceneRef: x.share.sceneRef,
+                  setScene: x.share.setScene,
                   onPicks: x.group.setPicks,
                   onGroupMenu: x.group.openMenu
                 }}

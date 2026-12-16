@@ -1,13 +1,19 @@
 import { useRef } from 'react'
 import type { Scene } from '../share'
-import type { SceneSource } from './use-scene-source'
+import type { SceneReader, SetSceneReader } from './use-scene-source'
 
-/** The canvas fills `sceneRef`; Share reads it at click time. */
+/** The canvas hands over a scene reader; Share calls it at click time. */
 export function useShareActions(id: string | null): {
-  sceneRef: SceneSource
+  setScene: SetSceneReader
   getScene: () => Scene | null
   fileName: string
 } {
-  const sceneRef: SceneSource = useRef<(() => Scene) | null>(null)
-  return { sceneRef, getScene: () => sceneRef.current?.() ?? null, fileName: id ?? 'workflow' }
+  const reader = useRef<SceneReader | null>(null)
+  return {
+    setScene: (next) => {
+      reader.current = next
+    },
+    getScene: () => reader.current?.() ?? null,
+    fileName: id ?? 'workflow'
+  }
 }
