@@ -95,6 +95,8 @@ type ToolbarProps = {
   onYaml: () => void
   onValidate: () => void
   onSave: () => void
+  /** Import, Group and Share, placed before the YAML switch. */
+  extras?: React.ReactNode
 }
 
 /** The band over the editor: which workflow, its versions and state, history, layout, page, validate and save. */
@@ -264,6 +266,7 @@ export function WorkflowsToolbar(p: ToolbarProps): React.JSX.Element {
       {!yaml ? (
         <PageControl page={p.target} fit={p.fit} disabled={!hasDraft} onChange={p.onTarget} />
       ) : null}
+      {p.extras}
       <Button variant="outline" size="toolbar" onClick={p.onYaml} aria-pressed={yaml}>
         {yaml ? <Network /> : <Code2 />}
         {yaml ? t('planner.workflows.diagram', 'Diagram') : t('planner.workflows.yaml', 'YAML')}
