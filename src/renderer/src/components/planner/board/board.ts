@@ -8,7 +8,7 @@ import type {
   Worker
 } from '../../../../../shared/planner/planner-types'
 import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
-import { agentOfModel } from './agent-models'
+import { agentOfModel } from '../agents/agent-models'
 
 export type Column = 'blocked' | 'ready' | 'running' | 'waiting' | 'failed' | 'done'
 

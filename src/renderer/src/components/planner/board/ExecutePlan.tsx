@@ -34,7 +34,7 @@ import type { Plan } from '../../../../../shared/planner/planner-types'
 import { EffortSelect } from '../agents/selects'
 import { loadModels, saveModels } from '../lib/execute-models'
 import { toastOk } from '../lib/toasts'
-import { agentOfModel, withCatalogModels } from './agent-models'
+import { agentOfModel, withCatalogModels } from '../agents/agent-models'
 import {
   buildCoordinatorPrompt,
   dispatchSteps,

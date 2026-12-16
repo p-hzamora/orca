@@ -1,7 +1,7 @@
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useTranslate } from '@/i18n/use-translate'
 import { useCli } from '../lib/use-cli'
-import { BRIEF_HINT } from '../planner/board'
+import { BRIEF_HINT } from '../board/board'
 import { CliErrorBlock } from './CliErrorBlock'
 
 /** What a task running this step receives: `step brief`. */

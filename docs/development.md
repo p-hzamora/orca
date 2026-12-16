@@ -136,14 +136,14 @@ Rendered proofs (throwaway store, hidden renderer): `feature-tdd` expands to 23 
 
 ### Planner tab (board)
 
-`components/planner/planner/` is the Planner tab feature; `panels/BoardPanel.tsx` mounts `PlannerBoardView`. Pure logic lives in `board.ts` (columns, cards, instance path grouping), `edit.ts` and `execute.ts`; flows (`edit-flow.ts`, `execute-flow.ts`) use the shared ports, wired in `flows.ts`. The board polls through `useCli` from `lib/`. No new IPC channels: everything goes through `window.api.planner.run`.
+`components/planner/board/` is the Planner tab feature; `panels/BoardPanel.tsx` mounts `PlannerBoardView`. Pure logic lives in `board.ts` (columns, cards, instance path grouping), `edit.ts` and `execute.ts`; flows (`edit-flow.ts`, `execute-flow.ts`) use the shared ports, wired in `flows.ts`. The board polls through `useCli` from `lib/`. No new IPC channels: everything goes through `window.api.planner.run`.
 
 Execute design: the GUI does not dispatch tasks. `ExecutePlan` opens only the coordinator terminal (`terminal.createAgentSession`, background); the coordinator owns Run creation and dispatch, and its prompt names the worker `--model` (and `--effort`). Models missing from the Orca catalog fall back to the catalog's first model. This replaced an earlier GUI-side dispatch loop that failed with `Missing option '--run'`, since no Run exists before the coordinator starts.
 
 Verify:
 
 ```bash
-ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/planner/board.test.ts src/renderer/src/components/planner/planner/edit.test.ts src/renderer/src/components/planner/planner/execute.test.ts --maxWorkers=2
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/board/board.test.ts src/renderer/src/components/planner/board/edit.test.ts src/renderer/src/components/planner/board/execute.test.ts --maxWorkers=2
 ORCA_BACKGROUND_LAUNCH=1 pnpm test src/shared/planner/cli-allow-list.test.ts src/main/ipc/planner/planner-cli.test.ts --maxWorkers=2
 pnpm tc:node && pnpm tc:web
 pnpm check:dead-classes

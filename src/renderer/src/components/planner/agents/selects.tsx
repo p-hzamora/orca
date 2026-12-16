@@ -1,6 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
-import { agentModels } from '../planner/agent-models'
+import { agentModels } from './agent-models'
 import { OptionSelect, type OptionSelectProps } from './OptionSelect'
 
 type SelectProps = OptionSelectProps & { models: OrcaModels | undefined }

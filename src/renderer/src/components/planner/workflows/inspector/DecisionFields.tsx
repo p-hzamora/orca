@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { SectionTitle } from '../../planner/drawer-parts'
+import { SectionTitle } from '../../board/drawer-parts'
 import { decider, type DraftNode } from '../model'
 import { cn } from '@/lib/class-names'
 import type { Decider } from '../../../../../../shared/planner/planner-types'
