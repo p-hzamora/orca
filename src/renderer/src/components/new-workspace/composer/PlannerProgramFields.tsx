@@ -1,5 +1,6 @@
 import React, { useId } from 'react'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { SwitchIndicator } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PlannerHandoffControl } from './use-planner-handoff'
@@ -11,9 +12,28 @@ export function PlannerProgramFields({
   program: PlannerHandoffControl['program']
 }): React.JSX.Element {
   const t = useTranslate()
-  const ids = { name: useId(), problem: useId() }
+  const ids = { name: useId(), problem: useId(), request: useId() }
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-md border border-border p-3 text-xs">
+      {program.request ? (
+        <>
+          <label htmlFor={ids.request} className="self-start pt-1.5 text-muted-foreground">
+            {t('components.newWorkspace.plannerHandoff.request', 'Request')}
+          </label>
+          <Textarea
+            id={ids.request}
+            value={program.request.value}
+            onChange={(e) => program.request?.onChange(e.target.value)}
+            placeholder={t(
+              'components.newWorkspace.plannerHandoff.requestPlaceholder',
+              'What should the plan deliver? Goals, constraints, anything the agent should know.'
+            )}
+            rows={3}
+            autoFocus
+            className="max-h-40 min-h-16"
+          />
+        </>
+      ) : null}
       <label htmlFor={ids.name} className="text-muted-foreground">
         {t('components.newWorkspace.plannerHandoff.planName', 'Plan')}
       </label>

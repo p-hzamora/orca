@@ -33,7 +33,7 @@ export function PlannerHandoffSwitch({
         >
           <SwitchIndicator checked={control.checked} />
           <span className="whitespace-nowrap text-muted-foreground transition-colors group-hover:text-foreground">
-            {t('components.newWorkspace.plannerHandoff.label', 'Plan with Planner')}
+            {t('components.newWorkspace.plannerHandoff.label', 'Set as Planner')}
           </span>
         </button>
       </TooltipTrigger>
@@ -41,7 +41,7 @@ export function PlannerHandoffSwitch({
         {control.disabledReason ??
           t(
             'components.newWorkspace.plannerHandoff.hint',
-            'This workspace coordinates a plan: the agent turns the task into it with orca-planner and dispatches workers. The plan shows on the Planner board.'
+            'This workspace plans and coordinates the work with orca-planner, starting from the linked task or a request you write. The plan shows on the Planner board.'
           )}
       </TooltipContent>
     </Tooltip>
