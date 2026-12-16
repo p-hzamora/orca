@@ -5,6 +5,11 @@ let bindings: readonly ProgramBinding[] = []
 let loaded = false
 const listeners = new Set<() => void>()
 
+/** The bound programs as last read; refresh first when it must be current. */
+export function readProgramBindings(): readonly ProgramBinding[] {
+  return bindings
+}
+
 /** Re-reads the bound programs from the plan store; call after a bind. */
 export async function refreshProgramBindings(): Promise<void> {
   loaded = true

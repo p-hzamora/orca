@@ -10,8 +10,9 @@ import type { RendererRemoveWorktreeResult } from '@/store/slices/worktrees/tear
 import { showWorkspaceListChangedToast } from '../../worktree-list/listing/stale-workspace-list-toast'
 import type { ConfirmedUnsavedDiscards } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
 import { leaveActiveWorktreeBeingDeleted } from '@/lib/workspace/activation/active-worktree-removal-successor'
+import { isPlannerProgramWorkspace, refusePlannerProgramDelete } from '@/components/planner'
 
-export function runDialogForceDelete(args: {
+type ForceDeleteArgs = {
   worktreeId: string
   currentWorktrees: readonly Worktree[]
   removeWorktree: (
@@ -22,7 +23,21 @@ export function runDialogForceDelete(args: {
   closeModal: () => void
   onDeleted: ((deleted: WorktreeRemovalTarget[]) => void) | null | undefined
   confirmedDiscards: ConfirmedUnsavedDiscards
-}): void {
+}
+
+/** Force Delete from the dialog; a workspace running a Planner plan is refused first. */
+export function runDialogForceDelete(args: ForceDeleteArgs): void {
+  // Synchronous for other workspaces, so the switch away from an active one is immediate.
+  if (!isPlannerProgramWorkspace([args.worktreeId])) {
+    forceDelete(args)
+    return
+  }
+  void refusePlannerProgramDelete([args.worktreeId]).then((refused) =>
+    refused ? args.closeModal() : forceDelete(args)
+  )
+}
+
+function forceDelete(args: ForceDeleteArgs): void {
   const { worktreeId, currentWorktrees, removeWorktree, closeModal, onDeleted } = args
   // Use the confirmed row’s host so same-path checkouts on other hosts cannot be force-deleted.
   const forceTarget = currentWorktrees.find((entry) => entry.id === worktreeId)

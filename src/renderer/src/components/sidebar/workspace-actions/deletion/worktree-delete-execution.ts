@@ -19,6 +19,7 @@ import type { WorktreeDeleteWithToastOptions } from './worktree-delete-request'
 import { beginWorktreeSnapshotPruneBatch } from './worktree-snapshot-prune-batch'
 import { runWorktreeDeleteWithToast } from './run-worktree-delete-with-toast'
 import { leaveActiveWorktreeBeingDeleted } from '@/lib/workspace/activation/active-worktree-removal-successor'
+import { isPlannerProgramWorkspace, refusePlannerProgramDelete } from '@/components/planner'
 
 function clearWorktreeDeleteTargetState(target: Pick<Worktree, 'id' | 'hostId'>): void {
   const state = useAppStore.getState()
@@ -142,6 +143,11 @@ export async function runWorktreeDeletesInParallel(
   /** Delete with Descendants: each child's lineage parent, which must wait for the child and stay if it stays. */
   lineageParentIdentityByIdentity?: ReadonlyMap<HostScopedWorktreeKey, HostScopedWorktreeKey>
 ): Promise<WorktreeRemovalTarget[]> {
+  // A workspace coordinating a running plan would strand its coordinator and workers.
+  const ids = targets.map((target) => target.id)
+  if (isPlannerProgramWorkspace(ids) && (await refusePlannerProgramDelete(ids))) {
+    return []
+  }
   // A destructive command must run once per identity even if a refresh duplicated rows.
   const targetsByIdentity = new Map(
     targets.map((target) => [getWorktreeHostIdentity(target), target])
