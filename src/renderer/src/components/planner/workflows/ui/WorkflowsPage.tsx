@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { StepEntry, WorkflowShow } from '../../../../../../shared/planner/planner-types'
 import { useCli } from '../../lib/use-cli'
-import { PlannerPanelEmpty } from '../../panels/PlannerPanelEmpty'
+import { PlannerPanelEmpty } from '../../ui/PlannerPanelEmpty'
 import type { Fresh } from '../model/editor-init'
 import { WorkflowEditor } from './WorkflowEditor'
 

@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { CliError, StepEntry } from '../../../../../shared/planner/planner-types'
-import { PlannerPanelEmpty } from '../panels/PlannerPanelEmpty'
+import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { KindIcon, matches, ProfileBadge } from '../domain/StepBits'
 import { CliErrorBlock } from './CliErrorBlock'
 import { inScope, scopeCounts, stepKey, type Scope } from '../domain/scope'

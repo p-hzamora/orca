@@ -71,13 +71,28 @@ The Planner page (Tasks header button) drives the external `orca-planner` CLI. U
 - `src/shared/planner/`: IPC channel names, GUI types and ports, `cli-allow-list.ts`.
 - `src/main/ipc/planner/`: handlers registered in `register-planner-handlers.ts`; CLI spawn, catalog, layouts, `[orca]` config, in-process Orca calls.
 - `src/preload/api/planner/`: exposes `window.api.planner`.
-- `src/renderer/src/components/planner/`: page, button, dev log, `lib/` adapters and shared pieces. Feature code imports from here, not from peer features.
+- `src/renderer/src/components/planner/`: page, button, dev log, `lib/` adapters and shared pieces. Layout and import rules: [Planner frontend boundaries](#planner-frontend-boundaries).
 
 `planner:run` accepts only a non-empty array of strings starting with an allow-listed group (`plan task decision workflow step instructions program orca import`). `--store`, `--backend` and `--env-file` are refused; `import` takes only known flags and uploaded `@file:NAME` documents. Main runs the CLI with an argv array and no shell.
 
+### Planner frontend boundaries
+
+`components/planner/` follows a light feature layout. `pnpm check:import-boundaries` (part of `pnpm check:changed`) enforces it in `config/scripts/static-analysis/process-boundaries/check-planner-boundary-imports.mjs`, resolving relative and `@/` imports alike.
+
+| Folder                                             | Role                                                                                                              | May import                                                  |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `steps/`, `workflows/`, `board/`                   | Features, one per tab                                                                                             | Their own files and the lower layers; never another feature |
+| `domain/`, `ui/`, `agents/`, `mentions/`, `lib/`   | Lower layers: the step concept, presentational pieces, agent models, the mention textarea, CLI adapters and hooks | Each other; never a feature, `panels/` or the root          |
+| `panels/`, root (`PlannerPage`, `planner-tabs`, …) | Composition                                                                                                       | Anything in the planner                                     |
+
+- Code outside the planner imports only `components/planner` (its `index.ts`: `PlannerButton`, `guardPlannerLeave`). The one exception is `app-shell/AppWorkspaceShell.tsx`, which lazy-loads `PlannerPage` by path so the page's code loads on first open.
+- In `mentions/` and `workflows/`, `model/` holds logic, hooks and types; `ui/` holds components. `model/` never imports `ui/`, type imports included.
+- When two features need the same thing, move it down to `domain/` (concepts) or `ui/` (presentation) rather than import across.
+- Oxlint's `no-restricted-imports` cannot hold these rules: an override replaces the repo-wide options instead of merging with them, and patterns match the import text without resolving it.
+
 ### Steps tab
 
-`components/planner/steps/` is the Steps tab feature, mounted by `panels/StepsPanel.tsx`; `components/planner/mentions/` is the `/skill` and `@agent` textarea (catalog via `window.api.planner.catalog()`). Pure logic: `domain/step-model.ts` (step YAML parse/serialize, required skills and agents from the prompt), `steps/prune.ts`, `mentions/query.ts`. Saves send the YAML as `files: {'step.yaml': text}` and run `step validate`, then `step create|edit ID --from @file:step.yaml --yes`. No new IPC channels.
+`components/planner/steps/` is the Steps tab feature, mounted by `panels/StepsPanel.tsx`; `components/planner/mentions/` is the `/skill` and `@agent` textarea (catalog via `window.api.planner.catalog()`). Pure logic: `domain/step-model.ts` (step YAML parse/serialize, required skills and agents from the prompt), `steps/prune.ts`, `mentions/model/query.ts`. Mention behaviour is in hooks under `mentions/model/` (`useMentionSuggestions`, `useMentionLinks`, and `useOverlayAlignment`, `useHighlightRanges`, `useMentionHover` for the highlight copy); the step editor's is in `steps/use-step-draft.ts` and `steps/use-save-step.ts`. Saves send the YAML as `files: {'step.yaml': text}` and run `step validate`, then `step create|edit ID --from @file:step.yaml --yes`. No new IPC channels.
 
 Gotchas:
 
@@ -94,7 +109,7 @@ ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/domain/st
 
 ### Workflows tab
 
-`components/planner/workflows/` is the Workflows tab feature, mounted by `panels/WorkflowsPanel.tsx` (`WorkflowsPage` is a thin shell over `WorkflowEditor`). Canvas: `@xyflow/react` with node and edge types defined at module scope (`FlowCanvas`, `StepNode`, `SubflowNode`, `TerminalNode`, `FloatingEdge`), themed with Orca tokens in `workflow-canvas.css`. Pure logic, no React: `model*.ts` (YAML <-> graph <-> YAML), `route.ts`, `room.ts`, `layout.ts`, `subflow.ts`, `prompt-fill.ts`, `page/`, `align/snap.ts`. Editor state is in hooks (`use-history`, `use-canvas-layout`, `use-workflow-io`). The draft is the initial state of `WorkflowEditor`, keyed by the loaded workflow; there is no Effect that mirrors it. Validate sends the YAML as `files: {'<id>.yaml': text}` and runs `workflow validate @file:<id>.yaml`; save runs `workflow create|edit ... --yes`. No new IPC channels.
+`components/planner/workflows/` is the Workflows tab feature, mounted by `panels/WorkflowsPanel.tsx` (`WorkflowsPage` is a thin shell over `WorkflowEditor`). Canvas: `@xyflow/react` with node and edge types defined at module scope (`FlowCanvas`, `StepNode`, `SubflowNode`, `TerminalNode`, `FloatingEdge`), themed with Orca tokens in `ui/workflow-canvas.css`; their data types are in `model/canvas-types.ts`. Pure logic and hooks are in `model/`, components in `ui/`. Pure logic, no React: `model*.ts` (YAML <-> graph <-> YAML), `route.ts`, `room.ts`, `layout.ts`, `subflow.ts`, `prompt-fill.ts`, `page/`, `align/snap.ts`. Editor state is in hooks (`use-history`, `use-canvas-layout`, `use-workflow-io`). The draft is the initial state of `WorkflowEditor`, keyed by the loaded workflow; there is no Effect that mirrors it. Validate sends the YAML as `files: {'<id>.yaml': text}` and runs `workflow validate @file:<id>.yaml`; save runs `workflow create|edit ... --yes`. No new IPC channels.
 
 Editor extras live in feature folders under `workflows/`, each with an `index.ts`: `layout-store/` (saved layouts through `window.api.planner.layouts` and `saveLayout`, debounced), `group/` (`domain/` pure, `adapters/` call the CLI through `lib/planner-client.run`, `ui/`), `import/` (image reader state machine and dialog over `importImagePreview` and `importImageSave`) and `share/` (`svg.ts` renders a `Scene` taken from the canvas as drawn; `ShareMenu`). `wiring/` holds the glue hooks so `WorkflowEditor` and `FlowCanvas` only call them. `svg.ts` keeps colour literals on purpose: they are file output, not UI.
 
