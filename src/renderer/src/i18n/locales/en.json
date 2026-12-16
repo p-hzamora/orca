@@ -36277,8 +36277,7 @@
       "none": "No matches",
       "unavailable": "Skill catalogue unavailable",
       "openFile": "Open file",
-      "openFolder": "Open containing folder",
-      "copyPath": "Copy path"
+      "openFolder": "Open containing folder"
     },
     "decider": {
       "agent": "An agent decides from the decision brief and records why.",

@@ -27,7 +27,12 @@ import {
   type Trigger
 } from './query'
 import { MentionHighlights } from './MentionHighlights'
-import { MentionFileMenu, openMentionFile, type MentionMenuTarget } from './MentionFileMenu'
+import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
+import {
+  closeLinkActionRequest,
+  type LinkActionRequest
+} from '@/components/link-actions/link-action-request'
+import { mentionLinkRequest, openMentionFile } from './mention-link'
 
 type OwnedProps =
   | 'value'
@@ -78,7 +83,7 @@ export function MentionTextarea({
   const [caret, setCaret] = useState<CaretRect | null>(null)
   const [announced, setAnnounced] = useState('')
   const caretAfter = useRef<number | null>(null)
-  const [menu, setMenu] = useState<MentionMenuTarget | null>(null)
+  const [menu, setMenu] = useState<LinkActionRequest | null>(null)
 
   const items = useMemo(
     () =>
@@ -223,7 +228,7 @@ export function MentionTextarea({
       return
     }
     setDismissed(span.start)
-    setMenu({ item: { ...item, path: item.path }, at: caretCoords(el, span.start) })
+    setMenu(mentionLinkRequest(item.path, caretCoords(el, span.start), () => el.focus()))
   }
 
   return (
@@ -256,7 +261,11 @@ export function MentionTextarea({
           className={cn('relative', className)}
         />
       </div>
-      <MentionFileMenu target={menu} onClose={() => setMenu(null)} />
+      <LinkActionPopover
+        request={menu}
+        onClose={(dismissed) => setMenu((current) => closeLinkActionRequest(current, dismissed))}
+        onOpenSettings={null}
+      />
       <span role="status" className="sr-only">
         {open ? announced : ''}
       </span>
