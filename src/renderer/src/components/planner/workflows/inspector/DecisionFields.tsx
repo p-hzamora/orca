@@ -1,10 +1,10 @@
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { SectionTitle } from '../../board/drawer-parts'
+import { SectionTitle } from '../../ui/SectionTitle'
 import { decider, type DraftNode } from '../model'
 import { cn } from '@/lib/class-names'
 import type { Decider } from '../../../../../../shared/planner/planner-types'
-import { DeciderBadge } from '../StepBits'
+import { DeciderBadge } from '../../domain/StepBits'
 
 const DECIDERS: Decider[] = ['rule', 'person', 'agent']
 

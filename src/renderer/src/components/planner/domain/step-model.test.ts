@@ -10,7 +10,7 @@ import {
   type Names,
   type StepDraft,
   qualified
-} from './model'
+} from './step-model'
 
 const specify: Step = {
   id: 'specify',

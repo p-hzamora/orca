@@ -2,7 +2,7 @@ import { Handle, Position, type Node, type NodeProps } from '@xyflow/react'
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/class-names'
 import type { Decider, NodeKind, Profile } from '../../../../../shared/planner/planner-types'
-import { DeciderBadge, ProfileBadge } from './StepBits'
+import { DeciderBadge, ProfileBadge } from '../domain/StepBits'
 import { ExpandButton } from './SubflowNode'
 
 export type StepNodeData = {

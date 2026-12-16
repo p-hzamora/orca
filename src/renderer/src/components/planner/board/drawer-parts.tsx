@@ -3,11 +3,8 @@ import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { copyClipboardText } from '@/lib/clipboard/copy-clipboard-text'
+import { SectionTitle } from '../ui/SectionTitle'
 import type { TaskActions } from './use-task-actions'
-
-export function SectionTitle({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <h3 className="text-xs font-semibold text-muted-foreground">{children}</h3>
-}
 
 export function ActionError({ actions }: { actions: TaskActions }): React.JSX.Element | null {
   if (!actions.error) {

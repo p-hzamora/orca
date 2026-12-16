@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/sheet'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Plan, PlanEvent } from '../../../../../shared/planner/planner-types'
-import { ProfileBadge } from '../workflows/StepBits'
+import { ProfileBadge } from '../domain/StepBits'
 import { roleLabel, workerLabel, type Card, type Column } from './board'
 import { GateBody } from './GateBody'
 import { InstancePath } from './InstancePath'

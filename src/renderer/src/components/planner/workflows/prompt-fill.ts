@@ -3,7 +3,7 @@
  * version with `step edit`, then repin the node to it with `workflow edit`. The two writes go in
  * that order so the workflow never points at a step version that does not exist.
  */
-import { fromStep, toStepYaml } from '../steps/model'
+import { fromStep, toStepYaml } from '../domain/step-model'
 import type { RunOptions, Step, StepEntry } from '../../../../../shared/planner/planner-types'
 import { toYaml, type Draft } from './model'
 

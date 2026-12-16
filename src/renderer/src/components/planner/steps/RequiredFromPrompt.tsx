@@ -1,6 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { useTranslate } from '@/i18n/use-translate'
-import { qualified, resolveRequired, type Names, type StepDraft } from './model'
+import { qualified, resolveRequired, type Names, type StepDraft } from '../domain/step-model'
 import type { CatalogStatus } from '../mentions'
 
 /** What the prompt's mentions make the step require, as the step file will list it. */

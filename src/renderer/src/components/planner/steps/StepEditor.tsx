@@ -11,7 +11,7 @@ import { plannerClient, toCliError } from '../lib'
 import { listOrcaModels } from '../lib/orca'
 import { toastError, toastOk } from '../lib/toasts'
 import { useCatalog } from '../mentions'
-import { KindIcon } from '../workflows/StepBits'
+import { KindIcon } from '../domain/StepBits'
 import {
   catalogueNames,
   emptyStep,
@@ -19,12 +19,12 @@ import {
   stepProblems,
   toStepYaml,
   type StepDraft
-} from './model'
+} from '../domain/step-model'
 import { problemText } from './problem-text'
-import type { Scope } from './scope'
+import type { Scope } from '../domain/scope'
 import { StepBriefTab } from './StepBriefTab'
 import { StepForm } from './StepForm'
-import { useShownRef } from './step-ref'
+import { useShownRef } from '../domain/step-ref'
 import { useUnsavedPlannerChanges } from '../lib/unsaved-changes'
 
 type StepEditorProps = {

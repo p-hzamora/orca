@@ -77,7 +77,7 @@ The Planner page (Tasks header button) drives the external `orca-planner` CLI. U
 
 ### Steps tab
 
-`components/planner/steps/` is the Steps tab feature, mounted by `panels/StepsPanel.tsx`; `components/planner/mentions/` is the `/skill` and `@agent` textarea (catalog via `window.api.planner.catalog()`). Pure logic: `steps/model.ts` (step YAML parse/serialize, required skills and agents from the prompt), `steps/prune.ts`, `mentions/query.ts`. Saves send the YAML as `files: {'step.yaml': text}` and run `step validate`, then `step create|edit ID --from @file:step.yaml --yes`. No new IPC channels.
+`components/planner/steps/` is the Steps tab feature, mounted by `panels/StepsPanel.tsx`; `components/planner/mentions/` is the `/skill` and `@agent` textarea (catalog via `window.api.planner.catalog()`). Pure logic: `domain/step-model.ts` (step YAML parse/serialize, required skills and agents from the prompt), `steps/prune.ts`, `mentions/query.ts`. Saves send the YAML as `files: {'step.yaml': text}` and run `step validate`, then `step create|edit ID --from @file:step.yaml --yes`. No new IPC channels.
 
 Gotchas:
 
@@ -89,7 +89,7 @@ Gotchas:
 Verify:
 
 ```bash
-ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/steps/model.test.ts src/renderer/src/components/planner/steps/prune.test.ts src/renderer/src/components/planner/mentions/query.test.ts --maxWorkers=2
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/domain/step-model.test.ts src/renderer/src/components/planner/steps/prune.test.ts src/renderer/src/components/planner/mentions/query.test.ts --maxWorkers=2
 ```
 
 ### Workflows tab

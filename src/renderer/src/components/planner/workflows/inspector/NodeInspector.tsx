@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import { OptionSelect } from '../../agents/OptionSelect'
-import { SectionTitle } from '../../board/drawer-parts'
+import { SectionTitle } from '../../ui/SectionTitle'
 import {
   addEdge,
   backEdges,

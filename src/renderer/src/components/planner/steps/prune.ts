@@ -1,4 +1,4 @@
-import type { Scope } from './scope'
+import type { Scope } from '../domain/scope'
 
 export type Pruned = { layer: string; removed: string[]; kept: Record<string, string[]> }
 

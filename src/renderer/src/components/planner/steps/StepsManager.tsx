@@ -5,12 +5,12 @@ import type { StepEntry } from '../../../../../shared/planner/planner-types'
 import { useCli } from '../lib/use-cli'
 import { guardPlannerLeave } from '../lib/unsaved-changes'
 import { DeleteStepDialog } from './DeleteStepDialog'
-import { loadScope, saveScope, stepKey, type Scope } from './scope'
+import { loadScope, saveScope, stepKey, type Scope } from '../domain/scope'
 import { PruneDialog } from './PruneDialog'
 import { StepEditor } from './StepEditor'
 import { StepList } from './StepList'
 
-export type { Scope } from './scope'
+export type { Scope } from '../domain/scope'
 
 const NEW_KEY = 'new'
 

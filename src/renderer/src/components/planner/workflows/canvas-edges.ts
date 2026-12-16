@@ -6,11 +6,11 @@ import {
   END,
   START,
   terminalEdgeId,
-  tone,
   type Direction,
   type Draft,
   type Point
 } from './model'
+import { tone } from '../domain/route-tone'
 import type { Route, Routes } from './route'
 import { portId, type GroupLayout } from './subflow-group'
 

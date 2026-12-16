@@ -1,6 +1,6 @@
 import type { StepEntry } from '../../../../../shared/planner/planner-types'
 import type { PageFlowNode } from './page/PageNode'
-import { shownRef } from '../steps/step-ref'
+import { shownRef } from '../domain/step-ref'
 import { fixed, type FlowNode } from './canvas-places'
 import { decider, END, START, stepOf, type Draft, type Point } from './model'
 import type { TerminalFlowNode } from './TerminalNode'

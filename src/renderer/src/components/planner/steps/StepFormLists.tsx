@@ -1,6 +1,6 @@
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import { TOOL_KINDS, type StepDraft } from './model'
+import { TOOL_KINDS, type StepDraft } from '../domain/step-model'
 import { AddButton, ChoiceSelect, Field, RemoveButton, Section } from './step-form-fields'
 import { TagInput } from './TagInput'
 import { CatalogNamePicker, MentionTextarea, type CatalogStatus } from '../mentions'

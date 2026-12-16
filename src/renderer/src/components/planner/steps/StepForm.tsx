@@ -6,7 +6,13 @@ import type { Catalog } from '../../../../../shared/planner/planner-types'
 import { WorkerPicker } from '../agents'
 import { agentOfModel } from '../agents/agent-models'
 import { MentionTextarea, type CatalogStatus } from '../mentions'
-import { catalogueNames, KIND_VALUES, PROFILE_VALUES, STEP_ID, type StepDraft } from './model'
+import {
+  catalogueNames,
+  KIND_VALUES,
+  PROFILE_VALUES,
+  STEP_ID,
+  type StepDraft
+} from '../domain/step-model'
 import { ChoiceSelect, Field, Section } from './step-form-fields'
 import { RequiredFromPrompt } from './RequiredFromPrompt'
 import { StepFormLists } from './StepFormLists'

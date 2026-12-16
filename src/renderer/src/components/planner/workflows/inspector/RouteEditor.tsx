@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { OptionSelect } from '../../agents/OptionSelect'
-import { SectionTitle } from '../../board/drawer-parts'
+import { SectionTitle } from '../../ui/SectionTitle'
 import { isEmpty, SIDES, type Route, type Side } from '../route'
 import { RotateCcw } from 'lucide-react'
 import { Labeled, Hint } from './parts'

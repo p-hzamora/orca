@@ -10,9 +10,9 @@ import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import type { StepEntry, WorkflowShow } from '../../../../../shared/planner/planner-types'
 import { cn } from '@/lib/class-names'
-import { shownRef } from '../steps/step-ref'
+import { shownRef } from '../domain/step-ref'
 import { NO_WORKFLOWS, withStep, withWorkflow, type DraftNode } from './model'
-import { dataLine, KindIcon, matchesStep, matchesWorkflow, ProfileBadge } from './StepBits'
+import { dataLine, KindIcon, matchesStep, matchesWorkflow, ProfileBadge } from '../domain/StepBits'
 
 type Props = {
   node: DraftNode

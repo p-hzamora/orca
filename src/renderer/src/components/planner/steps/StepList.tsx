@@ -9,11 +9,11 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { CliError, StepEntry } from '../../../../../shared/planner/planner-types'
 import { PlannerPanelEmpty } from '../panels/PlannerPanelEmpty'
-import { KindIcon, matches, ProfileBadge } from '../workflows/StepBits'
+import { KindIcon, matches, ProfileBadge } from '../domain/StepBits'
 import { CliErrorBlock } from './CliErrorBlock'
-import { inScope, scopeCounts, stepKey, type Scope } from './scope'
-import { ScopeFilter } from './ScopeFilter'
-import { shownRef } from './step-ref'
+import { inScope, scopeCounts, stepKey, type Scope } from '../domain/scope'
+import { ScopeFilter } from '../domain/ScopeFilter'
+import { shownRef } from '../domain/step-ref'
 
 type StepListProps = {
   entries: readonly StepEntry[]

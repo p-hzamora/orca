@@ -16,9 +16,10 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Plan } from '../../../../../shared/planner/planner-types'
-import { tone } from '../workflows/model'
+import { tone } from '../domain/route-tone'
 import type { Card } from './board'
-import { ActionError, CopyBlock, SectionTitle } from './drawer-parts'
+import { SectionTitle } from '../ui/SectionTitle'
+import { ActionError, CopyBlock } from './drawer-parts'
 import { useTaskActions } from './use-task-actions'
 
 type GateCardData = Extract<Card, { type: 'gate' }>

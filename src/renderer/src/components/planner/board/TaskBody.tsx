@@ -5,8 +5,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Plan } from '../../../../../shared/planner/planner-types'
-import { BRIEF_HINT, dispatchCommand, nextAssignment, openAttempt, type Card } from './board'
-import { ActionError, CopyBlock, SectionTitle } from './drawer-parts'
+import { BRIEF_HINT } from '../domain/brief'
+import { dispatchCommand, nextAssignment, openAttempt, type Card } from './board'
+import { SectionTitle } from '../ui/SectionTitle'
+import { ActionError, CopyBlock } from './drawer-parts'
 import { useTaskActions } from './use-task-actions'
 
 type TaskCardData = Extract<Card, { type: 'task' }>

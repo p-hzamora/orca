@@ -12,7 +12,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { plannerClient, toCliError } from '../lib'
 import { toastError, toastOk } from '../lib/toasts'
 import { pruneCommands, pruneSummary, type Pruned } from './prune'
-import type { Scope } from './scope'
+import type { Scope } from '../domain/scope'
 
 type PruneDialogProps = {
   open: boolean
