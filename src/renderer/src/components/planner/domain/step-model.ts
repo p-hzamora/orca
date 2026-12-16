@@ -6,7 +6,7 @@
  * Required skills and agents are not form fields: they are the `/skill` and `@agent` mentions in
  * the prompt, less the ones listed as optional.
  */
-import { extractMentions } from '../mentions/query'
+import { extractMentions } from '../mentions/model/query'
 import type {
   Catalog,
   Kind,

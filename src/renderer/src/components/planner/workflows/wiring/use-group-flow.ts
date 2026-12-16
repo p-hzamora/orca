@@ -13,8 +13,8 @@ import {
   type GroupResult,
   type SelectionMenuAnchor
 } from '../group'
-import type { Draft } from '../model'
-import type { Scope } from '../workflow-actions'
+import type { Draft } from '../model/model'
+import type { Scope } from '../model/workflow-actions'
 
 export type GroupDialogState = {
   open: boolean

@@ -11,11 +11,11 @@ import {
   TERMINAL_ROOM,
   type TerminalText,
   terminalSize
-} from '../layout'
-import { bandRoutes, foldedLayout } from '../layout-fold'
-import type { Direction, Draft, Point } from '../model'
-import type { Routes } from '../route'
-import type { GroupLayout } from '../subflow-group'
+} from '../model/layout'
+import { bandRoutes, foldedLayout } from '../model/layout-fold'
+import type { Direction, Draft, Point } from '../model/model'
+import type { Routes } from '../model/route'
+import type { GroupLayout } from '../model/subflow-group'
 import { type PageSpec, PX_PER_MM, printableArea, toPx } from './page'
 
 export { bandRoutes }

@@ -89,7 +89,7 @@ Gotchas:
 Verify:
 
 ```bash
-ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/domain/step-model.test.ts src/renderer/src/components/planner/steps/prune.test.ts src/renderer/src/components/planner/mentions/query.test.ts --maxWorkers=2
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/domain/step-model.test.ts src/renderer/src/components/planner/steps/prune.test.ts src/renderer/src/components/planner/mentions/model/query.test.ts --maxWorkers=2
 ```
 
 ### Workflows tab
@@ -118,7 +118,7 @@ Gotchas:
 Verify:
 
 ```bash
-ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/workflows/model.test.ts src/renderer/src/components/planner/workflows/route.test.ts src/renderer/src/components/planner/workflows/layout.test.ts --maxWorkers=2
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/workflows/model/model.test.ts src/renderer/src/components/planner/workflows/model/route.test.ts src/renderer/src/components/planner/workflows/model/layout.test.ts --maxWorkers=2
 pnpm tc:web
 pnpm check:dead-classes
 orca-planner workflow show feature-tdd --json

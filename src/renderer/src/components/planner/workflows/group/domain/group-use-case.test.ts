@@ -1,8 +1,8 @@
 // Kind: new. Grouping a connected selection into a new workflow (acceptance criterion 1).
 // Real group/extract code with in-memory ports; modules load through import.meta.glob.
 import { describe, expect, it } from 'vitest'
-import type { Draft, DraftEdge, DraftNode } from '../../model'
-import { toYaml } from '../../model'
+import type { Draft, DraftEdge, DraftNode } from '../../model/model'
+import { toYaml } from '../../model/model'
 
 type Scope = 'project' | 'user'
 type Repo = {

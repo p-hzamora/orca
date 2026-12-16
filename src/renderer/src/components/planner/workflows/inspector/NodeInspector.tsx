@@ -15,8 +15,8 @@ import {
   withStep,
   type DraftNode,
   NO_WORKFLOWS
-} from '../model'
-import { StepPicker } from '../StepPicker'
+} from '../model/model'
+import { StepPicker } from '../ui/StepPicker'
 import { Labeled, Hint, Tags, Heading } from './parts'
 import { SettledBy } from './DecisionFields'
 import { SubflowFields } from './SubflowFields'

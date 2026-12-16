@@ -4,8 +4,8 @@
  * so the renderer can be tested without a browser.
  */
 import type { NodeKind } from '../../../../../../shared/planner/planner-types'
-import type { Box } from '../layout'
-import type { Point } from '../model'
+import type { Box } from '../model/layout'
+import type { Point } from '../model/model'
 
 export type SceneKind = NodeKind | 'terminal' | 'port' | 'group'
 export type SceneNode = {

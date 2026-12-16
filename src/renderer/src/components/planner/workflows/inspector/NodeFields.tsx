@@ -1,7 +1,7 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { OptionSelect } from '../../agents/OptionSelect'
 import { SectionTitle } from '../../ui/SectionTitle'
-import { nodeFromRole, roleOf, type Draft, type DraftNode, type Role } from '../model'
+import { nodeFromRole, roleOf, type Draft, type DraftNode, type Role } from '../model/model'
 import { useEffect, useState } from 'react'
 import type { OrcaModels } from '../../../../../../shared/planner/planner-channels'
 import type { Worker } from '../../../../../../shared/planner/planner-types'

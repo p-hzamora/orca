@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import type { FloatingFlowEdge } from '../FloatingEdge'
 import { useSceneSource, type SetSceneReader } from './use-scene-source'
 import { useSelectionMenu, type RightClick } from './use-selection-menu'
+import type { FloatingFlowEdge } from '../model/canvas-types'
 
 export type CanvasExtras = {
   /** Hands Share a reader of the picture as drawn. */

@@ -1,1 +1,1 @@
-export { WorkflowsPage } from './WorkflowsPage'
+export { WorkflowsPage } from './ui/WorkflowsPage'

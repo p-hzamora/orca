@@ -1,6 +1,6 @@
 import type { WorkflowShow } from '../../../../../../../shared/planner/planner-types'
 import { CliFailure, run } from '../../../lib/planner-client'
-import type { Issue } from '../../workflow-actions'
+import type { Issue } from '../../model/workflow-actions'
 import {
   WorkflowStoreError,
   type WorkflowRepository,

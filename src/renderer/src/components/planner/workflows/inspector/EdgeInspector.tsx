@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import { OptionSelect } from '../../agents/OptionSelect'
 import { tone } from '../../domain/route-tone'
-import { backEdges, decider, isGate, type Draft, type DraftEdge } from '../model'
+import { backEdges, decider, isGate, type Draft, type DraftEdge } from '../model/model'
 import { Labeled, Hint, Heading } from './parts'
 
 /** One edge: out of a decision or approval it is a branch with a name and a sentence saying when to take it. */

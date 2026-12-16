@@ -1,5 +1,5 @@
-import type { Point } from '../model'
-import type { Route, Routes, Side } from '../route'
+import type { Point } from '../model/model'
+import type { Route, Routes, Side } from '../model/route'
 
 export type SavedLayout = { positions: Record<string, Point>; routes: Routes; fold: number | null }
 export type LayoutPort = {

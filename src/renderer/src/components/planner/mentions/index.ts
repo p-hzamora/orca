@@ -1,6 +1,6 @@
-export { MentionTextarea } from './MentionTextarea'
-export { useCatalog, fetchCatalog, resetCatalogCache } from './use-catalog'
-export type { CatalogStatus } from './use-catalog'
+export { MentionTextarea } from './ui/MentionTextarea'
+export { useCatalog, fetchCatalog, resetCatalogCache } from './model/use-catalog'
+export type { CatalogStatus } from './model/use-catalog'
 export {
   findTrigger,
   rankItems,
@@ -8,6 +8,6 @@ export {
   extractMentions,
   mentionSpans,
   TRIGGERS
-} from './query'
-export type { MentionKind, MentionSpan, Trigger } from './query'
-export { CatalogNamePicker } from './CatalogNamePicker'
+} from './model/query'
+export type { MentionKind, MentionSpan, Trigger } from './model/query'
+export { CatalogNamePicker } from './ui/CatalogNamePicker'

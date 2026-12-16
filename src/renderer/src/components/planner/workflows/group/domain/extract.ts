@@ -6,7 +6,7 @@ import {
   type Draft,
   type DraftEdge,
   type DraftNode
-} from '../../model'
+} from '../../model/model'
 import type { GroupCatalog } from './group-types'
 
 const PARAM = /params\.([A-Za-z0-9_-]+)/g

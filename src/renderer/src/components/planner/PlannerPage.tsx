@@ -14,7 +14,7 @@ import { hydrateSettingsCache } from './lib/settings-cache'
 import { PLANNER_TABS, type PlannerTabId } from './planner-tabs'
 import { usePlannerInfo } from './usePlannerInfo'
 import { confirmDiscardPlannerChanges, guardPlannerLeave } from './lib/unsaved-changes'
-import { DiscardChangesDialog } from './workflows/DiscardChangesDialog'
+import { DiscardChangesDialog } from './workflows/ui/DiscardChangesDialog'
 
 function isTabId(value: string): value is PlannerTabId {
   return PLANNER_TABS.some((tab) => tab.id === value)

@@ -1,10 +1,10 @@
-import type { Route } from '../route'
+import type { Route } from '../model/route'
 import type {
   IncompleteStep,
   StepEntry,
   WorkflowShow
 } from '../../../../../../shared/planner/planner-types'
-import { interfaceNames, type Draft, type DraftEdge, type DraftNode } from '../model'
+import { interfaceNames, type Draft, type DraftEdge, type DraftNode } from '../model/model'
 import { RouteEditor } from './RouteEditor'
 import { NodeInspector } from './NodeInspector'
 import { EdgeInspector } from './EdgeInspector'

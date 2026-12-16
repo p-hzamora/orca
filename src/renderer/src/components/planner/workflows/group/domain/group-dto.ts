@@ -1,4 +1,4 @@
-import { toYaml } from '../../model'
+import { toYaml } from '../../model/model'
 import type { Extraction } from './extract'
 import type { GroupPreview } from './group-types'
 

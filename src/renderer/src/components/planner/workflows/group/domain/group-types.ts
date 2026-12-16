@@ -1,6 +1,6 @@
 import type { StepEntry, WorkflowShow } from '../../../../../../../shared/planner/planner-types'
-import type { Draft } from '../../model'
-import type { Issue, Scope } from '../../workflow-actions'
+import type { Draft } from '../../model/model'
+import type { Issue, Scope } from '../../model/workflow-actions'
 
 export type GroupSelection = { source: string; nodeIds: string[] }
 export type GroupRefusal =

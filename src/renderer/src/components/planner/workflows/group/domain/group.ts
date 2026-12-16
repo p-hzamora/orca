@@ -1,4 +1,4 @@
-import { backEdges, END, isGate, START, type Draft } from '../../model'
+import { backEdges, END, isGate, START, type Draft } from '../../model/model'
 import type { GroupRefusal } from './group-types'
 
 export const WORKFLOW_ID = /^[a-z][a-z0-9-]*$/

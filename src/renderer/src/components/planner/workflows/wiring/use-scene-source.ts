@@ -1,11 +1,14 @@
 import { useReactFlow, type Node } from '@xyflow/react'
 import { useEffect } from 'react'
 import { useAlign } from '../align'
-import type { FloatingFlowEdge } from '../FloatingEdge'
 import type { Scene, SceneNode } from '../share'
-import type { StepNodeData } from '../StepNode'
-import type { GroupNodeData, PortNodeData } from '../SubflowNode'
-import type { TerminalNodeData } from '../TerminalNode'
+import type {
+  FloatingFlowEdge,
+  GroupNodeData,
+  PortNodeData,
+  StepNodeData,
+  TerminalNodeData
+} from '../model/canvas-types'
 
 export type SceneReader = () => Scene
 export type SetSceneReader = (reader: SceneReader | null) => void

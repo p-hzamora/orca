@@ -3,10 +3,10 @@
  * a light palette for paper, drawn from a Scene. The same file is the PNG (rasterised) and the PDF
  * (printed), so all three look alike. Pure.
  */
-import type { Box } from '../layout'
-import type { Point } from '../model'
-import { roundedPath } from '../route'
-import { midpoint, pointBack } from '../route-edit'
+import type { Box } from '../model/layout'
+import type { Point } from '../model/model'
+import { roundedPath } from '../model/route'
+import { midpoint, pointBack } from '../model/route-edit'
 import { type Scene, sceneBounds, type SceneEdge, type SceneNode } from './scene'
 
 const INK = '#171717'

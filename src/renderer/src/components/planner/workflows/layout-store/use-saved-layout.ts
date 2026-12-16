@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import type { Point } from '../model'
-import type { Routes } from '../route'
+import type { Point } from '../model/model'
+import type { Routes } from '../model/route'
 import type { LayoutStore, SavedLayout } from './layout-store'
 
 export type CurrentLayout = {
