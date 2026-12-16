@@ -22,7 +22,7 @@ export function WorkflowsPage(): React.JSX.Element {
   const current = fresh?.id ?? picked ?? ids[0] ?? null
   const show = useCli<WorkflowShow>(
     current && !fresh
-      ? ['workflow', 'show', current, ...(version !== null ? ['--version', String(version)] : [])]
+      ? ['workflow', 'show', version !== null ? `${current}@${version}` : current]
       : null
   )
 

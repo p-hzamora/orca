@@ -7,7 +7,7 @@ import { cn } from '@/lib/class-names'
 const fill = (c: string) => `color-mix(in oklab, var(${c}) 14%, var(--card))`
 const line = (c: string) => `color-mix(in oklab, var(${c}) 75%, transparent)`
 
-function Symbol({ children }: { children: ReactNode }) {
+function LegendSymbol({ children }: { children: ReactNode }) {
   return (
     <svg aria-hidden viewBox="0 0 40 24" className="h-5 w-8 shrink-0 overflow-visible">
       {children}
@@ -168,7 +168,7 @@ export function Legend(): React.JSX.Element {
           <ul className="space-y-1.5 border-t px-3 py-2">
             {ITEMS.map((i) => (
               <li key={i.key} className="flex items-center gap-2.5">
-                <Symbol>{i.symbol}</Symbol>
+                <LegendSymbol>{i.symbol}</LegendSymbol>
                 <span className="min-w-0 leading-tight">
                   <span className="block text-xs font-medium">{text(i.key).name}</span>
                   <span className="block text-[11px] text-muted-foreground">
