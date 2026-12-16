@@ -5,10 +5,19 @@ export type CatalogStatus = 'loading' | 'ready' | 'unavailable'
 type Loaded = { catalog: Catalog; status: 'ready' | 'unavailable' }
 
 const unavailable = (): Loaded => ({ catalog: { skills: [], agents: [] }, status: 'unavailable' })
+// Shared by every editor for a short while, so a project folder set later is picked up.
+const CATALOG_TTL_MS = 30_000
 let pending: Promise<Loaded> | null = null
+let fetchedAt = 0
 
 /** One request shared by every editor; a failure resolves unavailable and is retried next time. */
 export function fetchCatalog(): Promise<Loaded> {
+  if (pending && Date.now() - fetchedAt > CATALOG_TTL_MS) {
+    pending = null
+  }
+  if (!pending) {
+    fetchedAt = Date.now()
+  }
   pending ??= window.api.planner
     .catalog()
     .then((c): Loaded => ({

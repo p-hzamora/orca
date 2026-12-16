@@ -8,8 +8,8 @@ import type { Catalog, CatalogItem, CatalogSource } from '../../../shared/planne
 export type CatalogRoots = {
   /** ~/.claude, or CLAUDE_CONFIG_DIR. */
   claudeDir: string
-  /** The project the planner runs in; its .claude folder is read. */
-  projectDir: string
+  /** The project the planner runs in; its .claude folder is read. None reads only user and plugin ones. */
+  projectDir: string | null
 }
 
 const FENCE = /^---[ \t]*$/
@@ -171,9 +171,11 @@ export async function scanCatalog(roots: CatalogRoots): Promise<Catalog> {
       )
     }
   }
-  const project = path.join(roots.projectDir, '.claude')
-  add(skills, await skillsIn(path.join(project, 'skills')), 'project')
-  add(agents, await agentsIn(path.join(project, 'agents')), 'project')
+  if (roots.projectDir) {
+    const project = path.join(roots.projectDir, '.claude')
+    add(skills, await skillsIn(path.join(project, 'skills')), 'project')
+    add(agents, await agentsIn(path.join(project, 'agents')), 'project')
+  }
   add(skills, await skillsIn(path.join(roots.claudeDir, 'skills')), 'user')
   add(agents, await agentsIn(path.join(roots.claudeDir, 'agents')), 'user')
   for (const p of await plugins(roots.claudeDir)) {
@@ -185,7 +187,7 @@ export async function scanCatalog(roots: CatalogRoots): Promise<Catalog> {
   return { skills: skills.sort(byName), agents: agents.sort(byName) }
 }
 
-export function defaultRoots(env: NodeJS.ProcessEnv, projectDir: string): CatalogRoots {
+export function defaultRoots(env: NodeJS.ProcessEnv, projectDir: string | null): CatalogRoots {
   return { claudeDir: env.CLAUDE_CONFIG_DIR || path.join(homedir(), '.claude'), projectDir }
 }
 
@@ -204,12 +206,13 @@ export function cachedCatalog(roots: CatalogRoots, ttlMs = 30_000): () => Promis
 
 const catalogCache = new Map<string, () => Promise<Catalog>>()
 
-/** The catalog for one project folder, cached for 30 s. */
-export function readCatalog(projectFolder: string): Promise<Catalog> {
-  let read = catalogCache.get(projectFolder)
+/** The catalog for one project folder (or none: user and plugin items only), cached for 30 s. */
+export function readCatalog(projectFolder: string | null): Promise<Catalog> {
+  const key = projectFolder ?? ''
+  let read = catalogCache.get(key)
   if (!read) {
     read = cachedCatalog(defaultRoots(process.env, projectFolder))
-    catalogCache.set(projectFolder, read)
+    catalogCache.set(key, read)
   }
   return read().catch(() => ({ skills: [], agents: [] }))
 }

@@ -89,7 +89,8 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
   handle(C.info, async (): Promise<PlannerInfo> => readPlannerInfo(await readPlannerSettings()))
   handle(C.catalog, async (): Promise<Catalog> => {
     const { projectFolder } = await readPlannerSettings()
-    return projectFolder ? readCatalog(projectFolder) : { skills: [], agents: [] }
+    // User and plugin skills need no project; a project folder only adds its own .claude ones.
+    return readCatalog(projectFolder)
   })
   handle(C.layouts, (id) => {
     if (!validLayoutId(id)) {
