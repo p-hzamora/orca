@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
 import type { Catalog } from '../../../../../shared/planner/planner-types'
-import { EffortSelect, ModelSelect, WorkerSelect } from '../agents'
+import { WorkerPicker } from '../agents'
 import { agentOfModel } from '../planner/agent-models'
 import { MentionTextarea, type CatalogStatus } from '../mentions'
 import { catalogueNames, KIND_VALUES, PROFILE_VALUES, STEP_ID, type StepDraft } from './model'
@@ -246,43 +246,14 @@ export function StepForm({
           'A suggestion for who runs the step; a workflow node or `orca dispatch` may override it.'
         )}
       >
-        <div className="grid gap-3 @lg/rail-page:grid-cols-3">
-          <Field label={t('planner.steps.workerAgent', 'Worker agent')}>
-            {({ id }) => (
-              <WorkerSelect
-                id={id}
-                models={models}
-                value={worker || null}
-                onChange={(next) => {
-                  setPickedWorker(next)
-                  set({ model: '', effort: '' })
-                }}
-              />
-            )}
-          </Field>
-          <Field label={t('planner.steps.workerModel', 'Worker model')}>
-            {({ id }) => (
-              <ModelSelect
-                id={id}
-                models={models}
-                worker={worker}
-                value={d.model || null}
-                onChange={(model) => set({ model: model ?? '', effort: '' })}
-              />
-            )}
-          </Field>
-          <Field label={t('planner.steps.workerEffort', 'Worker effort')}>
-            {({ id }) => (
-              <EffortSelect
-                id={id}
-                models={models}
-                worker={worker}
-                model={d.model}
-                value={d.effort || null}
-                onChange={(effort) => set({ effort: effort ?? '' })}
-              />
-            )}
-          </Field>
+        <div className="max-w-sm">
+          <WorkerPicker
+            value={{ worker: worker || null, model: d.model || null, effort: d.effort || null }}
+            onChange={(next) => {
+              setPickedWorker(next.worker)
+              set({ model: next.model ?? '', effort: next.effort ?? '' })
+            }}
+          />
         </div>
       </Section>
 

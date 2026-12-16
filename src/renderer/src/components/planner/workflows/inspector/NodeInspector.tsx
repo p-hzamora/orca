@@ -131,6 +131,7 @@ export function NodeInspector({
 
       {node.kind === 'task' || node.kind === 'decision' ? (
         <WorkerFields
+          key={node.id}
           worker={node.worker}
           step={step?.worker}
           onChange={(worker) => update({ worker })}

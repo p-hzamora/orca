@@ -5,7 +5,8 @@ import { nodeFromRole, roleOf, type Draft, type DraftNode, type Role } from '../
 import { useEffect, useState } from 'react'
 import type { OrcaModels } from '../../../../../../shared/planner/planner-channels'
 import type { Worker } from '../../../../../../shared/planner/planner-types'
-import { EffortSelect, ModelSelect } from '../../agents'
+import { WorkerPicker } from '../../agents'
+import { agentOfModel } from '../../planner/agent-models'
 import { listOrcaModels } from '../../lib/orca'
 import { Labeled, Hint } from './parts'
 
@@ -80,34 +81,24 @@ export function WorkerFields({
       live = false
     }
   }, [])
-  const set = (patch: Worker): void => {
-    const next = { ...worker, ...patch }
-    onChange(next.model || next.effort ? next : null)
-  }
+  const [picked, setPicked] = useState<string | null>(null)
   return (
     <div className="flex flex-col gap-1.5">
       <SectionTitle>
         {t('planner.workflows.inspector.workerOverride', 'Worker override')}
       </SectionTitle>
-      <div className="grid grid-cols-2 gap-2">
-        <Labeled label={t('planner.workflows.inspector.model', 'Model')}>
-          <ModelSelect
-            aria-label={t('planner.workflows.inspector.workerModel', 'Worker override model')}
-            models={models}
-            value={worker?.model ?? null}
-            onChange={(model) => set({ model, effort: null })}
-          />
-        </Labeled>
-        <Labeled label={t('planner.workflows.inspector.effort', 'Effort')}>
-          <EffortSelect
-            aria-label={t('planner.workflows.inspector.workerEffort', 'Worker override effort')}
-            models={models}
-            model={worker?.model ?? ''}
-            value={worker?.effort ?? null}
-            onChange={(effort) => set({ effort })}
-          />
-        </Labeled>
-      </div>
+      <WorkerPicker
+        emptyLabel={t('planner.workflows.inspector.stepDefault', 'Step default')}
+        value={{
+          worker: picked ?? agentOfModel(models, worker?.model ?? '') ?? null,
+          model: worker?.model ?? null,
+          effort: worker?.effort ?? null
+        }}
+        onChange={(next) => {
+          setPicked(next.worker)
+          onChange(next.model || next.effort ? { model: next.model, effort: next.effort } : null)
+        }}
+      />
       <Hint>
         {step?.model
           ? t('planner.workflows.inspector.stepWorker', 'The step suggests {{value0}}. ', {

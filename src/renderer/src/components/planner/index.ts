@@ -10,7 +10,7 @@ export type { StepDraft } from './steps/model'
 export type { Scope } from './steps/scope'
 export { BRIEF_HINT } from './planner/board'
 export { agentModels } from './planner/agent-models'
-export { WorkerSelect, ModelSelect, EffortSelect } from './agents'
+export { EffortSelect, WorkerPicker } from './agents'
 export { plannerClient, useCli, perform, toastOk, toastError } from './lib'
 export type {
   Plan,

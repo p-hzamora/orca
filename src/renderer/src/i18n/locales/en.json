@@ -35528,7 +35528,6 @@
   "planner": {
     "agents": {
       "defaultEffort": "Default effort",
-      "defaultModel": "Default model",
       "defaultWorker": "Default worker",
       "loading": "Loading models…",
       "none": "No models"
@@ -35912,10 +35911,7 @@
       "unchanged": "{{value0}} is unchanged",
       "useIt": "Use it to",
       "variant": "Variant",
-      "workerAgent": "Worker agent",
-      "workerEffort": "Worker effort",
       "workerHint": "A suggestion for who runs the step; a workflow node or `orca dispatch` may override it.",
-      "workerModel": "Worker model",
       "writes": "May change",
       "writesHint": "Paths the step may write; tasks that share a path never run at once."
     },
@@ -35997,7 +35993,6 @@
         "description": "Description",
         "doneWhen": "Done when",
         "doneWhenLines": "Done when (one check per line)",
-        "effort": "Effort",
         "expand": "Expand in place",
         "failed": "Failed attempts",
         "fillPrompt": "Fill the prompt",
@@ -36014,7 +36009,6 @@
         "loopLimit": "Loop limit",
         "loopReruns": "Taking a loop branch runs the target and every step after it again.",
         "loopsBack": "loops back to {{value0}}",
-        "model": "Model",
         "neutral": "neutral",
         "newParam": "New parameter name",
         "none": "none",
@@ -36065,16 +36059,15 @@
         "whenToTake": "When to take it",
         "withHint": "A literal, or params.NAME to forward one of this workflow's parameters.",
         "withParams": "Parameters (with)",
-        "workerEffort": "Worker override effort",
         "workerHint": "Replaces the step's worker as a whole. `orca dispatch` flags win over both.",
-        "workerModel": "Worker override model",
         "workerOverride": "Worker override",
         "workflow": "Workflow",
         "labelPlaceholder": "pass",
         "paramPlaceholder": "language",
         "resolvePlaceholder": "mr if params.merge_request else direct",
         "strParam": "{{value0}}: str",
-        "usesLine": "uses: {{value0}}"
+        "usesLine": "uses: {{value0}}",
+        "stepDefault": "Step default"
       },
       "layout": "Layout",
       "legend": {
