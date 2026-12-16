@@ -1,12 +1,19 @@
-import { Copy, FileText, FolderOpen } from 'lucide-react'
-import { useMemo } from 'react'
+import { Check, Copy, ExternalLink, FileText, FolderOpen } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
+import { floatingWorkspaceUnavailableReason } from '@/components/floating-terminal/workspace/floating-workspace-availability'
+import { revealFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-panel-reveal'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
+import { appStoreActions } from '@/store/actions'
+import { useAppStore } from '@/store/index'
+import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { CatalogItem } from '../../../../../shared/planner/planner-types'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 
 export type MentionMenuTarget = {
   item: CatalogItem & { path: string }
@@ -14,8 +21,39 @@ export type MentionMenuTarget = {
   at: { top: number; left: number; height: number }
 }
 
-/** Opens a skill or agent file in this computer's default app; the planner reads only local catalogues. */
+/**
+ * Opens a skill or agent file in Orca's editor, in the floating workspace as the keybindings file
+ * does, so the planner page and its unsaved edits stay where they are.
+ */
 export function openMentionFile(path: string): void {
+  const unavailable = floatingWorkspaceUnavailableReason()
+  if (unavailable) {
+    toast.info(unavailable)
+    return
+  }
+  const parts = path.split(/[\\/]/)
+  appStoreActions.openFile(
+    {
+      filePath: path,
+      relativePath: parts.slice(-2).join('/'),
+      worktreeId: FLOATING_TERMINAL_WORKTREE_ID,
+      language: detectLanguage(path),
+      mode: 'edit',
+      runtimeEnvironmentId: null
+    },
+    { preview: false, suppressActiveRuntimeFallback: true }
+  )
+  const reveal = (): void => {
+    requestAnimationFrame(() => revealFloatingWorkspacePanel(useAppStore.getState()))
+  }
+  if (useAppStore.getState().settings?.floatingTerminalEnabled === true) {
+    reveal()
+    return
+  }
+  void appStoreActions.updateSettings({ floatingTerminalEnabled: true }).then(reveal)
+}
+
+function openWithDefaultApp(path: string): void {
   void window.api.shell.openFilePath(path, LOCAL_EXECUTION_HOST_ID).then((opened) => {
     if (!opened) {
       toast.error(
@@ -36,6 +74,7 @@ export function MentionFileMenu({
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const [copied, setCopied] = useState(false)
   const anchor = useMemo(
     () => ({
       current: {
@@ -50,10 +89,21 @@ export function MentionFileMenu({
     onClose()
   }
   const path = target?.item.path ?? ''
+  const copy = (): void => {
+    void navigator.clipboard.writeText(path).then(() => setCopied(true))
+  }
   const rowClass =
     'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-xs hover:bg-accent focus-visible:bg-accent focus-visible:outline-none'
   return (
-    <Popover open={target !== null} onOpenChange={(open) => !open && onClose()}>
+    <Popover
+      open={target !== null}
+      onOpenChange={(open) => {
+        if (!open) {
+          setCopied(false)
+          onClose()
+        }
+      }}
+    >
       <PopoverAnchor virtualRef={anchor} />
       <PopoverContent
         align="start"
@@ -64,13 +114,20 @@ export function MentionFileMenu({
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
       >
-        <div className="border-b border-border px-2 pt-1 pb-2">
-          <div className="font-mono text-2xs break-all text-muted-foreground">{path}</div>
-          {target?.item.description ? (
-            <div className="mt-1 line-clamp-3 text-2xs text-muted-foreground">
-              {target.item.description}
-            </div>
-          ) : null}
+        <div className="flex items-start gap-1 border-b border-border pt-0.5 pb-1.5 pl-2">
+          <span className="min-w-0 flex-1 py-1 font-mono text-2xs break-all text-muted-foreground">
+            {path}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={t('planner.mentions.copyPath', 'Copy path')}
+            title={t('planner.mentions.copyPath', 'Copy path')}
+            onClick={copy}
+          >
+            {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+          </Button>
         </div>
         <div role="menu" className="p-1">
           <button
@@ -87,21 +144,21 @@ export function MentionFileMenu({
             type="button"
             role="menuitem"
             className={rowClass}
+            onClick={() => run(() => openWithDefaultApp(path))}
+          >
+            <ExternalLink aria-hidden className="size-3.5 text-muted-foreground" />
+            {t('planner.mentions.openDefaultApp', 'Open with default app')}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={rowClass}
             onClick={() =>
               run(() => void window.api.shell.openInFileManager(path, LOCAL_EXECUTION_HOST_ID))
             }
           >
             <FolderOpen aria-hidden className="size-3.5 text-muted-foreground" />
             {t('planner.mentions.openFolder', 'Open containing folder')}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={rowClass}
-            onClick={() => run(() => void navigator.clipboard.writeText(path))}
-          >
-            <Copy aria-hidden className="size-3.5 text-muted-foreground" />
-            {t('planner.mentions.copyPath', 'Copy path')}
           </button>
         </div>
       </PopoverContent>

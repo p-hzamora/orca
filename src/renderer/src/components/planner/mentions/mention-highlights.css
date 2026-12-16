@@ -8,3 +8,10 @@
   text-decoration: underline wavy var(--destructive);
   text-decoration-thickness: 1px;
 }
+
+/* An openable mention under the pointer; the textarea shows a pointer cursor with it. */
+[data-planner-mention-text]::highlight(planner-mention-hover) {
+  text-decoration: underline solid var(--foreground);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

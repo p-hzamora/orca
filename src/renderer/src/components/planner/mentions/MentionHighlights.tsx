@@ -13,7 +13,7 @@ const FONT_SHAPING = [
   'textRendering'
 ] as const
 
-type Registry = { known: Highlight; unknown: Highlight }
+type Registry = { known: Highlight; unknown: Highlight; hover: Highlight }
 let registry: Registry | null | undefined
 
 /** One shared pair of named highlights; every field adds and removes only its own ranges. */
@@ -21,11 +21,12 @@ function highlights(): Registry | null {
   if (registry === undefined) {
     registry =
       typeof Highlight === 'function' && 'highlights' in CSS
-        ? { known: new Highlight(), unknown: new Highlight() }
+        ? { known: new Highlight(), unknown: new Highlight(), hover: new Highlight() }
         : null
     if (registry) {
       CSS.highlights.set('planner-mention', registry.known)
       CSS.highlights.set('planner-mention-unknown', registry.unknown)
+      CSS.highlights.set('planner-mention-hover', registry.hover)
     }
   }
   return registry
@@ -56,6 +57,18 @@ function alignOverlay(
   inner.style.transform = `translate(${-el.scrollLeft}px, ${-el.scrollTop}px)`
 }
 
+/** The openable mention range under the pointer, measured on the copy since it shares the textarea's layout. */
+function rangeAt(ranges: Range[], x: number, y: number): Range | null {
+  for (const range of ranges) {
+    for (const rect of range.getClientRects()) {
+      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+        return range
+      }
+    }
+  }
+  return null
+}
+
 /**
  * Marks the skill and agent mentions in a textarea: a text copy laid exactly over it, invisible but
  * for highlight ranges, because a textarea's own text cannot hold ranges. Unknown names get a typo
@@ -64,15 +77,19 @@ function alignOverlay(
 export function MentionHighlights({
   textarea,
   value,
-  isKnown
+  isKnown,
+  canOpen
 }: {
   textarea: RefObject<HTMLTextAreaElement | null>
   value: string
   isKnown: (span: MentionSpan) => boolean
+  /** A mention a click opens; it underlines and shows a pointer on hover. */
+  canOpen: (span: MentionSpan) => boolean
 }): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const text = useRef<HTMLDivElement>(null)
   const owned = useRef<{ known: Range[]; unknown: Range[] }>({ known: [], unknown: [] })
+  const openable = useRef<Range[]>([])
 
   const align = (): void => alignOverlay(textarea.current, box.current, text.current)
 
@@ -82,14 +99,19 @@ export function MentionHighlights({
     const node = text.current?.firstChild
     const mine = owned.current
     const next: { known: Range[]; unknown: Range[] } = { known: [], unknown: [] }
+    const links: Range[] = []
     if (registered && node instanceof Text) {
       for (const span of mentionSpans(value)) {
         const range = new Range()
         range.setStart(node, span.start)
         range.setEnd(node, span.end)
         ;(isKnown(span) ? next.known : next.unknown).push(range)
+        if (canOpen(span)) {
+          links.push(range)
+        }
       }
     }
+    openable.current = links
     if (registered) {
       mine.known.forEach((r) => registered.known.delete(r))
       mine.unknown.forEach((r) => registered.unknown.delete(r))
@@ -108,9 +130,31 @@ export function MentionHighlights({
     const observer = new ResizeObserver(sync)
     observer.observe(el)
     el.addEventListener('scroll', sync)
+    let hovered: Range | null = null
+    const hover = (range: Range | null): void => {
+      if (range === hovered) {
+        return
+      }
+      const registered = highlights()
+      if (hovered) {
+        registered?.hover.delete(hovered)
+      }
+      if (range) {
+        registered?.hover.add(range)
+      }
+      hovered = range
+      el.style.cursor = range ? 'pointer' : ''
+    }
+    const move = (e: PointerEvent): void => hover(rangeAt(openable.current, e.clientX, e.clientY))
+    const leave = (): void => hover(null)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerleave', leave)
     return () => {
       observer.disconnect()
       el.removeEventListener('scroll', sync)
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerleave', leave)
+      hover(null)
       const registered = highlights()
       if (registered) {
         owned.current.known.forEach((r) => registered.known.delete(r))

@@ -200,6 +200,11 @@ export function MentionTextarea({
       : listed.some((item) => item.name === span.name)
   }
 
+  const fileOf = (span: MentionSpan): string | undefined =>
+    (span.kind === 'skill' ? catalog.skills : catalog.agents).find((x) => x.name === span.name)
+      ?.path
+  const canOpen = (span: MentionSpan): boolean => fileOf(span) !== undefined
+
   // A click on an installed skill or agent offers its file; Ctrl or Cmd + click opens it at once.
   const onClick = (e: MouseEvent<HTMLTextAreaElement>): void => {
     const el = ref.current
@@ -224,7 +229,7 @@ export function MentionTextarea({
   return (
     <>
       <div className="relative">
-        <MentionHighlights textarea={ref} value={value} isKnown={isKnown} />
+        <MentionHighlights textarea={ref} value={value} isKnown={isKnown} canOpen={canOpen} />
         <Textarea
           {...props}
           ref={ref}
