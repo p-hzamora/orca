@@ -1,4 +1,4 @@
-import { Check, Copy, ExternalLink, FileText, FolderOpen } from 'lucide-react'
+import { Check, Copy, FileText, FolderOpen } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -6,7 +6,6 @@ import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { floatingWorkspaceUnavailableReason } from '@/components/floating-terminal/workspace/floating-workspace-availability'
 import { revealFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-panel-reveal'
-import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
@@ -51,16 +50,6 @@ export function openMentionFile(path: string): void {
     return
   }
   void appStoreActions.updateSettings({ floatingTerminalEnabled: true }).then(reveal)
-}
-
-function openWithDefaultApp(path: string): void {
-  void window.api.shell.openFilePath(path, LOCAL_EXECUTION_HOST_ID).then((opened) => {
-    if (!opened) {
-      toast.error(
-        translate('planner.mentions.openFailed', 'Could not open {{value0}}', { value0: path })
-      )
-    }
-  })
 }
 
 const MOD_KEY = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl'
@@ -139,15 +128,6 @@ export function MentionFileMenu({
             <FileText aria-hidden className="size-3.5 text-muted-foreground" />
             {t('planner.mentions.openFile', 'Open file')}
             <ShortcutKeyCombo keys={[MOD_KEY, 'Click']} size="compact" className="ml-auto" />
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={rowClass}
-            onClick={() => run(() => openWithDefaultApp(path))}
-          >
-            <ExternalLink aria-hidden className="size-3.5 text-muted-foreground" />
-            {t('planner.mentions.openDefaultApp', 'Open with default app')}
           </button>
           <button
             type="button"

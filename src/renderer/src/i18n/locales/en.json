@@ -36278,9 +36278,7 @@
       "unavailable": "Skill catalogue unavailable",
       "openFile": "Open file",
       "openFolder": "Open containing folder",
-      "copyPath": "Copy path",
-      "openFailed": "Could not open {{value0}}",
-      "openDefaultApp": "Open with default app"
+      "copyPath": "Copy path"
     },
     "decider": {
       "agent": "An agent decides from the decision brief and records why.",
