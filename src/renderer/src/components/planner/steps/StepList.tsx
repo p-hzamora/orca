@@ -1,6 +1,5 @@
 import { Plus, Search, Trash2, Eraser } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
-import { RailPageSearch } from '@/components/rail-page/RailPageSearch'
+import { useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -45,7 +44,6 @@ export function StepList({
 }: StepListProps): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
-  const searchRef = useRef<HTMLInputElement>(null)
   const matched = useMemo(
     () =>
       entries.filter((e) => matches({ name: e.step.id, description: e.step.description }, query)),
@@ -58,25 +56,20 @@ export function StepList({
   return (
     <div className="flex min-h-0 min-w-0 flex-col gap-2 py-2">
       <div className="flex items-center gap-2 px-(--rail-page-gutter)">
-        <search className="min-w-0 flex-1">
-          <RailPageSearch inputRef={searchRef} hasValue={query !== ''}>
-            <div className="relative w-full">
-              <Search
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                ref={searchRef}
-                type="text"
-                value={query}
-                inset="leadingIcon"
-                density="compact"
-                aria-label={t('planner.steps.search', 'Search steps')}
-                placeholder={t('planner.steps.searchPlaceholder', 'Search steps…')}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-          </RailPageSearch>
+        <search className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="text"
+            value={query}
+            inset="leadingIcon"
+            density="compact"
+            aria-label={t('planner.steps.search', 'Search steps')}
+            placeholder={t('planner.steps.searchPlaceholder', 'Search steps…')}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </search>
         <Tooltip>
           <TooltipTrigger asChild>

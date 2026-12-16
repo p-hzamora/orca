@@ -128,6 +128,7 @@ export function BoardToolbar({
                 density="compact"
                 surface="background"
                 inset="leadingIcon"
+                adornment="shortcut"
                 onChange={(event) => onSearch(event.target.value)}
               />
             </div>
