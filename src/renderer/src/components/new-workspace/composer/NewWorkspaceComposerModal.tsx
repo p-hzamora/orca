@@ -11,7 +11,7 @@ import type {
 } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
 import { agentChoicePending } from '@/lib/agent-session/launch/inventory/host-chat-program'
 import type { AgentLaunchSurface } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
-import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import React, { Suspense, useCallback, useRef, useState } from 'react'
 import {
   useManageHostsSettingsAction,
   useManageProjectsSettingsAction
@@ -47,8 +47,6 @@ import {
   resolveQuickWorkspaceAgentSelection
 } from '../../../../../shared/agent-launch/catalog/quick-workspace-agent-selection'
 import { useAgentsOfferedForLaunch } from '@/lib/agent-session/launch/inventory/host-chat-program-acquisition'
-import { shouldAllowComposerEnterSubmitTarget } from '@/lib/workspace/creation/new-workspace-enter-guard'
-import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
@@ -56,8 +54,9 @@ import { getWorkspaceComposerInitialFocusTarget } from '@/lib/workspace/creation
 import '@/components/sidebar/workspace-creation/folder/folder-workspace-source-repos'
 import { getFolderWorkspacePrimaryActionLabel } from '@/components/sidebar/workspace-creation/folder/folder-workspace-source-selection'
 import { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
+import { usePlannerHandoff } from './use-planner-handoff'
+import { useComposerSubmitShortcut } from './use-composer-submit-shortcut'
 import { useComposerAgentPreferences } from './use-composer-agent-preferences'
-import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { appStoreActions } from '@/store/actions'
 
 export default function NewWorkspaceComposerModal(): React.JSX.Element | null {
@@ -232,6 +231,13 @@ function QuickTabBody({
     [observation.contextKey]
   )
 
+  const plannerHandoff = usePlannerHandoff({
+    agent: quickAgent,
+    folderTarget:
+      cardProps.projectOptions.find((option) => option.id === cardProps.selectedProjectId)?.kind ===
+      'project-group',
+    hasTask: Boolean(cardProps.linkedWorkItem) || cardProps.note.trim() !== ''
+  })
   const handleCreate = useCallback(async (): Promise<void> => {
     if (createDisabled) {
       return
@@ -240,6 +246,7 @@ function QuickTabBody({
       // Blank Terminal is the setup-only create: no agent, and no extra shell beside setup.
       setupOnly: quickAgent === null,
       launchChoice: launchSelection.choice,
+      planner: plannerHandoff.option,
       onLegacyPreparationFailure: (error) => {
         if (isSubmissionCancelled()) {
           return
@@ -286,7 +293,8 @@ function QuickTabBody({
     quickAgentPick,
     isSubmissionCancelled,
     modalData,
-    cardProps
+    cardProps,
+    plannerHandoff.option
   ])
   const addProject = useComposerHostedAddProject({
     nameInputRef,
@@ -305,28 +313,12 @@ function QuickTabBody({
   // Let Radix own Escape for the topmost layer. This dialog auto-focuses input, so page-style blur-first handling swallowed its first Escape.
   const nestedDialogOpen =
     agentSettingsOpen || addProject.addProjectOpen || addProject.nestedDialogCount > 0
-  useEffect(() => {
-    if (nestedDialogOpen) {
-      // Nested dialogs own input; never submit the underlying composer through this capture handler.
-      return
-    }
-    const onKeyDown = (event: KeyboardEvent): void => {
-      // Creation uses the screen submit chord, outside configurable app commands.
-      if (
-        !isScreenSubmitShortcut(event) ||
-        !(event.target instanceof HTMLElement) ||
-        !shouldAllowComposerEnterSubmitTarget(event.target, composerRef.current) ||
-        createDisabled ||
-        composerRef.current?.hasAttribute('data-sparse-preset-editing')
-      ) {
-        return
-      }
-      event.preventDefault()
-      void handleCreate()
-    }
-    addAppKeyListener('keydown', onKeyDown)
-    return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [composerRef, createDisabled, handleCreate, nestedDialogOpen])
+  useComposerSubmitShortcut({
+    composerRef,
+    createDisabled,
+    nestedDialogOpen,
+    onSubmit: handleCreate
+  })
 
   const hasUnsavedDraft = hasComposerModalUnsavedDraft(cardProps, modalData, pickerDraft)
   const handleManageProjects = useManageProjectsSettingsAction(hasUnsavedDraft)
@@ -391,6 +383,7 @@ function QuickTabBody({
             : undefined
         }
         primaryActionLabel={primaryActionLabel}
+        plannerHandoff={plannerHandoff.control}
         onOpenAgentSettings={(invoker) => {
           agentSettingsInvoker.current = invoker
           setAgentSettingsOpen(true)

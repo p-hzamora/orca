@@ -1,3 +1,4 @@
+import type { PlannerHandoff } from '@/lib/work-items/planner-handoff-prompt'
 import type { AgentStartedTelemetry } from '@/lib/workspace/creation/worktree-startup-payload'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
 import type { AgentStartupPlan } from '../../../../../shared/agent-launch/startup/tui-agent-startup'
@@ -68,6 +69,8 @@ export type QuickSubmitOptions = {
   launchChoice?: AgentLaunchChoice
   launchInputs?: WorktreeCreationRequest['launchInputs']
   legacyLaunchInputs?: WorktreeCreationRequest['legacyLaunchInputs']
+  /** Hands the task to orca-planner: the agent plans it and coordinates the plan. */
+  planner?: PlannerHandoff
 }
 
 export function buildQuickCreationRequest(

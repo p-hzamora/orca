@@ -26409,6 +26409,12 @@
         "yamlSource": "orca.yaml",
         "bothSources": "orca.yaml + local",
         "localSource": "local settings"
+      },
+      "plannerHandoff": {
+        "label": "Plan with Planner",
+        "hint": "The agent plans this task with orca-planner and coordinates it as orchestrator. The plan shows on the Planner board.",
+        "noProjectFolder": "Set a project folder on the Planner page first.",
+        "noTask": "Link a task or add a note to plan."
       }
     },
     "JiraIssueWorkspace": {

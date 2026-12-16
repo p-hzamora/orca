@@ -1,6 +1,6 @@
 import type { QuickCreationExecutionInput } from '../composer-model'
 
-import { resolveQuickCreateLinkedWorkItemPrompt } from '@/lib/work-items/linked-work-item-context'
+import { resolveComposerAgentPrompt } from '@/lib/work-items/planner-handoff-prompt'
 import { useCallback, useState } from 'react'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
@@ -105,10 +105,8 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         trimmedNote
       } = prepared
 
-      const promptLinkedWorkItem = agent === null ? null : submitLinkedWorkItem
-
-      const { prompt: quickPrompt, draftPrompt: quickDraftPrompt } =
-        resolveQuickCreateLinkedWorkItemPrompt(promptLinkedWorkItem, trimmedNote)
+      const linked = agent === null ? null : submitLinkedWorkItem
+      const agentPrompt = resolveComposerAgentPrompt(linked, trimmedNote, options?.planner)
 
       const startupPolicySettlement = await settleComposerSubmit(
         persistSetupAgentStartupPolicy(),
@@ -144,7 +142,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         }
       }
 
-      const promptDelivery = quickDraftPrompt ? 'draft' : 'auto-submit'
+      const promptDelivery = agentPrompt.draftPrompt ? 'draft' : 'auto-submit'
       // Why: the verdict is persisted on the request as data and re-entered once the worktree exists.
       const agentLaunchRoute = !agent
         ? 'terminal-tui'
@@ -158,7 +156,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
                 ? 'runtime:pending-ephemeral-vm'
                 : (workspaceRunContext?.hostId ?? selectedRepoExecutionHostId ?? undefined)
             },
-            prompt: quickDraftPrompt ?? quickPrompt,
+            prompt: agentPrompt.draftPrompt ?? agentPrompt.prompt,
             promptDelivery
           }))
       const structuredLaunch = agentLaunchRoute === 'structured-native-chat'
@@ -177,6 +175,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         route: agentLaunchRoute,
         launchInputs: options?.launchInputs,
         legacyLaunchInputs: options?.legacyLaunchInputs,
+        planner: options?.planner,
         ephemeralVm: Boolean(ephemeralVmRecipe)
       })
 
@@ -250,8 +249,8 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         pendingFirstAgentMessageRename,
         note: trimmedNote,
         startupPlan: quickStartup.startupPlan,
-        quickPrompt,
-        launchDraftPrompt: quickDraftPrompt,
+        quickPrompt: agentPrompt.prompt,
+        launchDraftPrompt: agentPrompt.draftPrompt,
         promptDelivery,
         quickTelemetry: quickStartup.telemetry,
         suppressTerminalFocusOnCompletion: createMultiple,

@@ -1,3 +1,4 @@
+import type { PlannerHandoffControl } from './use-planner-handoff'
 import type {
   AgentPickerDraft,
   AgentPickerEntry
@@ -119,6 +120,7 @@ export type NewWorkspaceComposerCardProps = {
   showCreateMultiple?: boolean
   createMultiple?: boolean
   onCreateMultipleChange?: (next: boolean) => void
+  plannerHandoff?: PlannerHandoffControl
   smartNameGitHubSourceContext?: TaskSourceContext | null
   smartNameJiraSourceContext?: TaskSourceContext | null
   forkPushWarning: string | null
