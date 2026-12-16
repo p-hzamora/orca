@@ -22,12 +22,24 @@ export function usePickBox(a: {
   setToggling: (on: boolean) => void
   setGroup: (g: Set<string>) => void
   onSelect: (id: string | null) => void
+  /** A right-click that did not drag, with the element it landed on. */
+  onRightClick?: (click: { target: HTMLElement; x: number; y: number }) => void
 }): {
   box: { x0: number; y0: number; x1: number; y1: number } | null
   wrapper: React.RefObject<HTMLDivElement | null>
   pickBox: (event: ReactPointerEvent<HTMLDivElement>) => void
 } {
-  const { flow, optionsStore, draft, positions, sizeOf, setToggling, setGroup, onSelect } = a
+  const {
+    flow,
+    optionsStore,
+    draft,
+    positions,
+    sizeOf,
+    setToggling,
+    setGroup,
+    onSelect,
+    onRightClick
+  } = a
   const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
   const wrapper = useRef<HTMLDivElement>(null)
   const pickBox = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -51,6 +63,7 @@ export function usePickBox(a: {
       window.removeEventListener('pointerup', up)
       setBox(null)
       if (Math.abs(e.clientX - event.clientX) < 4 && Math.abs(e.clientY - event.clientY) < 4) {
+        onRightClick?.({ target, x: e.clientX, y: e.clientY })
         return
       }
       const a = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY })

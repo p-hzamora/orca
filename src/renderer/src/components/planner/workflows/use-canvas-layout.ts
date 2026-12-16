@@ -244,5 +244,10 @@ export function useCanvasLayout(a: Args) {
     }
   }
 
-  return { groups, toggleGroup, roomFor, relayoutAll, measured }
+  /** A saved arrangement replaced the automatic one: skip the first-measure layout. */
+  const keepSaved = (): void => {
+    unmeasured.current = null
+  }
+
+  return { groups, toggleGroup, roomFor, relayoutAll, measured, keepSaved }
 }
