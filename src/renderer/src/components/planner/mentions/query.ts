@@ -87,19 +87,34 @@ export function applyMention(
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]*(?::[A-Za-z0-9][A-Za-z0-9_.-]*)?$/
 const TRAILING = /[.,;:!?)\]'"`]+$/
 
+/** A mention's place in a text: `start` is the trigger character, `end` follows the name. */
+export type MentionSpan = { kind: MentionKind; name: string; start: number; end: number }
+
 /**
- * The skills (`/name`) and agents (`@name`) a text mentions, in order of first use, without
- * repeats. A mention starts the text or follows whitespace, like the ones `findTrigger` offers;
- * trailing punctuation is not part of the name, and a token such as `/tmp/x` or `@types/node`
- * is not a mention.
+ * Every skill (`/name`) and agent (`@name`) mention, in order. A mention starts the text or follows
+ * whitespace, like the ones `findTrigger` offers; trailing punctuation is not part of the name, and a
+ * token such as `/tmp/x` or `@types/node` is not a mention.
  */
+export function mentionSpans(text: string): MentionSpan[] {
+  const spans: MentionSpan[] = []
+  for (const match of text.matchAll(/\S+/g)) {
+    const token = match[0]
+    const kind: MentionKind | null = token[0] === '/' ? 'skill' : token[0] === '@' ? 'agent' : null
+    const name = token.slice(1).replace(TRAILING, '')
+    if (kind && NAME.test(name)) {
+      spans.push({ kind, name, start: match.index, end: match.index + 1 + name.length })
+    }
+  }
+  return spans
+}
+
+/** The skills and agents a text mentions, in order of first use, without repeats. */
 export function extractMentions(text: string): { skills: string[]; agents: string[] } {
   const found: { skills: string[]; agents: string[] } = { skills: [], agents: [] }
-  for (const token of text.split(/\s+/)) {
-    const list = token[0] === '/' ? found.skills : token[0] === '@' ? found.agents : null
-    const name = token.slice(1).replace(TRAILING, '')
-    if (list && NAME.test(name) && !list.includes(name)) {
-      list.push(name)
+  for (const span of mentionSpans(text)) {
+    const list = span.kind === 'skill' ? found.skills : found.agents
+    if (!list.includes(span.name)) {
+      list.push(span.name)
     }
   }
   return found

@@ -1,5 +1,5 @@
 // Style properties copied to the mirror so its text wraps exactly like the textarea's.
-const COPIED = [
+export const COPIED = [
   'boxSizing',
   'width',
   'borderTopWidth',
@@ -21,6 +21,14 @@ const COPIED = [
   'tabSize',
   'textIndent'
 ] as const
+
+/** Copies the textarea's box and font metrics, so text in `to` wraps exactly like the textarea's. */
+export function copyTextMetrics(from: HTMLTextAreaElement, to: HTMLElement): void {
+  const style = getComputedStyle(from)
+  for (const key of COPIED) {
+    to.style[key] = style[key]
+  }
+}
 
 /**
  * Viewport position of the caret at `index` in a textarea, from a hidden mirror element that

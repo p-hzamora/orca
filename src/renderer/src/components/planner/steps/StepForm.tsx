@@ -300,7 +300,13 @@ export function StepForm({
         <RequiredFromPrompt draft={d} names={names} status={catalogStatus} />
       </Section>
 
-      <StepFormLists draft={d} set={set} showDoneProblem={bad('doneWhen')} />
+      <StepFormLists
+        draft={d}
+        set={set}
+        showDoneProblem={bad('doneWhen')}
+        catalog={catalog}
+        catalogStatus={catalogStatus}
+      />
     </form>
   )
 }

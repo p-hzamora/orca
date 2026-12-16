@@ -1,24 +1,32 @@
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import { TOOL_KINDS, type StepDraft } from './model'
 import { AddButton, ChoiceSelect, Field, RemoveButton, Section } from './step-form-fields'
 import { TagInput } from './TagInput'
+import { CatalogNamePicker, MentionTextarea, type CatalogStatus } from '../mentions'
+import type { Catalog, CatalogItem } from '../../../../../shared/planner/planner-types'
 
 type StepFormListsProps = {
   draft: StepDraft
   set: (patch: Partial<StepDraft>) => void
   showDoneProblem: boolean
+  catalog: Catalog
+  catalogStatus: CatalogStatus
 }
 
 /** The list-shaped sections of the form: tools, data, parameters and checks. */
 export function StepFormLists({
   draft: d,
   set,
-  showDoneProblem
+  showDoneProblem,
+  catalog,
+  catalogStatus
 }: StepFormListsProps): React.JSX.Element {
   const t = useTranslate()
   const task = d.kind === 'task'
+  const unavailable = catalogStatus === 'unavailable'
+  const listed = (kind: string): CatalogItem[] =>
+    kind === 'agent' ? catalog.agents : kind === 'skill' ? catalog.skills : []
   return (
     <>
       <Section
@@ -59,19 +67,35 @@ export function StepFormLists({
                     value={tool.kind}
                     className="w-28"
                     choices={TOOL_KINDS.map((k) => ({ value: k, label: k }))}
-                    onChange={(value) =>
-                      patch({ kind: TOOL_KINDS.find((k) => k === value) ?? tool.kind })
-                    }
+                    onChange={(value) => {
+                      const kind = TOOL_KINDS.find((k) => k === value) ?? tool.kind
+                      // A skill's name is no agent's: keep it only where the new kind lists it.
+                      const keep = kind === 'tool' || listed(kind).some((x) => x.name === tool.name)
+                      patch({ kind, ...(keep ? {} : { name: '' }) })
+                    }}
                   />
-                  <Input
-                    aria-label={t('planner.steps.optionalName', 'Optional {{value0}} name', {
-                      value0: i + 1
-                    })}
-                    value={tool.name}
-                    variant="code"
-                    placeholder={t('planner.steps.example.noesis', 'noesis')}
-                    onChange={(e) => patch({ name: e.target.value })}
-                  />
+                  {tool.kind === 'tool' ? (
+                    <Input
+                      aria-label={t('planner.steps.optionalName', 'Optional {{value0}} name', {
+                        value0: i + 1
+                      })}
+                      value={tool.name}
+                      variant="code"
+                      placeholder={t('planner.steps.example.noesis', 'noesis')}
+                      onChange={(e) => patch({ name: e.target.value })}
+                    />
+                  ) : (
+                    <CatalogNamePicker
+                      kind={tool.kind === 'agent' ? 'agent' : 'skill'}
+                      items={listed(tool.kind)}
+                      value={tool.name}
+                      unavailable={unavailable}
+                      aria-label={t('planner.steps.optionalName', 'Optional {{value0}} name', {
+                        value0: i + 1
+                      })}
+                      onChange={(name) => patch({ name })}
+                    />
+                  )}
                   <RemoveButton
                     label={t('planner.steps.removeOptional', 'Remove optional {{value0}}', {
                       value0: i + 1
@@ -81,11 +105,13 @@ export function StepFormLists({
                 </div>
                 <Field label={t('planner.steps.useIt', 'Use it to')}>
                   {({ id }) => (
-                    <Textarea
+                    <MentionTextarea
                       id={id}
                       value={tool.use}
+                      catalog={catalog}
+                      unavailable={unavailable}
                       className="min-h-12"
-                      onChange={(e) => patch({ use: e.target.value })}
+                      onChange={(use) => patch({ use })}
                     />
                   )}
                 </Field>
@@ -97,12 +123,14 @@ export function StepFormLists({
                   )}
                 >
                   {({ id, describedBy }) => (
-                    <Textarea
+                    <MentionTextarea
                       id={id}
                       aria-describedby={describedBy}
                       value={tool.otherwise}
+                      catalog={catalog}
+                      unavailable={unavailable}
                       className="min-h-12"
-                      onChange={(e) => patch({ otherwise: e.target.value })}
+                      onChange={(otherwise) => patch({ otherwise })}
                     />
                   )}
                 </Field>

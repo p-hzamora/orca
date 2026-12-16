@@ -35913,7 +35913,12 @@
       "variant": "Variant",
       "workerHint": "A suggestion for who runs the step; a workflow node or `orca dispatch` may override it.",
       "writes": "May change",
-      "writesHint": "Paths the step may write; tasks that share a path never run at once."
+      "writesHint": "Paths the step may write; tasks that share a path never run at once.",
+      "pickAgent": "Choose an agent",
+      "pickSkill": "Choose a skill",
+      "searchAgents": "Search agents…",
+      "searchSkills": "Search skills…",
+      "notInstalled": "Not installed"
     },
     "tabs": {
       "label": "Planner sections",

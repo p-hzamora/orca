@@ -15,7 +15,15 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Catalog } from '../../../../../shared/planner/planner-types'
 import { caretCoords } from './caret'
-import { applyMention, findTrigger, rankItems, TRIGGERS, type Trigger } from './query'
+import {
+  applyMention,
+  findTrigger,
+  rankItems,
+  TRIGGERS,
+  type MentionSpan,
+  type Trigger
+} from './query'
+import { MentionHighlights } from './MentionHighlights'
 
 type OwnedProps =
   | 'value'
@@ -174,30 +182,41 @@ export function MentionTextarea({
   )
   const Icon = trigger?.kind === 'agent' ? Bot : Package
 
+  const isKnown = (span: MentionSpan): boolean => {
+    const listed = span.kind === 'skill' ? catalog.skills : catalog.agents
+    // Without a catalogue nothing can be called a typo.
+    return unavailable || catalog.skills.length + catalog.agents.length === 0
+      ? true
+      : listed.some((item) => item.name === span.name)
+  }
+
   return (
     <>
-      <Textarea
-        {...props}
-        ref={ref}
-        value={value}
-        role="combobox"
-        aria-haspopup="listbox"
-        aria-autocomplete="list"
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        aria-activedescendant={open && items.length > 0 ? optionId(active) : undefined}
-        autoComplete="off"
-        spellCheck={false}
-        variant={variant}
-        onChange={(e) => {
-          onChange(e.target.value)
-          sync()
-        }}
-        onSelect={sync}
-        onKeyDown={onKeyDown}
-        onBlur={close}
-        className={className}
-      />
+      <div className="relative">
+        <Textarea
+          {...props}
+          ref={ref}
+          value={value}
+          role="combobox"
+          aria-haspopup="listbox"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-activedescendant={open && items.length > 0 ? optionId(active) : undefined}
+          autoComplete="off"
+          spellCheck={false}
+          variant={variant}
+          onChange={(e) => {
+            onChange(e.target.value)
+            sync()
+          }}
+          onSelect={sync}
+          onKeyDown={onKeyDown}
+          onBlur={close}
+          className={className}
+        />
+        <MentionHighlights textarea={ref} value={value} isKnown={isKnown} />
+      </div>
       <span role="status" className="sr-only">
         {open ? announced : ''}
       </span>
