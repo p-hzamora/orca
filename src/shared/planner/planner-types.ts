@@ -194,6 +194,8 @@ export type CatalogItem = {
   description: string
   source: CatalogSource
   plugin?: string
+  /** The SKILL.md or agent file it was read from, on this computer. */
+  path?: string
 }
 export type Catalog = {
   skills: CatalogItem[]

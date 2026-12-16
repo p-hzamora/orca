@@ -7,7 +7,8 @@ import {
   useRef,
   useState,
   type ComponentProps,
-  type KeyboardEvent
+  type KeyboardEvent,
+  type MouseEvent
 } from 'react'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Textarea } from '@/components/ui/textarea'
@@ -18,12 +19,14 @@ import { caretCoords } from './caret'
 import {
   applyMention,
   findTrigger,
+  mentionSpans,
   rankItems,
   TRIGGERS,
   type MentionSpan,
   type Trigger
 } from './query'
 import { MentionHighlights } from './MentionHighlights'
+import { MentionFileMenu, openMentionFile, type MentionMenuTarget } from './MentionFileMenu'
 
 type OwnedProps =
   | 'value'
@@ -74,6 +77,7 @@ export function MentionTextarea({
   const [caret, setCaret] = useState<CaretRect | null>(null)
   const [announced, setAnnounced] = useState('')
   const caretAfter = useRef<number | null>(null)
+  const [menu, setMenu] = useState<MentionMenuTarget | null>(null)
 
   const items = useMemo(
     () =>
@@ -151,6 +155,12 @@ export function MentionTextarea({
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>): void => {
+    if (menu && e.key === 'Escape') {
+      e.preventDefault()
+      e.stopPropagation()
+      setMenu(null)
+      return
+    }
     if (!open || e.nativeEvent.isComposing) {
       return
     }
@@ -190,9 +200,31 @@ export function MentionTextarea({
       : listed.some((item) => item.name === span.name)
   }
 
+  // A click on an installed skill or agent offers its file; Ctrl or Cmd + click opens it at once.
+  const onClick = (e: MouseEvent<HTMLTextAreaElement>): void => {
+    const el = ref.current
+    if (!el || el.selectionStart !== el.selectionEnd) {
+      return
+    }
+    const caret = el.selectionStart
+    const span = mentionSpans(value).find((m) => m.start <= caret && caret <= m.end)
+    const listed = span ? (span.kind === 'skill' ? catalog.skills : catalog.agents) : []
+    const item = span && listed.find((x) => x.name === span.name)
+    if (!span || !item?.path) {
+      return
+    }
+    if (e.ctrlKey || e.metaKey) {
+      openMentionFile(item.path)
+      return
+    }
+    setDismissed(span.start)
+    setMenu({ item: { ...item, path: item.path }, at: caretCoords(el, span.start) })
+  }
+
   return (
     <>
       <div className="relative">
+        <MentionHighlights textarea={ref} value={value} isKnown={isKnown} />
         <Textarea
           {...props}
           ref={ref}
@@ -208,15 +240,18 @@ export function MentionTextarea({
           variant={variant}
           onChange={(e) => {
             onChange(e.target.value)
+            setMenu(null)
             sync()
           }}
+          onClick={onClick}
           onSelect={sync}
           onKeyDown={onKeyDown}
           onBlur={close}
-          className={className}
+          // Positioned, so it paints over the highlight copy laid behind it.
+          className={cn('relative', className)}
         />
-        <MentionHighlights textarea={ref} value={value} isKnown={isKnown} />
       </div>
+      <MentionFileMenu target={menu} onClose={() => setMenu(null)} />
       <span role="status" className="sr-only">
         {open ? announced : ''}
       </span>

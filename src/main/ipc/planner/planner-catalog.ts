@@ -100,7 +100,7 @@ async function readItem(
   }
 }
 
-type Found = { name: string; description: string }
+type Found = { name: string; description: string; path: string }
 
 async function skillsIn(dir: string): Promise<Found[]> {
   const out: Found[] = []
@@ -111,7 +111,7 @@ async function skillsIn(dir: string): Promise<Found[]> {
     }
     const item = await readItem(file, entry)
     if (item) {
-      out.push(item)
+      out.push({ ...item, path: file })
     }
   }
   return out
@@ -126,7 +126,7 @@ async function agentsIn(dir: string): Promise<Found[]> {
     }
     const item = await readItem(file, entry.slice(0, -3))
     if (item) {
-      out.push(item)
+      out.push({ ...item, path: file })
     }
   }
   return out
@@ -166,8 +166,8 @@ export async function scanCatalog(roots: CatalogRoots): Promise<Catalog> {
       }
       to.push(
         plugin
-          ? { name, description: f.description, source, plugin }
-          : { name, description: f.description, source }
+          ? { name, description: f.description, source, plugin, path: f.path }
+          : { name, description: f.description, source, path: f.path }
       )
     }
   }

@@ -1,9 +1,10 @@
-/* Why: the overlay sits over the textarea's own text, so the tint mixes with transparent to keep it readable. */
+/* The copy lies behind the textarea's text, so these named tokens tint it without covering it. */
 [data-planner-mention-text]::highlight(planner-mention) {
-  background-color: color-mix(in srgb, var(--color-theme-accent) 24%, transparent);
+  background-color: var(--accent);
 }
 
 [data-planner-mention-text]::highlight(planner-mention-unknown) {
+  background-color: var(--accent);
   text-decoration: underline wavy var(--destructive);
   text-decoration-thickness: 1px;
 }

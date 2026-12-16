@@ -36274,7 +36274,11 @@
       "count": "{{value0}} suggestions",
       "listLabel": "Suggestions",
       "none": "No matches",
-      "unavailable": "Skill catalogue unavailable"
+      "unavailable": "Skill catalogue unavailable",
+      "openFile": "Open file",
+      "openFolder": "Open containing folder",
+      "copyPath": "Copy path",
+      "openFailed": "Could not open {{value0}}"
     },
     "decider": {
       "agent": "An agent decides from the decision brief and records why.",
