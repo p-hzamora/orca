@@ -88,7 +88,7 @@ The Planner page (Tasks header button) drives the external `orca-planner` CLI. U
 - Code outside the planner imports only `components/planner` (its `index.ts`: `PlannerButton`, `guardPlannerLeave`). The one exception is `app-shell/AppWorkspaceShell.tsx`, which lazy-loads `PlannerPage` by path so the page's code loads on first open.
 - In `mentions/` and `workflows/`, `model/` holds logic, hooks and types; `ui/` holds components. `model/` never imports `ui/`, type imports included.
 - When two features need the same thing, move it down to `domain/` (concepts) or `ui/` (presentation) rather than import across.
-- Oxlint's `no-restricted-imports` cannot hold these rules: an override replaces the repo-wide options instead of merging with them, and patterns match the import text without resolving it.
+- Oxlint's `no-restricted-imports` could only approximate these rules: an override replaces the repo-wide options instead of merging, so each per-folder override would have to copy the global list, and its patterns match import text, so `../ui/` from `model/` (forbidden) and from a feature (allowed) look the same.
 
 ### Steps tab
 
