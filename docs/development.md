@@ -92,6 +92,29 @@ Verify:
 ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/steps/model.test.ts src/renderer/src/components/planner/steps/prune.test.ts src/renderer/src/components/planner/mentions/query.test.ts --maxWorkers=2
 ```
 
+### Workflows tab
+
+`components/planner/workflows/` is the Workflows tab feature, mounted by `panels/WorkflowsPanel.tsx` (`WorkflowsPage` is a thin shell over `WorkflowEditor`). Canvas: `@xyflow/react` with node and edge types defined at module scope (`FlowCanvas`, `StepNode`, `SubflowNode`, `TerminalNode`, `FloatingEdge`), themed with Orca tokens in `workflow-canvas.css`. Pure logic, no React: `model*.ts` (YAML <-> graph <-> YAML), `route.ts`, `room.ts`, `layout.ts`, `subflow.ts`, `prompt-fill.ts`, `page/`, `align/snap.ts`. Editor state is in hooks (`use-history`, `use-canvas-layout`, `use-workflow-io`). The draft is the initial state of `WorkflowEditor`, keyed by the loaded workflow; there is no Effect that mirrors it. Validate sends the YAML as `files: {'<id>.yaml': text}` and runs `workflow validate @file:<id>.yaml`; save runs `workflow create|edit ... --yes`. No new IPC channels.
+
+Gotchas:
+
+- A component named `Symbol` (the legend) made React Compiler output call `Symbol.for` on the component, and the tab crashed with `V_.for is not a function`. It is now `LegendSymbol`; never shadow a global name.
+- The CLI has no `--version` on `workflow show`; open a version with `workflow show ID@N`.
+- Audit fixes to keep: toggle groups use `aria-pressed` buttons, not fake radios; the edge register effect lives in its own `RegisterLine` component with dependencies; discard confirmation is a `Dialog`, never `window.confirm`; no `react-hooks` suppressions (react-compiler ratchet baseline 0).
+- `WorkflowsPage` was split from 880 to 118 lines to stay under max-lines without a disable.
+- Dev mode ignores `--user-data-dir`. A verification launch with only that flag opened the real `~/.config/orca-dev` profile. Isolate with `ORCA_DEV_USER_DATA_PATH` (plus `HOME` and `XDG_*`) and a throwaway store `HOME` for `orca-planner`.
+
+Verify:
+
+```bash
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/workflows/model.test.ts src/renderer/src/components/planner/workflows/route.test.ts src/renderer/src/components/planner/workflows/layout.test.ts --maxWorkers=2
+pnpm tc:web
+pnpm check:dead-classes
+orca-planner workflow show feature-tdd --json
+```
+
+Rendered proofs (throwaway store, hidden renderer): `feature-tdd` expands to 23 nodes; Validate toasts "feature-tdd is valid"; Save toasts "Saved feature-tdd as version 7" and `orca-planner workflow show feature-tdd` reports version 7.
+
 ### Planner tab (board)
 
 `components/planner/planner/` is the Planner tab feature; `panels/BoardPanel.tsx` mounts `PlannerBoardView`. Pure logic lives in `board.ts` (columns, cards, instance path grouping), `edit.ts` and `execute.ts`; flows (`edit-flow.ts`, `execute-flow.ts`) use the shared ports, wired in `flows.ts`. The board polls through `useCli` from `lib/`. No new IPC channels: everything goes through `window.api.planner.run`.

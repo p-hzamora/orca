@@ -1,12 +1,15 @@
 /** Small pieces every step selector shares: the kind glyph (the shape the diagram draws), the profile badge and the step search. */
 import {
   BookOpen,
+  Bot,
   Circle,
   Columns3,
   Diamond,
   Eye,
   ShieldCheck,
+  SlidersHorizontal,
   Square,
+  User,
   type LucideIcon
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -14,7 +17,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import type { Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { Kind, NodeKind, Profile } from '../../../../../shared/planner/planner-types'
+import type {
+  Decider,
+  Kind,
+  NodeKind,
+  Profile,
+  Step,
+  WorkflowShow
+} from '../../../../../shared/planner/planner-types'
 
 const KIND_TEXT: Record<NodeKind, string> = {
   task: 'text-muted-foreground',
@@ -113,4 +123,69 @@ export function matches(item: { name: string; description?: string }, query: str
   }
   const text = `${item.name} ${item.description ?? ''}`.toLowerCase()
   return words.every((w) => text.includes(w))
+}
+
+const DECIDER_ICON: Record<Decider, LucideIcon> = {
+  rule: SlidersHorizontal,
+  person: User,
+  agent: Bot
+}
+
+export function DeciderBadge({ decider }: { decider: Decider }): React.JSX.Element {
+  const t = useTranslate()
+  const Icon = DECIDER_ICON[decider]
+  const hints: Record<Decider, string> = {
+    rule: t('planner.decider.rule', 'A resolve rule settles it from the plan parameters.'),
+    person: t('planner.decider.person', 'A person picks the branch; needs a --hitl plan.'),
+    agent: t('planner.decider.agent', 'An agent decides from the decision brief and records why.')
+  }
+  const names: Record<Decider, string> = {
+    rule: t('planner.decider.ruleName', 'rule'),
+    person: t('planner.decider.personName', 'person'),
+    agent: t('planner.decider.agentName', 'agent')
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Badge variant="outline">
+          <Icon aria-hidden className="size-3" />
+          {names[decider]}
+        </Badge>
+      </TooltipTrigger>
+      <TooltipContent side="bottom">{hints[decider]}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** `in → out` for a task step, the data it moves, in one line. */
+export function dataLine(step: Step): string | null {
+  if (step.kind !== 'task') {
+    return null
+  }
+  return `${step.inputs.join(', ') || '—'} → ${step.outputs.join(', ') || '—'}`
+}
+
+/** Every word of the query must appear in the workflow's id, description or interface. */
+export function matchesWorkflow(w: WorkflowShow, query: string): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const { id, description, inputs = [], outputs = [] } = w.workflow
+  const text = [id, description, 'workflow', ...inputs, ...outputs].join(' ').toLowerCase()
+  return words.every((word) => text.includes(word))
+}
+
+/** Every word of the query must appear in the step's id, description, data names or profile. */
+export function matchesStep(step: Step, query: string): boolean {
+  return matches(
+    {
+      name: step.id,
+      description: [
+        step.description,
+        step.kind,
+        step.profile ?? '',
+        ...step.inputs,
+        ...step.outputs
+      ].join(' ')
+    },
+    query
+  )
 }

@@ -40,6 +40,19 @@ Plan actions:
 
 For plans with sub-workflows, the **Instances** menu filters cards by instance path (for example `first.build`), and **Group by instance** adds a heading per instance.
 
+## Workflows tab
+
+The Workflows tab is a canvas editor for reusable workflows. Pick a workflow from the toolbar and a version from its version menu (**Versions** lists every saved version; picking one opens `ID@VERSION`).
+
+- **Palette**: tabs for Steps, Roles and saved Workflows. Click an entry to add it; a workflow becomes a sub-workflow node, a role becomes a role node.
+- **Connect**: drag from a node handle to another node. Decision nodes label each branch (for example `merged` and `retry`); a branch that goes back to an earlier node is a loop and is routed around the nodes.
+- **Sub-workflows**: open `feature-tdd` and click **Expand the sub-workflow in place** on its sub-workflow node. The child steps appear inside a dashed frame with entry and exit ports. Collapse it the same way.
+- **Inspector**: select a node to set its **Worker override** (agent, model and effort), or for a role node its **Variant**. Select the background to edit the workflow's `str` parameters and their values.
+- **Page control and fold**, **align and snap**, and the **Legend** help with large graphs.
+- **Validate** runs `orca-planner workflow validate` on the draft and shows the result in a toast. **Save new version** creates or edits the workflow; saving a tested or pinned version writes the next version. **Delete** asks for confirmation and is refused by the CLI while a plan pins the workflow.
+
+Group selection, image import, sharing and saved layouts are not part of this tab yet.
+
 ## Steps tab
 
 The Steps tab lists every step in the orca-planner store. Search by text, and filter by scope: **All**, **Project** or **User** (your choice is remembered).
