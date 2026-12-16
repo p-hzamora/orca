@@ -26417,12 +26417,10 @@
         "remote": "The Planner runs on this computer only.",
         "badId": "Use lower-case letters, digits, dots, dashes or underscores.",
         "bindFailed": "Could not bind plan {{value0}} to the workspace: {{value1}}",
-        "browse": "Choose folder",
-        "folder": "Project folder",
-        "folderHint": "The Planner board shows plans from this folder; choosing another one switches the board to it.",
-        "folderPlaceholder": "/path/to/project",
         "hitl": "Ask me before approvals and decisions",
-        "planName": "Plan"
+        "planName": "Plan",
+        "storeHint": "Saved in {{value0}}/.orca-planner; the Planner board switches to this project.",
+        "noFolder": "Pick a project with a folder on this computer."
       }
     },
     "JiraIssueWorkspace": {

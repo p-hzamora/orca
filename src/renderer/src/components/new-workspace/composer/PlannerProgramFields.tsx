@@ -1,25 +1,17 @@
 import React, { useId } from 'react'
-import { FolderOpen } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SwitchIndicator } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PlannerHandoffControl } from './use-planner-handoff'
 
-/** The plan the new workspace coordinates: its name, the folder whose store holds it, and HITL. */
+/** The plan the new workspace coordinates: its name and HITL; it lives in the selected project. */
 export function PlannerProgramFields({
   program
 }: {
   program: PlannerHandoffControl['program']
 }): React.JSX.Element {
   const t = useTranslate()
-  const ids = { name: useId(), folder: useId(), problem: useId() }
-  const browse = async (): Promise<void> => {
-    const picked = await window.api?.repos?.pickFolder().catch(() => null)
-    if (picked) {
-      program.onFolderChange(picked)
-    }
-  }
+  const ids = { name: useId(), problem: useId() }
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-md border border-border p-3 text-xs">
       <label htmlFor={ids.name} className="text-muted-foreground">
@@ -43,33 +35,6 @@ export function PlannerProgramFields({
           </p>
         ) : null}
       </div>
-      <label htmlFor={ids.folder} className="text-muted-foreground">
-        {t('components.newWorkspace.plannerHandoff.folder', 'Project folder')}
-      </label>
-      <div className="flex min-w-0 items-center gap-1.5">
-        <Input
-          id={ids.folder}
-          density="compact"
-          variant="code"
-          value={program.folder}
-          onChange={(e) => program.onFolderChange(e.target.value)}
-          placeholder={t(
-            'components.newWorkspace.plannerHandoff.folderPlaceholder',
-            '/path/to/project'
-          )}
-          autoComplete="off"
-          spellCheck={false}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-toolbar"
-          aria-label={t('components.newWorkspace.plannerHandoff.browse', 'Choose folder')}
-          onClick={() => void browse()}
-        >
-          <FolderOpen aria-hidden />
-        </Button>
-      </div>
       <span />
       <button
         type="button"
@@ -87,10 +52,11 @@ export function PlannerProgramFields({
         </span>
       </button>
       <span />
-      <p className="text-2xs text-muted-foreground">
+      <p className="text-2xs break-all text-muted-foreground">
         {t(
-          'components.newWorkspace.plannerHandoff.folderHint',
-          'The Planner board shows plans from this folder; choosing another one switches the board to it.'
+          'components.newWorkspace.plannerHandoff.storeHint',
+          'Saved in {{value0}}/.orca-planner; the Planner board switches to this project.',
+          { value0: program.folder }
         )}
       </p>
     </div>

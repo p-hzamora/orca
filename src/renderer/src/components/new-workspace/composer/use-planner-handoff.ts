@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { isProgramId, programIdFrom } from '@/components/planner'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
@@ -15,30 +15,11 @@ export type PlannerHandoffControl = {
     id: string
     idProblem: string | null
     onIdChange: (id: string) => void
+    /** The selected project's folder: its plan store is the program's, and the board's. */
     folder: string
-    onFolderChange: (folder: string) => void
     hitl: boolean
     onHitlChange: (hitl: boolean) => void
   }
-}
-
-/** The Planner project folder; null when unset or when this client has no planner bridge (web). */
-function usePlannerProjectFolder(): string | null {
-  const [folder, setFolder] = useState<string | null>(null)
-  useEffect(() => {
-    let live = true
-    Promise.resolve(window.api?.planner?.settings?.get())
-      .then((settings) => {
-        if (live) {
-          setFolder(settings?.projectFolder ?? null)
-        }
-      })
-      .catch(() => undefined)
-    return () => {
-      live = false
-    }
-  }, [])
-  return folder
 }
 
 type HandoffTarget = Pick<
@@ -60,11 +41,9 @@ export function usePlannerHandoff(
   target: HandoffTarget
 ): { control: PlannerHandoffControl | undefined; option: PlannerHandoff | undefined } {
   const t = useTranslate()
-  const plannerFolder = usePlannerProjectFolder()
   const [checked, setChecked] = useState(false)
-  // Null until the user edits a field, so the defaults follow the selected repo and name.
+  // Null until the user edits it, so the default follows the workspace name.
   const [typedId, setTypedId] = useState<string | null>(null)
-  const [typedFolder, setTypedFolder] = useState<string | null>(null)
   const [hitl, setHitl] = useState(true)
   const selected = target.projectOptions?.find((option) => option.id === target.selectedProjectId)
   // Why: /orca-planner is a Claude Code skill, and folder workspaces take another submit path.
@@ -72,7 +51,7 @@ export function usePlannerHandoff(
     return { control: undefined, option: undefined }
   }
   const repoPath = selected?.kind === 'project' ? selected.repo?.path : undefined
-  const folder = (typedFolder ?? plannerFolder ?? repoPath ?? '').trim()
+  const folder = repoPath ?? ''
   const id = typedId ?? programIdFrom(target.name || target.note.split('\n')[0] || '')
   const hostId = target.selectedRepoExecutionHostId
   // The Planner store lives on this computer, so an agent on another host could not reach it.
@@ -81,16 +60,21 @@ export function usePlannerHandoff(
   const hasTask = Boolean(target.linkedWorkItem) || target.note.trim() !== ''
   const disabledReason = !local
     ? t('components.newWorkspace.plannerHandoff.remote', 'The Planner runs on this computer only.')
-    : !hasTask
-      ? t('components.newWorkspace.plannerHandoff.noTask', 'Link a task or add a note to plan.')
-      : null
+    : !folder
+      ? t(
+          'components.newWorkspace.plannerHandoff.noFolder',
+          'Pick a project with a folder on this computer.'
+        )
+      : !hasTask
+        ? t('components.newWorkspace.plannerHandoff.noTask', 'Link a task or add a note to plan.')
+        : null
   const idProblem = !isProgramId(id)
     ? t(
         'components.newWorkspace.plannerHandoff.badId',
         'Use lower-case letters, digits, dots, dashes or underscores.'
       )
     : null
-  const ready = checked && !disabledReason && !idProblem && folder !== ''
+  const ready = checked && !disabledReason && !idProblem
   return {
     control: {
       checked: checked && !disabledReason,
@@ -101,7 +85,6 @@ export function usePlannerHandoff(
         idProblem,
         onIdChange: setTypedId,
         folder,
-        onFolderChange: setTypedFolder,
         hitl,
         onHitlChange: setHitl
       }
