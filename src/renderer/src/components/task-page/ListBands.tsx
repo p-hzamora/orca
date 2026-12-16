@@ -5,7 +5,7 @@ import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
 import { RailPageNotice } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
-import { PlannerButton } from '@/components/planner/PlannerButton'
+import { PlannerButton } from '@/components/planner'
 
 type Props = { model: TaskPageComposerActionsModel }
 
