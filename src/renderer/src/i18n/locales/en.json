@@ -35918,7 +35918,8 @@
       "pickSkill": "Choose a skill",
       "searchAgents": "Search agents…",
       "searchSkills": "Search skills…",
-      "notInstalled": "Not installed"
+      "notInstalled": "Not installed",
+      "unsaved": "unsaved"
     },
     "tabs": {
       "label": "Planner sections",
@@ -35953,7 +35954,7 @@
       "deleted": "Deleted {{value0}}",
       "diagram": "Diagram",
       "discard": "Discard unsaved changes?",
-      "discardBody": "The edits to this workflow are lost if you leave it now.",
+      "discardBody": "Your edits to this step or workflow are lost if you leave without saving.",
       "discardConfirm": "Discard changes",
       "discardKeep": "Keep editing",
       "edge": {
@@ -36278,7 +36279,8 @@
       "openFile": "Open file",
       "openFolder": "Open containing folder",
       "copyPath": "Copy path",
-      "openFailed": "Could not open {{value0}}"
+      "openFailed": "Could not open {{value0}}",
+      "openDefaultApp": "Open with default app"
     },
     "decider": {
       "agent": "An agent decides from the decision brief and records why.",

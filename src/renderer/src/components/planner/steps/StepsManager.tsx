@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { StepEntry } from '../../../../../shared/planner/planner-types'
 import { useCli } from '../lib/use-cli'
+import { guardPlannerLeave } from '../lib/unsaved-changes'
 import { DeleteStepDialog } from './DeleteStepDialog'
 import { loadScope, saveScope, stepKey, type Scope } from './scope'
 import { PruneDialog } from './PruneDialog'
@@ -45,8 +46,8 @@ export function StepsManager(): React.JSX.Element {
           selectedKey={selectedKey}
           scope={scope}
           onScopeChange={chooseScope}
-          onSelect={(entry) => setSelectedKey(stepKey(entry))}
-          onNew={() => setSelectedKey(NEW_KEY)}
+          onSelect={(entry) => guardPlannerLeave(() => setSelectedKey(stepKey(entry)))}
+          onNew={() => guardPlannerLeave(() => setSelectedKey(NEW_KEY))}
           onRetry={() => void steps.refetch()}
           onDelete={setDeleteTarget}
           onPrune={() => setPruneOpen(true)}
@@ -62,7 +63,7 @@ export function StepsManager(): React.JSX.Element {
             onSaved={(id) =>
               void saved(id, creating ? (scope === 'user' ? 'user' : 'project') : selected?.layer)
             }
-            onCancel={() => setSelectedKey(null)}
+            onCancel={() => guardPlannerLeave(() => setSelectedKey(null))}
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 px-(--rail-page-gutter) py-10 text-center text-xs text-muted-foreground">

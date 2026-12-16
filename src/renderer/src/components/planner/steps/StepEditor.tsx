@@ -25,6 +25,7 @@ import type { Scope } from './scope'
 import { StepBriefTab } from './StepBriefTab'
 import { StepForm } from './StepForm'
 import { useShownRef } from './step-ref'
+import { useUnsavedPlannerChanges } from '../lib/unsaved-changes'
 
 type StepEditorProps = {
   entry: StepEntry | null
@@ -50,6 +51,7 @@ export function StepEditor({
   const { catalog, status } = useCatalog()
   const [models, setModels] = useState<OrcaModels | undefined>()
   const [draft, setDraft] = useState<StepDraft>(() => (entry ? fromStep(entry.step) : emptyStep()))
+  const [initial] = useState(draft)
   const [layer, setLayer] = useState<'project' | 'user'>(scope === 'user' ? 'user' : 'project')
   const [saving, setSaving] = useState(false)
   const [attempted, setAttempted] = useState(false)
@@ -70,6 +72,8 @@ export function StepEditor({
   const yaml = useMemo(() => toStepYaml(draft, names), [draft, names])
   const problems = useMemo(() => stepProblems(draft), [draft])
   const store = entry ? (entry.layer === 'user' ? 'user' : 'project') : layer
+  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(initial), [draft, initial])
+  useUnsavedPlannerChanges(dirty)
 
   const save = async (): Promise<void> => {
     setAttempted(true)
@@ -131,6 +135,7 @@ export function StepEditor({
         ) : (
           <Badge variant="secondary">{t('planner.steps.badgeNew', 'new')}</Badge>
         )}
+        {dirty ? <Badge variant="warning">{t('planner.steps.unsaved', 'unsaved')}</Badge> : null}
         <div className="flex-1" />
         <TabsList size="segmented" aria-label={t('planner.steps.editorTabs', 'Step views')}>
           <TabsTrigger value="edit">

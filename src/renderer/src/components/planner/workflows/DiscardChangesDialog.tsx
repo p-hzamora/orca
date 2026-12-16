@@ -8,36 +8,29 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
+import { answerDiscardPrompt, useDiscardPromptOpen } from '../lib/unsaved-changes'
 
-type DiscardChangesDialogProps = {
-  open: boolean
-  onConfirm: () => void
-  onCancel: () => void
-}
-
-export function DiscardChangesDialog({
-  open,
-  onConfirm,
-  onCancel
-}: DiscardChangesDialogProps): React.JSX.Element {
+/** The one confirmation every planner leave shows while a step or workflow has unsaved edits. */
+export function DiscardChangesDialog(): React.JSX.Element {
   const t = useTranslate()
+  const open = useDiscardPromptOpen()
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
+    <Dialog open={open} onOpenChange={(next) => !next && answerDiscardPrompt(false)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('planner.workflows.discard', 'Discard unsaved changes?')}</DialogTitle>
           <DialogDescription>
             {t(
               'planner.workflows.discardBody',
-              'The edits to this workflow are lost if you leave it now.'
+              'Your edits to this step or workflow are lost if you leave without saving.'
             )}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={() => answerDiscardPrompt(false)}>
             {t('planner.workflows.discardKeep', 'Keep editing')}
           </Button>
-          <Button type="button" variant="destructive" onClick={onConfirm}>
+          <Button type="button" variant="destructive" onClick={() => answerDiscardPrompt(true)}>
             {t('planner.workflows.discardConfirm', 'Discard changes')}
           </Button>
         </DialogFooter>

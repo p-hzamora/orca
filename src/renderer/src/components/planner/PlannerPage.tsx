@@ -6,12 +6,15 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { registerWindowCloseGuard } from '@/app-shell/shutdown/window-close-request-coordinator'
 import { DevLog } from './DevLog'
 import { InstallEmptyState, type PlannerPathsDraft } from './InstallEmptyState'
 import { useDevMode } from './lib/dev-mode'
 import { hydrateSettingsCache } from './lib/settings-cache'
 import { PLANNER_TABS, type PlannerTabId } from './planner-tabs'
 import { usePlannerInfo } from './usePlannerInfo'
+import { confirmDiscardPlannerChanges, guardPlannerLeave } from './lib/unsaved-changes'
+import { DiscardChangesDialog } from './workflows/DiscardChangesDialog'
 
 function isTabId(value: string): value is PlannerTabId {
   return PLANNER_TABS.some((tab) => tab.id === value)
@@ -26,6 +29,7 @@ export default function PlannerPage(): React.JSX.Element {
   useEffect(() => {
     void hydrateSettingsCache()
   }, [])
+  useEffect(() => registerWindowCloseGuard(confirmDiscardPlannerChanges), [])
 
   const savePaths = async (draft: PlannerPathsDraft): Promise<void> => {
     await window.api.planner.settings.set({
@@ -43,7 +47,7 @@ export default function PlannerPage(): React.JSX.Element {
         close={{
           label: t('planner.close', 'Close planner'),
           tooltip: t('planner.closeTooltip', 'Close · Esc'),
-          onClose: appStoreActions.closePlannerPage
+          onClose: () => guardPlannerLeave(appStoreActions.closePlannerPage)
         }}
         meta={
           ready
@@ -106,7 +110,7 @@ export default function PlannerPage(): React.JSX.Element {
             value={activeTab}
             onValueChange={(next) => {
               if (isTabId(next)) {
-                setActiveTab(next)
+                guardPlannerLeave(() => setActiveTab(next))
               }
             }}
             className="min-h-0 flex-1"
@@ -135,6 +139,7 @@ export default function PlannerPage(): React.JSX.Element {
         </>
       )}
       {dev.on ? <DevLog /> : null}
+      <DiscardChangesDialog />
     </RailPage>
   )
 }

@@ -2,6 +2,7 @@ import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
 import { leaveSettingsThen } from '@/components/settings/page/settings-leave-guard'
+import { guardPlannerLeave } from '@/components/planner/lib/unsaved-changes'
 import { isLiveEntry, isViewEntry } from '@/store/slices/ui/workspace-navigation-history'
 import { selectRailPageHidesWorkspaceList } from './app-rail-layout'
 
@@ -143,7 +144,16 @@ export function listHiddenByRailPage(): boolean {
   return selectRailPageHidesWorkspaceList(useAppStore.getState())
 }
 
-/** Every rail exit from Settings goes through Settings' discard check; Cancel leaves everything as it was. */
-export function navigateFromRail(intent: () => void): void {
-  void leaveSettingsThen(() => useAppStore.getState().activeView === 'settings', intent)
+/**
+ * Every rail exit from Settings or the Planner goes through that page's discard check; Cancel leaves everything as it
+ * was. `destination` names the page the rail opens: staying on the Planner asks nothing.
+ */
+export function navigateFromRail(intent: () => void, destination?: string): void {
+  void leaveSettingsThen(
+    () => useAppStore.getState().activeView === 'settings',
+    () =>
+      useAppStore.getState().activeView === 'planner' && destination !== 'planner'
+        ? guardPlannerLeave(intent)
+        : intent()
+  )
 }

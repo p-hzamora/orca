@@ -6,7 +6,7 @@ import type { StepEntry, WorkflowShow } from '../../../../../shared/planner/plan
 import { ProblemsPanel } from './ProblemsPanel'
 import { WorkflowsToolbar } from './WorkflowsToolbar'
 import { DeleteWorkflowDialog } from './DeleteWorkflowDialog'
-import { DiscardChangesDialog } from './DiscardChangesDialog'
+import { guardPlannerLeave, useUnsavedPlannerChanges } from '../lib/unsaved-changes'
 import { FlowCanvas } from './FlowCanvas'
 import { Inspector } from './inspector'
 import type { TerminalText } from './layout'
@@ -85,7 +85,6 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
   const [dirty, setDirty] = useState(!!fresh)
   const [yaml, setYaml] = useState(false)
   const [fit, setFit] = useState<number | null>(null)
-  const [discard, setDiscard] = useState<(() => void) | null>(null)
   const [hiddenFor, setHiddenFor] = useState<string | null>(null)
 
   const history = useHistory(
@@ -223,13 +222,8 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
     setSelected(n.id)
   }
 
-  const guard = (go: () => void): void => {
-    if (dirty) {
-      setDiscard(() => go)
-      return
-    }
-    go()
-  }
+  useUnsavedPlannerChanges(dirty)
+  const guard = guardPlannerLeave
   const switchTo = (id: string): void =>
     guard(() => {
       setDirty(false)
@@ -392,15 +386,6 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           </aside>
         ) : null}
       </div>
-      <DiscardChangesDialog
-        open={discard !== null}
-        onCancel={() => setDiscard(null)}
-        onConfirm={() => {
-          const go = discard
-          setDiscard(null)
-          go?.()
-        }}
-      />
       <ExtraDialogs x={x} sourceId={draft?.id ?? ''} />
       <DeleteWorkflowDialog
         id={io.deleting?.id ?? null}
