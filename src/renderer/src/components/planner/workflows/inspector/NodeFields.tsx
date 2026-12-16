@@ -2,12 +2,11 @@ import { useTranslate } from '@/i18n/use-translate'
 import { OptionSelect } from '../../agents/OptionSelect'
 import { SectionTitle } from '../../ui/SectionTitle'
 import { nodeFromRole, roleOf, type Draft, type DraftNode, type Role } from '../model/model'
-import { useEffect, useState } from 'react'
-import type { OrcaModels } from '../../../../../../shared/planner/planner-channels'
+import { useState } from 'react'
 import type { Worker } from '../../../../../../shared/planner/planner-types'
 import { WorkerPicker } from '../../agents'
 import { agentOfModel } from '../../agents/agent-models'
-import { listOrcaModels } from '../../lib/orca'
+import { useOrcaModels } from '../../lib/use-orca-models'
 import { Labeled, Hint } from './parts'
 
 /** The role and variant of a late-bound node: a literal, or one of the workflow's str parameters. */
@@ -70,17 +69,7 @@ export function WorkerFields({
   onChange: (w: Worker | null) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [models, setModels] = useState<OrcaModels | undefined>()
-  useEffect(() => {
-    let live = true
-    listOrcaModels().then(
-      (list) => live && setModels(list),
-      () => live && setModels({ agents: [] })
-    )
-    return () => {
-      live = false
-    }
-  }, [])
+  const models = useOrcaModels()
   const [picked, setPicked] = useState<string | null>(null)
   return (
     <div className="flex flex-col gap-1.5">

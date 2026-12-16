@@ -1,31 +1,22 @@
 import { Code2, FileText, PencilLine, Save } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
-import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
 import type { StepEntry } from '../../../../../shared/planner/planner-types'
-import { plannerClient, toCliError } from '../lib'
-import { listOrcaModels } from '../lib/orca'
-import { toastError, toastOk } from '../lib/toasts'
 import { useCatalog } from '../mentions'
 import { KindIcon } from '../domain/StepBits'
-import {
-  catalogueNames,
-  emptyStep,
-  fromStep,
-  stepProblems,
-  toStepYaml,
-  type StepDraft
-} from '../domain/step-model'
+import { catalogueNames, stepProblems, toStepYaml } from '../domain/step-model'
 import { problemText } from './problem-text'
 import type { Scope } from '../domain/scope'
 import { StepBriefTab } from './StepBriefTab'
 import { StepForm } from './StepForm'
 import { useShownRef } from '../domain/step-ref'
-import { useUnsavedPlannerChanges } from '../lib/unsaved-changes'
+import { useOrcaModels } from '../lib/use-orca-models'
+import { useSaveStep } from './use-save-step'
+import { useStepDraft } from './use-step-draft'
 
 type StepEditorProps = {
   entry: StepEntry | null
@@ -34,8 +25,6 @@ type StepEditorProps = {
   onSaved: (id: string) => void
   onCancel: () => void
 }
-
-type SavedStep = StepEntry & { outcome?: string }
 
 const FORM_ID = 'planner-step-form'
 
@@ -49,76 +38,22 @@ export function StepEditor({
   const t = useTranslate()
   const shownRef = useShownRef()
   const { catalog, status } = useCatalog()
-  const [models, setModels] = useState<OrcaModels | undefined>()
-  const [draft, setDraft] = useState<StepDraft>(() => (entry ? fromStep(entry.step) : emptyStep()))
-  const [initial] = useState(draft)
+  const models = useOrcaModels()
+  const { draft, setDraft, dirty } = useStepDraft(entry)
   const [layer, setLayer] = useState<'project' | 'user'>(scope === 'user' ? 'user' : 'project')
-  const [saving, setSaving] = useState(false)
-  const [attempted, setAttempted] = useState(false)
-  const [serverProblems, setServerProblems] = useState<string[]>([])
-
-  useEffect(() => {
-    let live = true
-    listOrcaModels().then(
-      (list) => live && setModels(list),
-      () => live && setModels({ agents: [] })
-    )
-    return () => {
-      live = false
-    }
-  }, [])
 
   const names = status === 'ready' ? catalogueNames(catalog) : null
   const yaml = useMemo(() => toStepYaml(draft, names), [draft, names])
   const problems = useMemo(() => stepProblems(draft), [draft])
   const store = entry ? (entry.layer === 'user' ? 'user' : 'project') : layer
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(initial), [draft, initial])
-  useUnsavedPlannerChanges(dirty)
-
-  const save = async (): Promise<void> => {
-    setAttempted(true)
-    if (problems.length > 0) {
-      return
-    }
-    setSaving(true)
-    setServerProblems([])
-    const files = { 'step.yaml': yaml }
-    try {
-      await plannerClient(['step', 'validate', '@file:step.yaml'], { files })
-      const saved = await plannerClient<SavedStep>(
-        [
-          'step',
-          creating ? 'create' : 'edit',
-          draft.id,
-          '--from',
-          '@file:step.yaml',
-          ...(store === 'user' ? ['--user'] : []),
-          '--yes'
-        ],
-        { files }
-      )
-      const ref = `${saved.step.id}@${saved.step.version}`
-      toastOk(
-        saved.outcome === 'versioned'
-          ? t(
-              'planner.steps.savedVersioned',
-              'Saved {{value0}}: the earlier version is pinned, so this is a new one',
-              { value0: ref }
-            )
-          : saved.outcome === 'unchanged'
-            ? t('planner.steps.unchanged', '{{value0}} is unchanged', { value0: ref })
-            : t('planner.steps.saved', 'Saved {{value0}}', { value0: ref })
-      )
-      setSaving(false)
-      onSaved(saved.step.id)
-    } catch (error) {
-      setSaving(false)
-      const cli = toCliError(error)
-      const found = cli.metadata?.problems
-      setServerProblems(Array.isArray(found) ? found.map(String) : [])
-      toastError(cli)
-    }
-  }
+  const { save, saving, attempted, serverProblems } = useSaveStep({
+    id: draft.id,
+    yaml,
+    problems,
+    creating,
+    store,
+    onSaved
+  })
 
   const shown = attempted ? problems : []
   return (
