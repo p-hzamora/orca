@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { PlannerHandoff } from '@/lib/work-items/planner-handoff-prompt'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
+import type { NewWorkspaceComposerCardProps } from './new-workspace-composer-card-props'
 
 export type PlannerHandoffControl = {
   checked: boolean
@@ -28,27 +30,45 @@ function usePlannerProjectFolder(): string | null {
   return folder
 }
 
+type HandoffTarget = Pick<
+  NewWorkspaceComposerCardProps,
+  | 'projectOptions'
+  | 'selectedProjectId'
+  | 'selectedRepoExecutionHostId'
+  | 'selectedEphemeralVmRecipeId'
+  | 'note'
+> & { linkedWorkItem?: unknown }
+
 /** "Plan with Planner": the new agent plans the task with orca-planner and coordinates it. */
-export function usePlannerHandoff(input: {
-  agent: TuiAgent | null
-  folderTarget: boolean
-  hasTask: boolean
-}): { control: PlannerHandoffControl | undefined; option: PlannerHandoff | undefined } {
+export function usePlannerHandoff(
+  agent: TuiAgent | null,
+  target: HandoffTarget
+): { control: PlannerHandoffControl | undefined; option: PlannerHandoff | undefined } {
   const t = useTranslate()
   const projectFolder = usePlannerProjectFolder()
   const [checked, setChecked] = useState(false)
+  const folderTarget =
+    target.projectOptions?.find((option) => option.id === target.selectedProjectId)?.kind ===
+    'project-group'
   // Why: /orca-planner is a Claude Code skill, and folder workspaces take another submit path.
-  if (input.agent !== 'claude' || input.folderTarget) {
+  if (agent !== 'claude' || folderTarget) {
     return { control: undefined, option: undefined }
   }
-  const disabledReason = !projectFolder
-    ? t(
-        'components.newWorkspace.plannerHandoff.noProjectFolder',
-        'Set a project folder on the Planner page first.'
-      )
-    : !input.hasTask
-      ? t('components.newWorkspace.plannerHandoff.noTask', 'Link a task or add a note to plan.')
-      : null
+  const hostId = target.selectedRepoExecutionHostId
+  // The Planner store lives on this computer, so an agent on another host could not reach it.
+  const local =
+    (!hostId || hostId === LOCAL_EXECUTION_HOST_ID) && !target.selectedEphemeralVmRecipeId
+  const hasTask = Boolean(target.linkedWorkItem) || target.note.trim() !== ''
+  const disabledReason = !local
+    ? t('components.newWorkspace.plannerHandoff.remote', 'The Planner runs on this computer only.')
+    : !projectFolder
+      ? t(
+          'components.newWorkspace.plannerHandoff.noProjectFolder',
+          'Set a project folder on the Planner page first.'
+        )
+      : !hasTask
+        ? t('components.newWorkspace.plannerHandoff.noTask', 'Link a task or add a note to plan.')
+        : null
   return {
     control: { checked: checked && !disabledReason, disabledReason, onChange: setChecked },
     option: checked && !disabledReason && projectFolder ? { projectFolder } : undefined

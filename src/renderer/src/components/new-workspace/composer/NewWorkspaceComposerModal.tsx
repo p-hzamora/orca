@@ -231,13 +231,7 @@ function QuickTabBody({
     [observation.contextKey]
   )
 
-  const plannerHandoff = usePlannerHandoff({
-    agent: quickAgent,
-    folderTarget:
-      cardProps.projectOptions.find((option) => option.id === cardProps.selectedProjectId)?.kind ===
-      'project-group',
-    hasTask: Boolean(cardProps.linkedWorkItem) || cardProps.note.trim() !== ''
-  })
+  const plannerHandoff = usePlannerHandoff(quickAgent, cardProps)
   const handleCreate = useCallback(async (): Promise<void> => {
     if (createDisabled) {
       return
