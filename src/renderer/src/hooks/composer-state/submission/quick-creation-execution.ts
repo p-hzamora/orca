@@ -1,6 +1,7 @@
 import type { QuickCreationExecutionInput } from '../composer-model'
 
 import { resolveComposerAgentPrompt } from '@/lib/work-items/planner-handoff-prompt'
+import { withPlannerProgram } from '@/components/planner'
 import { useCallback, useState } from 'react'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
@@ -107,6 +108,8 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
 
       const linked = agent === null ? null : submitLinkedWorkItem
       const agentPrompt = resolveComposerAgentPrompt(linked, trimmedNote, options?.planner)
+      // The program exists before the workspace, so a refused ID stops the create with its error.
+      const onWorktreeReady = await withPlannerProgram(agent && options?.planner, onWorktreeCreated)
 
       const startupPolicySettlement = await settleComposerSubmit(
         persistSetupAgentStartupPolicy(),
@@ -266,7 +269,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
       }
       clearComposerMemberBaseBranches(activeProjectId)
 
-      request.onWorktreeCreated = onWorktreeCreated
+      request.onWorktreeCreated = onWorktreeReady
       if (handoff) {
         handoff.start(request)
       } else {

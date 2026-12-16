@@ -26412,10 +26412,17 @@
       },
       "plannerHandoff": {
         "label": "Plan with Planner",
-        "hint": "The agent plans this task with orca-planner and coordinates it as orchestrator. The plan shows on the Planner board.",
-        "noProjectFolder": "Set a project folder on the Planner page first.",
+        "hint": "This workspace coordinates a plan: the agent turns the task into it with orca-planner and dispatches workers. The plan shows on the Planner board.",
         "noTask": "Link a task or add a note to plan.",
-        "remote": "The Planner runs on this computer only."
+        "remote": "The Planner runs on this computer only.",
+        "badId": "Use lower-case letters, digits, dots, dashes or underscores.",
+        "bindFailed": "Could not bind plan {{value0}} to the workspace: {{value1}}",
+        "browse": "Choose folder",
+        "folder": "Project folder",
+        "folderHint": "The Planner board shows plans from this folder; choosing another one switches the board to it.",
+        "folderPlaceholder": "/path/to/project",
+        "hitl": "Ask me before approvals and decisions",
+        "planName": "Plan"
       }
     },
     "JiraIssueWorkspace": {
@@ -36286,6 +36293,9 @@
       "personName": "person",
       "rule": "A resolve rule settles it from the plan parameters.",
       "ruleName": "rule"
+    },
+    "programBadge": {
+      "label": "Coordinates plan {{value0}}"
     }
   }
 }

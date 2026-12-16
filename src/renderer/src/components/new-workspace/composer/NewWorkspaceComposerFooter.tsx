@@ -8,6 +8,7 @@ import { ButtonKeyHint } from '@/components/ui/ButtonKeyHint'
 import { trackCreateMore } from '@/lib/workspace/creation/create-more-telemetry'
 import type { NewWorkspaceComposerCardProps } from './new-workspace-composer-card-props'
 import { PlannerHandoffSwitch } from './PlannerHandoffSwitch'
+import { PlannerProgramFields } from './PlannerProgramFields'
 
 type NewWorkspaceComposerFooterProps = Pick<
   NewWorkspaceComposerCardProps,
@@ -68,6 +69,8 @@ export function NewWorkspaceComposerFooter({
           )}
         </div>
       ) : null}
+
+      {plannerHandoff?.checked ? <PlannerProgramFields program={plannerHandoff.program} /> : null}
 
       <div
         className={cn(

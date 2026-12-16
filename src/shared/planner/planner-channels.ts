@@ -12,6 +12,7 @@ export const PLANNER_CHANNELS = {
   orcaStartCoordinator: 'planner:orca-start-coordinator',
   orcaConfigRead: 'planner:orca-config-read',
   orcaConfigSave: 'planner:orca-config-save',
+  programBindings: 'planner:program-bindings',
   settingsGet: 'planner:settings-get',
   settingsSet: 'planner:settings-set'
 } as const
@@ -38,6 +39,9 @@ export type PlannerSettings = {
   executeModels: ExecuteModels | null
 }
 
+/** An orca-planner program bound to the Orca workspace that coordinates it. */
+export type ProgramBinding = { program: string; worktree: string }
+
 export type OrcaModelEntry = { id: string; label: string; efforts: string[] }
 export type OrcaModels = { agents: { id: string; models: OrcaModelEntry[] }[] }
 
@@ -49,6 +53,7 @@ export type PlannerApiShape = {
   catalog(): Promise<Catalog>
   layouts(id: string): Promise<unknown>
   saveLayout(id: string, layout: unknown): Promise<void>
+  programBindings(): Promise<ProgramBinding[]>
   orca: {
     models(): Promise<OrcaModels>
     startCoordinator(prompt: string, target: OrcaTarget, model: string): Promise<void>

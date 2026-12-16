@@ -216,7 +216,10 @@ function QuickTabBody({
       : undefined
   const quickAgentSurface = quickAgentPick.agent === quickAgent ? quickAgentPick.surface : undefined
   const launchSelection = observation.selectionFor(quickAgent, quickAgentSurface)
-  const createDisabled = formDisabled || !launchSelection.ready
+  const plannerHandoff = usePlannerHandoff(quickAgent, cardProps)
+  // An unfinished program section blocks Create rather than silently creating a plain workspace.
+  const plannerIncomplete = plannerHandoff.control?.checked === true && !plannerHandoff.option
+  const createDisabled = formDisabled || !launchSelection.ready || plannerIncomplete
 
   const handleQuickAgentChange = useCallback(
     (
@@ -231,7 +234,6 @@ function QuickTabBody({
     [observation.contextKey]
   )
 
-  const plannerHandoff = usePlannerHandoff(quickAgent, cardProps)
   const handleCreate = useCallback(async (): Promise<void> => {
     if (createDisabled) {
       return

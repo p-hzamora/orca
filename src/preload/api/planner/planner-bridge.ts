@@ -8,6 +8,7 @@ export const plannerApi: PlannerApi = {
   catalog: () => ipcRenderer.invoke(C.catalog),
   layouts: (id) => ipcRenderer.invoke(C.layouts, id),
   saveLayout: (id, layout) => ipcRenderer.invoke(C.layoutSave, id, layout),
+  programBindings: () => ipcRenderer.invoke(C.programBindings),
   orca: {
     models: () => ipcRenderer.invoke(C.orcaModels),
     startCoordinator: (prompt, target, model) =>

@@ -4,3 +4,5 @@
  */
 export { PlannerButton } from './PlannerButton'
 export { guardPlannerLeave } from './lib/unsaved-changes'
+export { PlannerProgramBadge } from './ui/PlannerProgramBadge'
+export { isProgramId, programIdFrom, withPlannerProgram } from './lib/program-handoff'

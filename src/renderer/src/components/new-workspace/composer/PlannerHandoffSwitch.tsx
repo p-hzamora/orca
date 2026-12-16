@@ -41,7 +41,7 @@ export function PlannerHandoffSwitch({
         {control.disabledReason ??
           t(
             'components.newWorkspace.plannerHandoff.hint',
-            'The agent plans this task with orca-planner and coordinates it as orchestrator. The plan shows on the Planner board.'
+            'This workspace coordinates a plan: the agent turns the task into it with orca-planner and dispatches workers. The plan shows on the Planner board.'
           )}
       </TooltipContent>
     </Tooltip>
