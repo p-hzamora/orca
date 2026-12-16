@@ -11,6 +11,7 @@ import { DevLog } from './DevLog'
 import { InstallEmptyState, type PlannerPathsDraft } from './InstallEmptyState'
 import { useDevMode } from './lib/dev-mode'
 import { hydrateSettingsCache } from './lib/settings-cache'
+import { onPlannerLanding, takePlannerLanding } from './lib/planner-landing'
 import { PLANNER_TABS, type PlannerTabId } from './planner-tabs'
 import { usePlannerInfo } from './usePlannerInfo'
 import { confirmDiscardPlannerChanges, guardPlannerLeave } from './lib/unsaved-changes'
@@ -24,7 +25,21 @@ export default function PlannerPage(): React.JSX.Element {
   const t = useTranslate()
   const { info, loading, error, refetch } = usePlannerInfo()
   const dev = useDevMode()
-  const [activeTab, setActiveTab] = useState<PlannerTabId>('workflows')
+  const [activeTab, setActiveTab] = useState<PlannerTabId>(() => {
+    const landing = takePlannerLanding()
+    return landing && isTabId(landing) ? landing : 'workflows'
+  })
+  // A landing request while the page is open still asks before dropping unsaved changes.
+  useEffect(
+    () =>
+      onPlannerLanding((tab) => {
+        takePlannerLanding()
+        if (isTabId(tab)) {
+          guardPlannerLeave(() => setActiveTab(tab))
+        }
+      }),
+    []
+  )
 
   useEffect(() => {
     void hydrateSettingsCache()

@@ -1,8 +1,8 @@
-import { Workflow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { PlannerIcon } from './ui/PlannerIcon'
 
 /** Opens the Planner page from the Tasks header, for any task provider. Disabled, with the reason, for a remote repository. */
 export function PlannerButton({
@@ -22,7 +22,7 @@ export function PlannerButton({
       onClick={onOpen ?? appStoreActions.openPlannerPage}
       data-planner-open=""
     >
-      <Workflow className="size-3.5" aria-hidden />
+      <PlannerIcon className="size-3.5" />
       {t('planner.open', 'Planner')}
     </Button>
   )

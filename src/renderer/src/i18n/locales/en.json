@@ -36299,6 +36299,7 @@
     "deleteGuard": {
       "title": "This workspace is still running plan {{value0}}",
       "body": "Finish or delete its plans on the Planner board, then delete the workspace."
-    }
+    },
+    "openShortcut": "Open the Planner"
   }
 }

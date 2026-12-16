@@ -26,6 +26,7 @@ import {
 } from '../../../../../shared/work-items/task-providers'
 import { localPreflightContextKey } from '../../../runtime/hosts/preflight/local-preflight-context-key'
 import { appStoreActions } from '@/store/actions'
+import { PlannerIcon } from '@/components/planner'
 
 function HideTaskSidebarMenu({ onHide }: { onHide: () => void }): React.JSX.Element {
   const t = useTranslate()
@@ -224,6 +225,15 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
                 onOpen={() => openTaskPage({ taskSource: 'jira' })}
               >
                 <JiraIcon className="size-3.5" />
+              </TaskProviderShortcut>
+            ) : null}
+            {/* Web clients have no planner bridge. */}
+            {window.api?.planner ? (
+              <TaskProviderShortcut
+                label={t('planner.openShortcut', 'Open the Planner')}
+                onOpen={appStoreActions.openPlannerPage}
+              >
+                <PlannerIcon className="size-3.5" />
               </TaskProviderShortcut>
             ) : null}
           </span>
