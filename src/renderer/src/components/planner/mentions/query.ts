@@ -33,6 +33,22 @@ export function findTrigger(text: string, caret: number): Trigger | null {
   return kind ? { kind, start, query: text.slice(start + 1, caret) } : null
 }
 
+/**
+ * The catalogue item a mention names. A plugin item also answers to its bare name (`/python-syntax` for
+ * `python-suite:python-syntax`), as Claude Code resolves it, when only one plugin has that name.
+ */
+export function findCatalogItem(
+  items: readonly CatalogItem[],
+  name: string
+): CatalogItem | undefined {
+  const exact = items.find((item) => item.name === name)
+  if (exact || name.includes(':')) {
+    return exact
+  }
+  const bare = items.filter((item) => item.name.slice(item.name.indexOf(':') + 1) === name)
+  return bare.length === 1 ? bare[0] : undefined
+}
+
 const byName = (a: CatalogItem, b: CatalogItem) => {
   const x = a.name.toLowerCase()
   const y = b.name.toLowerCase()

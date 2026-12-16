@@ -18,6 +18,7 @@ import type { Catalog } from '../../../../../shared/planner/planner-types'
 import { caretCoords } from './caret'
 import {
   applyMention,
+  findCatalogItem,
   findTrigger,
   mentionSpans,
   rankItems,
@@ -197,12 +198,11 @@ export function MentionTextarea({
     // Without a catalogue nothing can be called a typo.
     return unavailable || catalog.skills.length + catalog.agents.length === 0
       ? true
-      : listed.some((item) => item.name === span.name)
+      : findCatalogItem(listed, span.name) !== undefined
   }
 
   const fileOf = (span: MentionSpan): string | undefined =>
-    (span.kind === 'skill' ? catalog.skills : catalog.agents).find((x) => x.name === span.name)
-      ?.path
+    findCatalogItem(span.kind === 'skill' ? catalog.skills : catalog.agents, span.name)?.path
   const canOpen = (span: MentionSpan): boolean => fileOf(span) !== undefined
 
   // A click on an installed skill or agent offers its file; Ctrl or Cmd + click opens it at once.
@@ -214,7 +214,7 @@ export function MentionTextarea({
     const caret = el.selectionStart
     const span = mentionSpans(value).find((m) => m.start <= caret && caret <= m.end)
     const listed = span ? (span.kind === 'skill' ? catalog.skills : catalog.agents) : []
-    const item = span && listed.find((x) => x.name === span.name)
+    const item = span && findCatalogItem(listed, span.name)
     if (!span || !item?.path) {
       return
     }
