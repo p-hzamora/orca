@@ -228,6 +228,23 @@ const emojiShortcodeDatasetResource = {
   from: 'src/shared/text/emojibase-en-shortcodes.json',
   to: 'node_modules/emojibase-data/en/shortcodes/emojibase.json'
 }
+// Python planner engine runs from real disk (uv); tests, docs, caches and runtime state stay out.
+const plannerEngineResource = {
+  from: join('src', 'cli', 'planner', 'engine'),
+  to: 'planner',
+  filter: [
+    '**/*',
+    '!tests{,/**/*}',
+    '!docs{,/**/*}',
+    '!.venv{,/**/*}',
+    '!**/__pycache__{,/**/*}',
+    '!**/.*_cache{,/**/*}',
+    '!dist{,/**/*}',
+    '!.orca-planner/{plans,pins,runs,memory,tasks,plan-files,workspaces}{,/**/*}',
+    '!.orca-planner/*.{sqlite3*,lock}',
+    '!.orca-planner/config.toml'
+  ]
+}
 // The native dependency rebuild runs after beforePack and replaces node-pty/build.
 const journalFileLockBuildDir = 'native/journal-file-lock/.build'
 const orcaSidecarBuildDir = 'native/orca-sidecar/.build'
@@ -263,7 +280,8 @@ const commonExtraResources = [
   skillFreshnessResources,
   ...agentBrowserSkillResources,
   nativeChatVisualsResource,
-  emojiShortcodeDatasetResource
+  emojiShortcodeDatasetResource,
+  plannerEngineResource
 ]
 // electron-builder replaces these defaults when `depends` is configured; retain
 // Electron's loader requirements alongside Orca's headless-host dependencies.
