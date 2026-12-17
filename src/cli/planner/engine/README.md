@@ -10,6 +10,46 @@ See [docs/cheatsheet.md](docs/cheatsheet.md) for every command, flag and file fo
 diagrams, and [docs/walkthrough.md](docs/walkthrough.md) for one issue taken from request to
 finished plan.
 
+## Layout
+
+This directory is the Python engine behind `orca planner`. The TypeScript front door is the flat
+`src/cli/planner/*.ts` next to it (`planner.ts` spawns `uv run --project <engine> --frozen orca-planner`).
+User docs: `docs/site/content/docs/cli/planner.mdx`.
+
+```text
+pyproject.toml, uv.lock   package, tool config and the import-linter contracts
+src/orca_planner/
+  bounded_context/        planning and workflow: domain, application, infrastructure layers
+  interfaces/cli/         Typer app and commands (the only entry point)
+  shared/                 Orca client, Mermaid parser and other cross-context helpers
+  exceptions/, _vendor/   error model and vendored raised
+tests/                    pytest suite, fixtures and snapshots
+docs/                     cheatsheet, walkthrough, glossary, design notes and ADRs
+examples/                 the feature-tdd example workflow
+```
+
+## Dev loop
+
+Run these from this directory. `uv` creates `.venv` from `uv.lock`.
+
+```sh
+uv sync --locked                   # install runtime and dev dependencies
+uv run orca-planner --help         # run the engine from source
+uv run pytest -q tests/<file>      # focused tests while iterating
+uv run ruff check . && uv run ruff format .
+uv run mypy                        # strict
+uv run lint-imports                # layer contracts from pyproject.toml
+```
+
+Change dependencies with `uv add` or `uv lock`, and commit `uv.lock`.
+
+## Gate
+
+From the Orca repo root, `pnpm planner:check` runs the engine gate with `uv run --frozen`: `ruff check`,
+`ruff format --check`, `mypy`, `lint-imports` and `pytest -q`. It stops at the first failure and exits 1
+when `uv` is missing. pnpm, oxlint, oxfmt and tsc never read this directory, so this is the only check
+that covers it.
+
 ## Plans, tasks and steps
 
 Three levels of work, from the glossary in [docs/CONTEXT.md](docs/CONTEXT.md):
@@ -23,7 +63,7 @@ A **step definition** (`steps/ID@V.yaml`) is the reusable template a workflow no
 
 ## Start a plan
 
-With Python 3.14 and uv installed, run the following from this checkout.
+With uv installed (it fetches a matching Python, 3.12 or newer), run the following from this checkout.
 
 ```sh
 uv sync --locked
