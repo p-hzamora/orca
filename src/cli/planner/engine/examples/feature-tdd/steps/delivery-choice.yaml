@@ -1,0 +1,6 @@
+id: delivery-choice
+kind: decision
+description: Deliver through a merge request or by merging directly.
+prompt: |
+  Choose 'mr' when the project delivers through merge requests, otherwise 'direct'.
+  Workflows usually settle this from their merge_request parameter.
