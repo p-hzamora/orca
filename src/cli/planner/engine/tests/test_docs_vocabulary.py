@@ -16,7 +16,7 @@ OLD_COMMAND = re.compile(
     r"|step (create|edit|delete|prune|latest|validate))\b"
 )
 ROOTS = ("README.md", "PLAN.md", "docs/", "skill_guides/", "skills/", "examples/")
-SKIPPED = ("docs/design/", "docs/rename-map.md", "docs/adr/")
+SKIPPED = ("docs/design/", "docs/adr/")
 
 
 def scanned() -> list[str]:
@@ -53,7 +53,6 @@ def test_readme_has_a_short_old_name_new_name_note() -> None:
     assert re.search(r"new name", section, re.IGNORECASE)
     for old, new in (("program", "plan"), ("plan", "task"), ("task", "step")):
         assert re.search(rf"`{old}`.*`{new}`", section), (old, new)
-    assert "docs/rename-map.md" in section
 
 
 def test_orca_guide_carries_the_v2_preamble_marker() -> None:

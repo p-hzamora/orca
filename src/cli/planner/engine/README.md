@@ -380,8 +380,7 @@ and is built as milestones O1–O8.
 
 The rename moved every level of work one name down. Old stores are test data: there is no migration
 command and no legacy fallback, and every old command name fails with an error that names its
-replacement. [docs/rename-map.md](docs/rename-map.md) lists every old and new command, flag, JSON
-key, store path, workspace name and file-format key, one row each.
+replacement.
 
 | Old name | New name | Meaning of the new name |
 | --- | --- | --- |

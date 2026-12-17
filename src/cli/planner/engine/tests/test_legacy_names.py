@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 from rename_support import bare as bare  # noqa: F401  (fixture)
+from typer.testing import CliRunner
 
-from orca_planner.interfaces.cli.app import run
+from orca_planner.interfaces.cli.app import app, run
 
 MODULE = "orca_planner.interfaces.cli.legacy_names"
 
@@ -119,3 +120,13 @@ def test_the_tables_cover_every_documented_old_command() -> None:
     groups = {group for group, _ in module.LEGACY_COMMANDS}
     assert {"program", "plan", "task", "step"} <= groups
     assert ("orca", "start") in module.LEGACY_OPTIONS
+
+
+def test_every_replacement_is_a_real_command() -> None:
+    """Every name an old-name error points to exists, so no map of old and new names is needed."""
+    legacy = importlib.import_module("orca_planner.interfaces.cli.legacy_names")
+    replacements = {*legacy.LEGACY_COMMANDS.values(), *legacy.LEGACY_OPTIONS.values()}
+    for replacement in replacements:
+        words = [w for w in replacement.split() if not w.isupper() and not w.startswith("--")]
+        result = CliRunner().invoke(app, [*words, "--help"])
+        assert result.exit_code == 0, replacement

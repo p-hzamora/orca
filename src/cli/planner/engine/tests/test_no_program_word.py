@@ -17,7 +17,6 @@ WORD = re.compile(r"\bprograms?\b", re.IGNORECASE)
 ALLOWED = {
     "docs/adr/0001-plan-task-step-naming.md",
     "CONTEXT.md",
-    "docs/rename-map.md",
     "docs/design/rename-cli/contract.md",
     "src/orca_planner/interfaces/cli/legacy_names.py",
     "tests/test_legacy_names.py",
@@ -34,7 +33,6 @@ ALLOWED = {
     "tests/test_task_edit_help.py",
     "tests/test_plan_compile_links.py",
     "tests/test_plan_readiness.py",
-    "tests/test_rename_map.py",
     "tests/test_store_layout.py",
 }
 SKIPPED_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".lock"}

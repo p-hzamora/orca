@@ -1,21 +1,17 @@
 """The new CLI surface is documented: `docs/cli-changes.md` and the guides (AC6, D1 to D3).
 
 `docs/cli-changes.md` lists every new command, flag, JSON key, outcome and error code of
-`plan_id`, `plan list`, `plan delete` and `task edit`, one table row each, and is linked from
-`docs/rename-map.md`. README, cheatsheet, walkthrough, skills and skill guides mention the
-commands. Rows of `docs/rename-map.md` are not counted: they already hold old-name rows.
+`plan_id`, `plan list`, `plan delete` and `task edit`, one table row each. README, cheatsheet,
+walkthrough, skills and skill guides mention the commands.
 """
 
-import re
 from pathlib import Path
 
 import pytest
 from test_no_program_word import readme_old_name_section
-from test_rename_map import documented
 
 ROOT = Path(__file__).parents[1]
 CHANGES = ROOT / "docs" / "cli-changes.md"
-RENAME_MAP = ROOT / "docs" / "rename-map.md"
 
 COMMANDS = ["plan list", "plan delete", "task edit"]
 FLAGS = ["--force", "--yes", "--request", "--workflow", "--param"]
@@ -64,11 +60,6 @@ def test_cli_changes_has_exactly_one_row_per_new_name(name: str) -> None:
     assert len(rows) == 1, f"{name}: {len(rows)} rows"
 
 
-def test_rename_map_links_cli_changes() -> None:
-    """Kind: new. D1. The rename map points readers at `docs/cli-changes.md`."""
-    assert re.search(r"\]\((\./)?cli-changes\.md(#[^)]*)?\)", RENAME_MAP.read_text())
-
-
 @pytest.mark.parametrize("name", MENTIONED)
 @pytest.mark.parametrize("document", DOC_FILES)
 def test_user_docs_mention_the_new_commands(document: str, name: str) -> None:
@@ -83,12 +74,3 @@ def test_skills_and_guides_mention_the_new_commands(tree: str, name: str) -> Non
     """Kind: new. D2. At least one file of `skills/` and of `skill_guides/` names each one."""
     texts = [p.read_text() for p in (ROOT / tree).rglob("*.md")]
     assert any(name in text for text in texts)
-
-
-@pytest.mark.parametrize(
-    ("old", "new"), [("plan list", "task list"), ("plan delete", "task delete")]
-)
-def test_old_name_rows_stay_in_the_rename_map(old: str, new: str) -> None:
-    """Kind: guard. D3. `plan list` and `plan delete` keep their old-name rows: the commands
-    were once something else, and the map still says what they became."""
-    assert documented(old, new)
