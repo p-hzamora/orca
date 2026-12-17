@@ -4,7 +4,10 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { StepEntry, WorkflowShow } from '../../../../../../shared/planner/planner-types'
+import type {
+  StepDefinitionEntry,
+  WorkflowShow
+} from '../../../../../../shared/planner/planner-types'
 import { ScopeFilter } from '../../domain/ScopeFilter'
 import { inScope, loadScope, saveScope, scopeCounts, type Scope } from '../../domain/scope'
 import { shownRef } from '../../domain/step-ref'
@@ -21,7 +24,7 @@ type Tab = 'steps' | 'roles' | 'workflows'
 const toTab = (v: string): Tab => (v === 'roles' || v === 'workflows' ? v : 'steps')
 
 type PaletteProps = {
-  steps: StepEntry[]
+  steps: StepDefinitionEntry[]
   workflows: WorkflowShow[]
   /** A step `ID@V`, a role `role:ROLE`, or a workflow `workflow:ID@V`. */
   onAdd: (ref: string) => void
@@ -178,7 +181,7 @@ export function Palette({ steps, workflows, onAdd }: PaletteProps): React.JSX.El
                 })}
                 title={t(
                   'planner.workflows.palette.roleHint',
-                  'Adds a node whose step is chosen by variant when a plan is created.'
+                  'Adds a node whose step is chosen by variant when a task is created.'
                 )}
                 className={cn(CARD, 'border-dashed')}
               >

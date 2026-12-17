@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExecutePorts, Run } from '../../../../../shared/planner/planner-ports'
 import { withCatalogModels } from '../agents/agent-models'
 import { buildCoordinatorPrompt, type InstructionStep } from './execute'
-import { executePlan } from './execute-flow'
+import { executeTask } from './execute-flow'
 
 const step = (node: string): InstructionStep => ({
   kind: 'dispatch',
@@ -19,7 +19,7 @@ function ports(steps: InstructionStep[]) {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fake answers by argv, so it cannot satisfy the generic Run result type.
   const run = (async (args: string[]) => {
     argvs.push(args)
-    return { plan_id: 'demo', protocol: [], steps, blocked: [] }
+    return { plan_id: 'demo', protocol: [], actions: steps, blocked: [] }
   }) as Run
   const p: ExecutePorts = {
     run,
@@ -33,11 +33,11 @@ function ports(steps: InstructionStep[]) {
   return { p, argvs, started }
 }
 
-describe('[new] executePlan', () => {
+describe('[new] executeTask', () => {
   const models = { coordinator: 'claude-opus-5-5', worker: 'claude-haiku-5-5' }
   it('runs no dispatch itself and starts the coordinator with the worker model in its prompt', async () => {
     const { p, argvs, started } = ports([step('intake'), step('contract')])
-    expect(await executePlan('demo', p, models)).toEqual({ status: 'started' })
+    expect(await executeTask('demo', p, models)).toEqual({ status: 'started' })
     expect(argvs.every((a) => a[0] === 'instructions')).toBe(true)
     expect(started).toHaveLength(1)
     expect(started[0]?.model).toBe('claude-opus-5-5')
@@ -46,7 +46,7 @@ describe('[new] executePlan', () => {
   it('cancel from the repository prompt launches nothing', async () => {
     const { p, started } = ports([step('a')])
     const noRepo: ExecutePorts = { ...p, readConfig: async () => ({}) }
-    expect(await executePlan('demo', noRepo, models)).toEqual({ status: 'cancelled' })
+    expect(await executeTask('demo', noRepo, models)).toEqual({ status: 'cancelled' })
     expect(started).toEqual([])
   })
   it('coordinator launch failure is returned, not thrown', async () => {
@@ -57,14 +57,14 @@ describe('[new] executePlan', () => {
         throw new Error('no terminal')
       }
     }
-    expect(await executePlan('demo', bad, models)).toEqual({
+    expect(await executeTask('demo', bad, models)).toEqual({
       status: 'failed',
       message: 'no terminal'
     })
   })
   it('names an effort in the prompt only when one is chosen', () => {
     const prompt = buildCoordinatorPrompt({
-      plan: 'demo',
+      task: 'demo',
       models: { ...models, effort: 'high' },
       steps: []
     })

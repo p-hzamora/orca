@@ -12,7 +12,7 @@ import type {
   Kind,
   OptionalTool,
   Profile,
-  Step,
+  StepDefinition,
   ToolKind
 } from '../../../../../shared/planner/planner-types'
 
@@ -144,7 +144,7 @@ export function catalogueNames(c: Catalog): Names {
   return { skills: c.skills.map((i) => i.name), agents: c.agents.map((i) => i.name) }
 }
 
-export function fromStep(step: Step): StepDraft {
+export function fromStep(step: StepDefinition): StepDraft {
   return {
     id: step.id,
     kind: step.kind,

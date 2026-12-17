@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { StepEntry } from '../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
 import { emptyStep, fromStep, type StepDraft } from '../domain/step-model'
 import { useUnsavedPlannerChanges } from '../lib/unsaved-changes'
 
@@ -7,7 +7,7 @@ import { useUnsavedPlannerChanges } from '../lib/unsaved-changes'
  * The step being edited: its draft, and whether it differs from the step as opened. While it does,
  * every way out of the planner asks before discarding it.
  */
-export function useStepDraft(entry: StepEntry | null): {
+export function useStepDraft(entry: StepDefinitionEntry | null): {
   draft: StepDraft
   setDraft: (draft: StepDraft) => void
   dirty: boolean

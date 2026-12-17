@@ -15,26 +15,26 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Plan } from '../../../../../shared/planner/planner-types'
+import type { Task } from '../../../../../shared/planner/planner-types'
 import { tone } from '../domain/route-tone'
 import type { Card } from './board'
 import { SectionTitle } from '../ui/SectionTitle'
 import { ActionError, CopyBlock } from './drawer-parts'
-import { useTaskActions } from './use-task-actions'
+import { useStepActions } from './use-step-actions'
 
 type GateCardData = Extract<Card, { type: 'gate' }>
 
 export function GateBody({
-  plan,
+  task,
   card,
   onChanged
 }: {
-  plan: Plan
+  task: Task
   card: GateCardData
   onChanged: () => Promise<void>
 }): React.JSX.Element {
   const t = useTranslate()
-  const actions = useTaskActions({ plan: plan.id, card, onChanged })
+  const actions = useStepActions({ task: task.id, card, onChanged })
   const { gate } = card
   const waiting = card.column === 'waiting'
   const decider = gate.kind === 'decision' ? (gate.decider ?? 'person') : 'person'
@@ -53,9 +53,9 @@ export function GateBody({
   const limit = gate.max_loops ?? 3
   const intro =
     gate.kind === 'approval'
-      ? t('planner.drawer.introApproval', 'A person approves the result before the plan continues.')
+      ? t('planner.drawer.introApproval', 'A person approves the result before the task continues.')
       : decider === 'rule'
-        ? t('planner.drawer.introRule', 'A workflow rule settled this from the plan parameters.')
+        ? t('planner.drawer.introRule', 'A workflow rule settled this from the task parameters.')
         : agent
           ? loops > 0
             ? t(
@@ -80,7 +80,9 @@ export function GateBody({
           </Badge>
         ) : null}
       </div>
-      {gate.step ? <p className="font-mono text-xs text-muted-foreground">{gate.step}</p> : null}
+      {gate.step_definition ? (
+        <p className="font-mono text-xs text-muted-foreground">{gate.step_definition}</p>
+      ) : null}
       {options.length > 1 || gate.kind === 'decision' ? (
         <section className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">

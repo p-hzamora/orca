@@ -3,8 +3,8 @@ import { cn } from '@/lib/class-names'
 import { roleLabel, workerLabel, type Card, type ColumnSpec } from './board'
 import { InstancePath } from './InstancePath'
 
-/** One task or gate: a single button that opens its drawer. Status is the column heading plus the dot. */
-export function TaskCard({
+/** One step or gate: a single button that opens its drawer. Status is the column heading plus the dot. */
+export function StepCard({
   card,
   column,
   instances,
@@ -19,26 +19,26 @@ export function TaskCard({
 }): React.JSX.Element {
   const t = useTranslate()
   const who =
-    card.type === 'task'
+    card.type === 'step'
       ? card.skipped
         ? t('planner.board.skipped', 'skipped by decision')
-        : (card.task.attempts.at(-1)?.worker.split(' ')[0] ??
+        : (card.step.attempts.at(-1)?.worker.split(' ')[0] ??
           t('planner.board.unassigned', 'unassigned'))
       : card.gate.kind === 'decision' && card.gate.decider === 'agent'
         ? t('planner.board.agentDecides', 'agent decides')
         : card.gate.kind === 'approval'
           ? t('planner.board.approval', 'approval')
           : t('planner.board.decision', 'decision')
-  const checks = card.type === 'task' ? card.task.definition.criteria.length : 0
+  const checks = card.type === 'step' ? card.step.spec.criteria.length : 0
   const meta =
-    card.type === 'task'
+    card.type === 'step'
       ? t('planner.board.checks', '{{count}} checks', {
           count: checks,
           defaultValue_one: '{{count}} check'
         })
       : (card.gate.resolution ?? t('planner.board.open', 'open'))
-  const step = card.type === 'task' ? card.task.definition.step : null
-  const worker = card.type === 'task' ? workerLabel(card.task.definition.worker) : null
+  const step = card.type === 'step' ? card.step.spec.step_definition : null
+  const worker = card.type === 'step' ? workerLabel(card.step.spec.worker) : null
   return (
     <li>
       <button
@@ -59,7 +59,7 @@ export function TaskCard({
         </span>
         {step ? (
           <span className="font-mono text-2xs break-words text-muted-foreground">
-            {card.type === 'task' ? (roleLabel(card.task.definition) ?? step) : step}
+            {card.type === 'step' ? (roleLabel(card.step.spec) ?? step) : step}
           </span>
         ) : null}
         {worker ? <span className="font-mono text-2xs text-muted-foreground">{worker}</span> : null}

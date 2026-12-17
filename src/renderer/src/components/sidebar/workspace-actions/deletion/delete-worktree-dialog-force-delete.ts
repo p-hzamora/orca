@@ -10,7 +10,7 @@ import type { RendererRemoveWorktreeResult } from '@/store/slices/worktrees/tear
 import { showWorkspaceListChangedToast } from '../../worktree-list/listing/stale-workspace-list-toast'
 import type { ConfirmedUnsavedDiscards } from '@/store/slices/worktrees/teardown/removed-workspace-unsaved-files'
 import { leaveActiveWorktreeBeingDeleted } from '@/lib/workspace/activation/active-worktree-removal-successor'
-import { isPlannerProgramWorkspace, refusePlannerProgramDelete } from '@/components/planner'
+import { isPlannerPlanWorkspace, refusePlannerPlanDelete } from '@/components/planner'
 
 type ForceDeleteArgs = {
   worktreeId: string
@@ -28,11 +28,11 @@ type ForceDeleteArgs = {
 /** Force Delete from the dialog; a workspace running a Planner plan is refused first. */
 export function runDialogForceDelete(args: ForceDeleteArgs): void {
   // Synchronous for other workspaces, so the switch away from an active one is immediate.
-  if (!isPlannerProgramWorkspace([args.worktreeId])) {
+  if (!isPlannerPlanWorkspace([args.worktreeId])) {
     forceDelete(args)
     return
   }
-  void refusePlannerProgramDelete([args.worktreeId]).then((refused) =>
+  void refusePlannerPlanDelete([args.worktreeId]).then((refused) =>
     refused ? args.closeModal() : forceDelete(args)
   )
 }

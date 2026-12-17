@@ -1,4 +1,4 @@
-/** Orca side of "Execute plan": the model menus and worker dispatch, through the runtime's own RPC methods (no `orca` executable). */
+/** Orca side of "Execute task": the model menus and worker dispatch, through the runtime's own RPC methods (no `orca` executable). */
 import { randomUUID } from 'node:crypto'
 import { ORCHESTRATION_CONTRACT_VERSION } from '../../../shared/orchestration/orchestration-runtime-capabilities'
 import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'

@@ -4,8 +4,8 @@ export type Pruned = { layer: string; removed: string[]; kept: Record<string, st
 
 /** `step prune` works on one store at a time; `--user` picks the user's. */
 export function pruneCommands(scope: Scope): string[][] {
-  const project = ['step', 'prune', '--yes']
-  const user = ['step', 'prune', '--user', '--yes']
+  const project = ['step-definition', 'prune', '--yes']
+  const user = ['step-definition', 'prune', '--user', '--yes']
   return scope === 'project' ? [project] : scope === 'user' ? [user] : [project, user]
 }
 

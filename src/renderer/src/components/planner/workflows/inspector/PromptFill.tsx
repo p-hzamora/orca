@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { CliFailure } from '../../lib/planner-client'
 import { Labeled, Hint } from './parts'
 
-/** The prompt (and, for a task, its done_when checks) of an imported placeholder step. */
+/** The prompt (and, for a step, its done_when checks) of an imported placeholder step. */
 export function PromptFill({
   kind,
   incomplete,

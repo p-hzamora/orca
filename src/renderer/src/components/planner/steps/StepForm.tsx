@@ -51,7 +51,7 @@ export function StepForm({
   const t = useTranslate()
   const [pickedWorker, setPickedWorker] = useState<string | null>(null)
   const set = (patch: Partial<StepDraft>): void => onChange({ ...d, ...patch })
-  const task = d.kind === 'task'
+  const step = d.kind === 'task'
   const bad = (name: string): boolean => showProblems && hasProblem(problems, name)
   const worker = pickedWorker ?? agentOfModel(models, d.model) ?? ''
   const names = catalogStatusNames(catalog, catalogStatus)
@@ -104,7 +104,7 @@ export function StepForm({
                 value={d.kind}
                 disabled={locked}
                 choices={[
-                  { value: 'task', label: t('planner.steps.kindTask', 'Task') },
+                  { value: 'step', label: t('planner.steps.kindStep', 'Step') },
                   { value: 'decision', label: t('planner.steps.kindDecision', 'Decision') },
                   { value: 'approval', label: t('planner.steps.kindApproval', 'Approval') }
                 ]}
@@ -115,7 +115,7 @@ export function StepForm({
               />
             )}
           </Field>
-          {task ? (
+          {step ? (
             <Field label={t('planner.steps.profile', 'Profile')}>
               {({ id }) => (
                 <ChoiceSelect
@@ -137,7 +137,7 @@ export function StepForm({
           label={t('planner.steps.description', 'Description')}
           hint={t(
             'planner.steps.descriptionHint',
-            'One line: what the step achieves. It becomes the task’s objective.'
+            'One line: what the step achieves. It becomes the step’s objective.'
           )}
           error={
             bad('description')
@@ -184,12 +184,12 @@ export function StepForm({
         ) : null}
       </Section>
 
-      {task ? (
+      {step ? (
         <Section
           title={t('planner.steps.sectionRole', 'Role and variant')}
           hint={t(
             'planner.steps.roleHint',
-            'Steps that share a role are interchangeable: a workflow asks for the role and the plan picks the variant. Give both or neither; variants need the same inputs and outputs.'
+            'Steps that share a role are interchangeable: a workflow asks for the role and the task picks the variant. Give both or neither; variants need the same inputs and outputs.'
           )}
         >
           <div className="grid gap-3 @lg/rail-page:grid-cols-2">

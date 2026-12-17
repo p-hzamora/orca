@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { Plan } from '../../../../../shared/planner/planner-types'
+import type { Task } from '../../../../../shared/planner/planner-types'
 import {
   cards,
   COLUMNS,
@@ -24,16 +24,16 @@ function matches(card: Card, needle: string): boolean {
   return `${card.key} ${card.label}`.toLowerCase().includes(needle)
 }
 
-/** The board's cards by column, derived from the plan alone. */
+/** The board's cards by column, derived from the task alone. */
 export function useBoardCards(options: {
-  plan: Plan | undefined
+  task: Task | undefined
   instancePath: string | null
   search: string
 }): BoardView {
-  const { plan, instancePath, search } = options
+  const { task, instancePath, search } = options
   return useMemo(() => {
-    const everything = plan ? cards(plan) : []
-    const instanceList = plan ? instances(plan) : []
+    const everything = task ? cards(task) : []
+    const instanceList = task ? instances(task) : []
     const scope = instancePath !== null && instanceList.some((i) => i.path === instancePath)
     const needle = search.trim().toLowerCase()
     const visible = filterByInstance(everything, scope ? instancePath : null).filter(
@@ -48,5 +48,5 @@ export function useBoardCards(options: {
       instanceList,
       groupColumn: (column) => groupByInstance(byColumn.get(column) ?? EMPTY)
     }
-  }, [plan, instancePath, search])
+  }, [task, instancePath, search])
 }

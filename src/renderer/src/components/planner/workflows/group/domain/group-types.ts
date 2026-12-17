@@ -1,4 +1,7 @@
-import type { StepEntry, WorkflowShow } from '../../../../../../../shared/planner/planner-types'
+import type {
+  StepDefinitionEntry,
+  WorkflowShow
+} from '../../../../../../../shared/planner/planner-types'
 import type { Draft } from '../../model/model'
 import type { Issue, Scope } from '../../model/workflow-actions'
 
@@ -21,7 +24,7 @@ export type GroupPreview =
       suggestedId: string
     }
   | { ok: false; reason: GroupRefusal; detail?: string }
-export type GroupCatalog = { steps: StepEntry[]; workflows: WorkflowShow[] }
+export type GroupCatalog = { steps: StepDefinitionEntry[]; workflows: WorkflowShow[] }
 export type GroupRequest = { selection: GroupSelection; newId: string; scope: Scope }
 export type GroupResult = { newId: string; sourceDraft: Draft; subflowNodeId: string }
 

@@ -1,7 +1,7 @@
 import type { Route } from '../model/route'
 import type {
   IncompleteStep,
-  StepEntry,
+  StepDefinitionEntry,
   WorkflowShow
 } from '../../../../../../shared/planner/planner-types'
 import { interfaceNames, type Draft, type DraftEdge, type DraftNode } from '../model/model'
@@ -14,7 +14,7 @@ export type InspectorProps = {
   draft: Draft
   node: DraftNode | null
   edge: DraftEdge | null
-  steps: StepEntry[]
+  steps: StepDefinitionEntry[]
   workflows?: WorkflowShow[]
   expanded?: boolean
   onToggle?: (path: string) => void

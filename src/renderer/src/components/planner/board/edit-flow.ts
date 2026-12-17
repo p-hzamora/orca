@@ -1,6 +1,6 @@
 import type { EditPorts } from '../../../../../shared/planner/planner-ports'
 import { createArgs, deleteArgs, editEligibility, isSameSpec } from './edit'
-import type { PlanSpec } from './edit'
+import type { TaskSpec } from './edit'
 
 export type EditResult =
   | { status: 'saved' }
@@ -11,10 +11,10 @@ function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-/** Compensating saga: delete the plan, create the edited one, recreate the original if that fails. */
-export async function editPlan(
-  original: PlanSpec,
-  edited: PlanSpec,
+/** Compensating saga: delete the task, create the edited one, recreate the original if that fails. */
+export async function editTask(
+  original: TaskSpec,
+  edited: TaskSpec,
   ports: EditPorts
 ): Promise<EditResult> {
   if (isSameSpec(original, edited)) {

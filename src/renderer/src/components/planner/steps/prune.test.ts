@@ -4,11 +4,11 @@ import { pruneCommands, pruneSummary } from './prune'
 
 describe('pruneCommands', () => {
   it('prunes the stores the library shows', () => {
-    expect(pruneCommands('project')).toEqual([['step', 'prune', '--yes']])
-    expect(pruneCommands('user')).toEqual([['step', 'prune', '--user', '--yes']])
+    expect(pruneCommands('project')).toEqual([['step-definition', 'prune', '--yes']])
+    expect(pruneCommands('user')).toEqual([['step-definition', 'prune', '--user', '--yes']])
     expect(pruneCommands('all')).toEqual([
-      ['step', 'prune', '--yes'],
-      ['step', 'prune', '--user', '--yes']
+      ['step-definition', 'prune', '--yes'],
+      ['step-definition', 'prune', '--user', '--yes']
     ])
   })
 })

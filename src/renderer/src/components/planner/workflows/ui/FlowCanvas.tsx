@@ -10,7 +10,7 @@ import {
   type NodeChangeset
 } from '@xyflow/react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type DragEvent } from 'react'
-import type { StepEntry } from '../../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '../../../../../../shared/planner/planner-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { FloatingEdge } from './FloatingEdge'
 import { defaultSize, type Box, type Size, type TerminalText, terminalSize } from '../model/layout'
@@ -43,7 +43,7 @@ const edgeTypes = { floating: FloatingEdge }
 
 type Props = {
   draft: Draft
-  steps: StepEntry[]
+  steps: StepDefinitionEntry[]
   direction: Direction
   positions: Record<string, Point>
   selected: string | null

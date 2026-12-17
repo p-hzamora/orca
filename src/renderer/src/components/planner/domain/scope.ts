@@ -1,5 +1,5 @@
 /**
- * Step scope: which workflow store layer a step (or workflow) lives in. orca-planner has two:
+ * StepDefinition scope: which workflow store layer a step (or workflow) lives in. orca-planner has two:
  * `project` (this repo's `.orca-planner`) and `user` (the store shared by every project). The step
  * library and Manage steps filter by it; the choice is kept per browser.
  */

@@ -30,7 +30,7 @@ import type {
   TargetKey,
   TargetPrompterPort
 } from '../../../../../shared/planner/planner-ports'
-import type { Plan } from '../../../../../shared/planner/planner-types'
+import type { Task } from '../../../../../shared/planner/planner-types'
 import { EffortSelect } from '../agents/selects'
 import { loadModels, saveModels } from '../lib/execute-models'
 import { toastOk } from '../lib/toasts'
@@ -86,14 +86,14 @@ function ModelMenu({
   )
 }
 
-export function ExecutePlan({
-  plan,
+export function ExecuteTask({
+  task,
   instructions,
   instructionsError,
   flows,
   onFinished
 }: {
-  plan: Plan
+  task: Task
   instructions: Instructions | undefined
   instructionsError: string | undefined
   flows: PlannerFlows
@@ -142,7 +142,7 @@ export function ExecutePlan({
   const disabled = instructions === undefined || block !== null
   const workerAgent = agentOfModel(orcaModels, models.worker)
   const prompt = buildCoordinatorPrompt({
-    plan: plan.id,
+    task: task.id,
     models,
     steps: instructions ? dispatchSteps(instructions) : []
   })
@@ -158,7 +158,7 @@ export function ExecutePlan({
     const askTargets: TargetPrompterPort['askTargets'] = (missing) =>
       new Promise((resolve) => setAsking({ missing, resolve }))
     const reply = await flows.execute({
-      id: plan.id,
+      id: task.id,
       models,
       askTargets
     })
@@ -170,7 +170,7 @@ export function ExecutePlan({
     setResult(reply)
     if (reply.status === 'started') {
       toastOk(
-        t('planner.execute.started', 'Coordinator started for {{value0}}', { value0: plan.id })
+        t('planner.execute.started', 'Coordinator started for {{value0}}', { value0: task.id })
       )
       onFinished()
     }
@@ -191,7 +191,7 @@ export function ExecutePlan({
       }}
     >
       <Play className="size-3.5" aria-hidden />
-      {t('planner.execute.button', 'Execute plan')}
+      {t('planner.execute.button', 'Execute task')}
     </Button>
   )
   const reason = block
@@ -217,12 +217,12 @@ export function ExecutePlan({
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>
-                {t('planner.execute.title', 'Execute {{value0}}', { value0: plan.id })}
+                {t('planner.execute.title', 'Execute {{value0}}', { value0: task.id })}
               </DialogTitle>
               <DialogDescription>
                 {t(
                   'planner.execute.description',
-                  'Opens a coordinator agent terminal that runs the plan on the worker model.'
+                  'Opens a coordinator agent terminal that runs the task on the worker model.'
                 )}
               </DialogDescription>
             </DialogHeader>

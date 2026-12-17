@@ -1,4 +1,4 @@
-/** Execute a plan in Orca: domain rules and the coordinator prompt. Pure, no I/O. */
+/** Execute a task in Orca: domain rules and the coordinator prompt. Pure, no I/O. */
 import type { Worker } from '../../../../../shared/planner/planner-types'
 import type {
   ExecuteModels,
@@ -17,7 +17,7 @@ export type InstructionStep = {
 export type Instructions = {
   readonly plan_id: string
   readonly protocol: readonly string[]
-  readonly steps: readonly InstructionStep[]
+  readonly actions: readonly InstructionStep[]
   readonly blocked: readonly unknown[]
 }
 export type ExecuteBlock = 'outside-orca' | 'done' | 'nothing-ready'
@@ -29,15 +29,15 @@ export class InvalidInstructions extends Error {
 const BLOCK_TEXT: Record<ExecuteBlock, { key: string; text: string }> = {
   'outside-orca': {
     key: 'planner.execute.blocked.outsideOrca',
-    text: 'Execute plan runs only inside Orca.'
+    text: 'Execute task runs only inside Orca.'
   },
   done: {
     key: 'planner.execute.blocked.done',
-    text: 'This plan is done: nothing is left to execute.'
+    text: 'This task is done: nothing is left to execute.'
   },
   'nothing-ready': {
     key: 'planner.execute.blocked.nothingReady',
-    text: 'Nothing is ready: no task can be dispatched right now.'
+    text: 'Nothing is ready: no step can be dispatched right now.'
   }
 }
 
@@ -97,8 +97,8 @@ export function toInstructions(raw: unknown): Instructions {
   if (typeof raw.plan_id !== 'string') {
     throw new InvalidInstructions('Instructions: plan_id must be a string.')
   }
-  if (!Array.isArray(raw.steps)) {
-    throw new InvalidInstructions('Instructions: steps must be a list.')
+  if (!Array.isArray(raw.actions)) {
+    throw new InvalidInstructions('Instructions: actions must be a list.')
   }
   if (raw.blocked !== undefined && !Array.isArray(raw.blocked)) {
     throw new InvalidInstructions('Instructions: blocked must be a list.')
@@ -106,35 +106,35 @@ export function toInstructions(raw: unknown): Instructions {
   return {
     plan_id: raw.plan_id,
     protocol: stringList(raw.protocol, 'protocol'),
-    steps: raw.steps.map(toStep),
+    actions: raw.actions.map(toStep),
     blocked: Array.isArray(raw.blocked) ? raw.blocked : []
   }
 }
 
 export function dispatchSteps(i: Instructions): InstructionStep[] {
-  return i.steps.filter((s) => s.kind === 'dispatch')
+  return i.actions.filter((s) => s.kind === 'dispatch')
 }
 
 export function coordinatorSteps(i: Instructions): InstructionStep[] {
-  return i.steps.filter((s) => s.kind === 'decide' || s.kind === 'approve')
+  return i.actions.filter((s) => s.kind === 'decide' || s.kind === 'approve')
 }
 
 /** The message the coordinator terminal starts with: it creates the Run and dispatches on the worker model. */
 export function buildCoordinatorPrompt(options: {
-  plan: string
+  task: string
   models: ExecuteModels
   steps: readonly InstructionStep[]
 }): string {
-  const { plan, models, steps } = options
+  const { task, models, steps } = options
   const effort = models.effort
     ? ` Pass --effort ${models.effort} with every dispatch.`
     : steps.some((s) => s.worker?.effort)
-      ? ' Pass --effort when a task declares one.'
+      ? ' Pass --effort when a step declares one.'
       : ''
   return (
-    `/orca-planner run plan ${plan} to the end. First create your own Orca run, ` +
-    `then dispatch every ready task to Orca workers with --model ${models.worker}.${effort} ` +
-    'Record each outcome, resolve decisions, and repeat instructions until the plan is done.'
+    `/orca-planner run plan ${task} to the end. First create your own Orca run, ` +
+    `then dispatch every ready step to Orca workers with --model ${models.worker}.${effort} ` +
+    'Record each outcome, resolve decisions, and repeat instructions until the task is done.'
   )
 }
 
@@ -170,7 +170,7 @@ export function executeBlockReason(options: {
   if (instructions === undefined) {
     return null
   }
-  if (instructions.steps.length > 0 && instructions.steps.every((s) => s.kind === 'done')) {
+  if (instructions.actions.length > 0 && instructions.actions.every((s) => s.kind === 'done')) {
     return reason('done')
   }
   if (dispatchSteps(instructions).length === 0 && coordinatorSteps(instructions).length === 0) {

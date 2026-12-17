@@ -1,6 +1,6 @@
 // Kind: new (design 1). board.ts holds only BRIEF_HINT before the change.
 import { describe, expect, it } from 'vitest'
-import type { Plan, Task } from '../../../../../shared/planner/planner-types'
+import type { Task, Step } from '../../../../../shared/planner/planner-types'
 import {
   cards,
   filterByInstance,
@@ -11,13 +11,13 @@ import {
   localKey
 } from './board'
 
-const task = (
+const step = (
   id: string,
-  status: Task['status'],
+  status: Step['status'],
   blockers: string[] = [],
   requires: string[] = []
-): Task => ({
-  definition: {
+): Step => ({
+  spec: {
     id,
     objective: id,
     instructions: '',
@@ -25,7 +25,7 @@ const task = (
     outputs: [],
     criteria: [],
     requires,
-    step: null,
+    step_definition: null,
     writes: []
   },
   blockers,
@@ -57,15 +57,15 @@ const base = {
 }
 
 describe('[new] board columns', () => {
-  it('maps task and gate state to columns', () => {
-    const plan: Plan = {
+  it('maps step and gate state to columns', () => {
+    const task: Task = {
       ...base,
       id: 'a',
-      tasks: {
-        intake: task('intake', 'completed'),
-        tests: task('tests', 'claimed'),
-        impl: task('impl', 'failed'),
-        integrate: task('integrate', 'pending', ['impl'], ['impl'])
+      steps: {
+        intake: step('intake', 'completed'),
+        tests: step('tests', 'claimed'),
+        impl: step('impl', 'failed'),
+        integrate: step('integrate', 'pending', ['impl'], ['impl'])
       },
       gates: {
         approve: {
@@ -80,7 +80,7 @@ describe('[new] board columns', () => {
       ready: []
     }
     const column: Record<string, string> = {}
-    for (const c of cards(plan)) {
+    for (const c of cards(task)) {
       column[c.key] = c.column
     }
     expect(column).toEqual({
@@ -101,10 +101,10 @@ describe('[new] board instance paths', () => {
     'second.build.approve',
     'final'
   ]
-  const plan: Plan = {
+  const task: Task = {
     ...base,
     id: 'b',
-    tasks: Object.fromEntries(keys.map((k) => [k, task(k, 'completed')])),
+    steps: Object.fromEntries(keys.map((k) => [k, step(k, 'completed')])),
     gates: {},
     ready: [],
     instances: {
@@ -117,14 +117,14 @@ describe('[new] board instance paths', () => {
   }
 
   it('splits keys at dots and filters on a dot boundary', () => {
-    expect(instanceOf(plan, 'first.build.specify')).toBe('first.build')
-    expect(instanceOf(plan, 'first.intake')).toBe('first')
-    expect(instanceOf(plan, 'final')).toBe('')
+    expect(instanceOf(task, 'first.build.specify')).toBe('first.build')
+    expect(instanceOf(task, 'first.intake')).toBe('first')
+    expect(instanceOf(task, 'final')).toBe('')
     expect(localKey('first.build.specify', 'first.build')).toBe('specify')
     expect(inInstance('first.build', 'first')).toBe(true)
     expect(inInstance('firstly', 'first')).toBe(false)
 
-    const all = cards(plan)
+    const all = cards(task)
     const first = filterByInstance(all, 'first').map((c) => c.key)
     expect(first.sort()).toEqual(['first.build.merge', 'first.build.specify', 'first.intake'])
     expect(filterByInstance(all, '').map((c) => c.key)).toEqual(['final'])
@@ -136,7 +136,7 @@ describe('[new] board instance paths', () => {
   })
 
   it('counts nested instances in rows', () => {
-    const row = instances(plan).find((i) => i.path === 'first')
+    const row = instances(task).find((i) => i.path === 'first')
     expect(row).toMatchObject({ depth: 0, done: 3, total: 3 })
   })
 })

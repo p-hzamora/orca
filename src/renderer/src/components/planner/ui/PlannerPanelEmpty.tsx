@@ -1,4 +1,4 @@
-/** The placeholder every tab shows until its feature plan fills it. */
+/** The placeholder every tab shows until its feature task fills it. */
 export function PlannerPanelEmpty({
   title,
   body

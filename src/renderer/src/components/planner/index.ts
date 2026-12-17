@@ -4,7 +4,7 @@
  */
 export { PlannerButton } from './PlannerButton'
 export { guardPlannerLeave } from './lib/unsaved-changes'
-export { PlannerProgramBadge } from './ui/PlannerProgramBadge'
-export { isProgramId, programIdFrom, withPlannerProgram } from './lib/program-handoff'
-export { isPlannerProgramWorkspace, refusePlannerProgramDelete } from './lib/program-delete-guard'
+export { PlannerPlanBadge } from './ui/PlannerPlanBadge'
+export { isPlanId, planIdFrom, withPlannerPlan } from './lib/plan-handoff'
+export { isPlannerPlanWorkspace, refusePlannerPlanDelete } from './lib/plan-delete-guard'
 export { PlannerIcon } from './ui/PlannerIcon'

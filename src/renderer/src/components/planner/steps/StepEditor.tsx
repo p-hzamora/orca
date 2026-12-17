@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
-import type { StepEntry } from '../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
 import { useCatalog } from '../mentions'
 import { KindIcon } from '../domain/StepBits'
 import { catalogueNames, stepProblems, toStepYaml } from '../domain/step-model'
@@ -19,7 +19,7 @@ import { useSaveStep } from './use-save-step'
 import { useStepDraft } from './use-step-draft'
 
 type StepEditorProps = {
-  entry: StepEntry | null
+  entry: StepDefinitionEntry | null
   creating: boolean
   scope: Scope
   onSaved: (id: string) => void
@@ -72,7 +72,10 @@ export function StepEditor({
         )}
         {dirty ? <Badge variant="warning">{t('planner.steps.unsaved', 'unsaved')}</Badge> : null}
         <div className="flex-1" />
-        <TabsList size="segmented" aria-label={t('planner.steps.editorTabs', 'Step views')}>
+        <TabsList
+          size="segmented"
+          aria-label={t('planner.steps.editorTabs', 'Step definition views')}
+        >
           <TabsTrigger value="edit">
             <PencilLine aria-hidden />
             {t('planner.steps.tabEdit', 'Edit')}

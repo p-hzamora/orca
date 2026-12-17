@@ -1,4 +1,7 @@
-import type { StepEntry, WorkflowShow } from '../../../../../../shared/planner/planner-types'
+import type {
+  StepDefinitionEntry,
+  WorkflowShow
+} from '../../../../../../shared/planner/planner-types'
 import {
   nodeFromRole,
   nodeFromStep,
@@ -16,7 +19,7 @@ import { workflowRef } from './subflow'
 export function nodeForRef(
   ref: string,
   taken: string[],
-  steps: StepEntry[],
+  steps: StepDefinitionEntry[],
   workflows: WorkflowShow[]
 ): DraftNode | null {
   const sub = workflowRef(ref)

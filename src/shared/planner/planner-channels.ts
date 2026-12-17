@@ -1,5 +1,6 @@
 /** IPC contract of the planner feature, shared by main, preload and renderer. */
 import type { Catalog, CliError, FileEntry } from './planner-types'
+import type { ReadPlanFileReply, SetLinkModeReply, SetLinkModeRequest } from './plan-link-mode'
 import type { ExecuteModels, OrcaTarget, TargetConfig } from './planner-ports'
 
 export const PLANNER_CHANNELS = {
@@ -12,7 +13,10 @@ export const PLANNER_CHANNELS = {
   orcaStartCoordinator: 'planner:orca-start-coordinator',
   orcaConfigRead: 'planner:orca-config-read',
   orcaConfigSave: 'planner:orca-config-save',
-  programBindings: 'planner:program-bindings',
+  planBindings: 'planner:plan-bindings',
+  readPlanFile: 'planner:read-plan-file',
+  setLinkMode: 'planner:set-link-mode',
+  pickPlanFile: 'planner:pick-plan-file',
   settingsGet: 'planner:settings-get',
   settingsSet: 'planner:settings-set'
 } as const
@@ -39,8 +43,8 @@ export type PlannerSettings = {
   executeModels: ExecuteModels | null
 }
 
-/** An orca-planner program bound to the Orca workspace that coordinates it. */
-export type ProgramBinding = { program: string; worktree: string }
+/** An orca-planner plan bound to the Orca workspace that coordinates it. */
+export type PlanBinding = { plan: string; worktree: string }
 
 export type OrcaModelEntry = { id: string; label: string; efforts: string[] }
 export type OrcaModels = { agents: { id: string; models: OrcaModelEntry[] }[] }
@@ -53,7 +57,10 @@ export type PlannerApiShape = {
   catalog(): Promise<Catalog>
   layouts(id: string): Promise<unknown>
   saveLayout(id: string, layout: unknown): Promise<void>
-  programBindings(): Promise<ProgramBinding[]>
+  planBindings(): Promise<PlanBinding[]>
+  pickPlanFile(): Promise<string | null>
+  readPlanFile(planFile: string): Promise<ReadPlanFileReply>
+  setLinkMode(req: SetLinkModeRequest): Promise<SetLinkModeReply>
   orca: {
     models(): Promise<OrcaModels>
     startCoordinator(prompt: string, target: OrcaTarget, model: string): Promise<void>

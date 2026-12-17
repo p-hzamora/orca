@@ -41,7 +41,7 @@ export function defaultSize(kind: NodeKind | 'terminal'): Size {
       approval: { width: 192, height: 52 },
       workflow: { width: 192, height: 60 },
       terminal: { width: 96, height: 32 }
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: indexing the size table by kind; unknown kinds fall back to a task.
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: indexing the size table by kind; unknown kinds fall back to a step.
     }[kind as string] ?? { width: 176, height: 52 }
   )
 }

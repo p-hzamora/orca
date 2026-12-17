@@ -2,7 +2,10 @@ import { ReactFlowProvider } from '@xyflow/react'
 import { useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { StepEntry, WorkflowShow } from '../../../../../../shared/planner/planner-types'
+import type {
+  StepDefinitionEntry,
+  WorkflowShow
+} from '../../../../../../shared/planner/planner-types'
 import { ProblemsPanel } from './ProblemsPanel'
 import { WorkflowsToolbar } from './WorkflowsToolbar'
 import { DeleteWorkflowDialog } from './DeleteWorkflowDialog'
@@ -45,7 +48,7 @@ export type WorkflowEditorProps = {
   naming: boolean
   ids: string[]
   allWorkflows: WorkflowShow[]
-  allSteps: StepEntry[]
+  allSteps: StepDefinitionEntry[]
   refetchList: () => Promise<void>
   refetchShow: () => Promise<void>
   refetchSteps: () => Promise<void>

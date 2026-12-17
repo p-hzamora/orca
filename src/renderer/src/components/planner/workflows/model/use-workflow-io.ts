@@ -1,6 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { IncompleteStep, StepEntry } from '../../../../../../shared/planner/planner-types'
+import type {
+  IncompleteStep,
+  StepDefinitionEntry
+} from '../../../../../../shared/planner/planner-types'
 import { run, toCliError } from '../../lib/planner-client'
 import { toastError, toastOk } from '../../lib/toasts'
 import { problems, toYaml, type Draft } from './model'
@@ -143,7 +146,7 @@ export function useWorkflowIo(a: Args) {
     if (!draft) {
       return
     }
-    const entry = await run<StepEntry>(['step', 'show', stepRef.split('@')[0]])
+    const entry = await run<StepDefinitionEntry>(['step-definition', 'show', stepRef.split('@')[0]])
     await fillPrompt(draft, nodeKey, entry.step, fields, run)
     toastOk(
       t('planner.workflows.promptSaved', 'Saved the prompt of {{value0}}', {

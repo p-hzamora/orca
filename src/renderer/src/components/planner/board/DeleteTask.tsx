@@ -29,8 +29,8 @@ function countsOf(error: CliError | null): Counts | null {
     : null
 }
 
-/** Confirms `plan delete`: the CLI's refusal without `--yes` is the dry run; unfinished work needs `--force`. */
-export function DeletePlan({
+/** Confirms `task delete`: the CLI's refusal without `--yes` is the dry run; unfinished work needs `--force`. */
+export function DeleteTask({
   id,
   open,
   onOpenChange,
@@ -66,11 +66,11 @@ function DeleteBody({
   const [force, setForce] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  const unfinished = dry?.code === 'plan_unfinished'
+  const unfinished = dry?.code === 'task_unfinished'
 
   useEffect(() => {
     let live = true
-    run(['plan', 'delete', id], { quiet: true }).catch((error: unknown) => {
+    run(['task', 'delete', id], { quiet: true }).catch((error: unknown) => {
       if (live) {
         setDry(toCliError(error))
       }
@@ -85,7 +85,7 @@ function DeleteBody({
       return
     }
     let live = true
-    run(['plan', 'delete', id, '--force'], { quiet: true }).catch((error: unknown) => {
+    run(['task', 'delete', id, '--force'], { quiet: true }).catch((error: unknown) => {
       if (live) {
         setForced(toCliError(error))
       }
@@ -103,8 +103,8 @@ function DeleteBody({
     setBusy(true)
     setFailure(null)
     try {
-      await run<Counts>(['plan', 'delete', id, ...(unfinished ? ['--force'] : []), '--yes'])
-      toastOk(t('planner.delete.deleted', 'Deleted plan {{value0}}', { value0: id }))
+      await run<Counts>(['task', 'delete', id, ...(unfinished ? ['--force'] : []), '--yes'])
+      toastOk(t('planner.delete.deleted', 'Deleted task {{value0}}', { value0: id }))
       onDeleted()
       onClose()
     } catch (error) {
@@ -123,12 +123,12 @@ function DeleteBody({
             : counts
               ? t(
                   'planner.delete.removes',
-                  'Removes the plan, its event log, {{value0}} evidence file(s), {{value1}} pin(s) and {{value2}} run record(s). This cannot be undone.',
+                  'Removes the task, its event log, {{value0}} evidence file(s), {{value1}} pin(s) and {{value2}} run record(s). This cannot be undone.',
                   { value0: counts.evidence_files, value1: counts.pins, value2: counts.runs }
                 )
               : t(
                   'planner.delete.removesPlain',
-                  'Removes the plan and its event log. This cannot be undone.'
+                  'Removes the task and its event log. This cannot be undone.'
                 )}
         </DialogDescription>
       </DialogHeader>

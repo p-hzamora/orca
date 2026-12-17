@@ -46,7 +46,7 @@ async function resolveRepo(
 }
 
 /** Opens the coordinator terminal only: the coordinator creates its Run and dispatches every step with `--run`. Failures come back as a result. */
-export async function executePlan(
+export async function executeTask(
   id: string,
   ports: ExecutePorts,
   models: ExecuteModels
@@ -76,7 +76,7 @@ export async function executePlan(
       ...(models.effort ? { effort: models.effort } : {})
     }
     await ports.startCoordinator(
-      buildCoordinatorPrompt({ plan: id, models, steps }),
+      buildCoordinatorPrompt({ task: id, models, steps }),
       target,
       models.coordinator
     )

@@ -36,9 +36,9 @@ export function problemText(problem: string, t: Translate): string {
         value0
       })
     case 'doneWhen':
-      return t('planner.steps.problem.doneWhen', 'A task needs at least one “done when” check')
+      return t('planner.steps.problem.doneWhen', 'A step needs at least one “done when” check')
     case 'profileKind':
-      return t('planner.steps.problem.profileKind', 'Only tasks have a profile')
+      return t('planner.steps.problem.profileKind', 'Only steps have a profile')
     case 'readOnly':
       return t(
         'planner.steps.problem.readOnly',

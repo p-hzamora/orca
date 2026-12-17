@@ -1,4 +1,4 @@
-import type { StepEntry } from '../../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '../../../../../../shared/planner/planner-types'
 import type { PageFlowNode } from '../page/PageNode'
 import { shownRef } from '../../domain/step-ref'
 import { fixed, type FlowNode } from './canvas-places'
@@ -8,7 +8,7 @@ import type { TerminalFlowNode } from './canvas-types'
 
 type NodeArgs = {
   draft: Draft
-  steps: StepEntry[]
+  steps: StepDefinitionEntry[]
   positions: Record<string, Point>
   selected: string | null
   flagged: Set<string>

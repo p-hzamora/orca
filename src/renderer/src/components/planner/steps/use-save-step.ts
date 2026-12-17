@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { StepEntry } from '../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
 import { plannerClient, toCliError } from '../lib'
 import { toastError, toastOk } from '../lib/toasts'
 
-type SavedStep = StepEntry & { outcome?: string }
+type SavedStep = StepDefinitionEntry & { outcome?: string }
 
 export type SaveStep = {
   save: () => Promise<void>
@@ -48,10 +48,10 @@ export function useSaveStep({
     setServerProblems([])
     const files = { 'step.yaml': yaml }
     try {
-      await plannerClient(['step', 'validate', '@file:step.yaml'], { files })
+      await plannerClient(['step-definition', 'validate', '@file:step.yaml'], { files })
       const saved = await plannerClient<SavedStep>(
         [
-          'step',
+          'step-definition',
           creating ? 'create' : 'edit',
           id,
           '--from',

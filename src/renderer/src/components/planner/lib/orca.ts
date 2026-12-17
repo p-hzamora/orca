@@ -28,7 +28,7 @@ function reasonOf(error: unknown): string {
   return message.includes(NEEDS_COORDINATOR_MARKER)
     ? translate(
         'planner.orca.needsCoordinator',
-        'Orca runs and workers need a coordinator terminal or agent session, which the Planner page does not have yet. Run the plan from an Orca coordinator terminal.'
+        'Orca runs and workers need a coordinator terminal or agent session, which the Planner page does not have yet. Run the task from an Orca coordinator terminal.'
       )
     : message
 }

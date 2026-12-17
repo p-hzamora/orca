@@ -64,12 +64,12 @@ export function EdgeInspector({
         <Hint>
           {back
             ? t(
-                'planner.workflows.inspector.taskNoLoop',
-                'A task cannot send work back. Route the loop through a decision (for example “Tests pass?”) and label its branches.'
+                'planner.workflows.inspector.stepNoLoop',
+                'A step cannot send work back. Route the loop through a decision (for example “Tests pass?”) and label its branches.'
               )
             : t(
-                'planner.workflows.inspector.taskThen',
-                '{{value0}} runs after {{value1}}. Every edge out of a task runs; to choose between paths, put a decision in between.',
+                'planner.workflows.inspector.stepThen',
+                '{{value0}} runs after {{value1}}. Every edge out of a step runs; to choose between paths, put a decision in between.',
                 { value0: to.label, value1: from.label }
               )}
         </Hint>

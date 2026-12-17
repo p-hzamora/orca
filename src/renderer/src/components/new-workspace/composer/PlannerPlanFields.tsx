@@ -6,24 +6,24 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { PlannerHandoffControl } from './use-planner-handoff'
 
 /** The plan the new workspace coordinates: its name and HITL; it lives in the selected project. */
-export function PlannerProgramFields({
-  program
+export function PlannerPlanFields({
+  plan
 }: {
-  program: PlannerHandoffControl['program']
+  plan: PlannerHandoffControl['plan']
 }): React.JSX.Element {
   const t = useTranslate()
   const ids = { name: useId(), problem: useId(), request: useId() }
   return (
     <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-md border border-border p-3 text-xs">
-      {program.request ? (
+      {plan.request ? (
         <>
           <label htmlFor={ids.request} className="self-start pt-1.5 text-muted-foreground">
             {t('components.newWorkspace.plannerHandoff.request', 'Request')}
           </label>
           <Textarea
             id={ids.request}
-            value={program.request.value}
-            onChange={(e) => program.request?.onChange(e.target.value)}
+            value={plan.request.value}
+            onChange={(e) => plan.request?.onChange(e.target.value)}
             placeholder={t(
               'components.newWorkspace.plannerHandoff.requestPlaceholder',
               'What should the plan deliver? Goals, constraints, anything the agent should know.'
@@ -42,16 +42,16 @@ export function PlannerProgramFields({
           id={ids.name}
           density="compact"
           variant="code"
-          value={program.id}
-          onChange={(e) => program.onIdChange(e.target.value)}
-          aria-invalid={program.idProblem !== null}
-          aria-describedby={program.idProblem ? ids.problem : undefined}
+          value={plan.id}
+          onChange={(e) => plan.onIdChange(e.target.value)}
+          aria-invalid={plan.idProblem !== null}
+          aria-describedby={plan.idProblem ? ids.problem : undefined}
           autoComplete="off"
           spellCheck={false}
         />
-        {program.idProblem ? (
+        {plan.idProblem ? (
           <p id={ids.problem} className="text-2xs text-destructive">
-            {program.idProblem}
+            {plan.idProblem}
           </p>
         ) : null}
       </div>
@@ -59,11 +59,11 @@ export function PlannerProgramFields({
       <button
         type="button"
         role="switch"
-        aria-checked={program.hitl}
-        onClick={() => program.onHitlChange(!program.hitl)}
+        aria-checked={plan.hitl}
+        onClick={() => plan.onHitlChange(!plan.hitl)}
         className="group flex w-fit cursor-pointer items-center gap-2 rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
       >
-        <SwitchIndicator checked={program.hitl} />
+        <SwitchIndicator checked={plan.hitl} />
         <span className="text-muted-foreground transition-colors group-hover:text-foreground">
           {t(
             'components.newWorkspace.plannerHandoff.hitl',
@@ -76,7 +76,7 @@ export function PlannerProgramFields({
         {t(
           'components.newWorkspace.plannerHandoff.storeHint',
           'Saved in {{value0}}/.orca-planner; the Planner board switches to this project.',
-          { value0: program.folder }
+          { value0: plan.folder }
         )}
       </p>
     </div>

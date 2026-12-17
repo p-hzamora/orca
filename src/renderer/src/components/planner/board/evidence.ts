@@ -1,4 +1,4 @@
-/** Evidence of a completed task: flat names, each pointing at a file the CLI archives. Pure, no I/O. */
+/** Evidence of a completed step: flat names, each pointing at a file the CLI archives. Pure, no I/O. */
 export type EvidenceInput = { readonly name: string; readonly path: string }
 
 /** `--output NAME=PATH` for every named output. */

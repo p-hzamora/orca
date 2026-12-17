@@ -9,11 +9,11 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
-import type { StepEntry } from '../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
 import { perform } from '../lib/actions'
 
 type DeleteStepDialogProps = {
-  entry: StepEntry | null
+  entry: StepDefinitionEntry | null
   onOpenChange: (open: boolean) => void
   onDone: (id: string) => void
 }
@@ -33,8 +33,8 @@ export function DeleteStepDialog({
     }
     setBusy(true)
     const result = await perform(
-      ['step', 'delete', id, ...(entry.layer === 'user' ? ['--user'] : []), '--yes'],
-      t('planner.steps.deleted', 'Step deleted')
+      ['step-definition', 'delete', id, ...(entry.layer === 'user' ? ['--user'] : []), '--yes'],
+      t('planner.steps.deleted', 'Step definition deleted')
     )
     setBusy(false)
     if (result !== undefined) {

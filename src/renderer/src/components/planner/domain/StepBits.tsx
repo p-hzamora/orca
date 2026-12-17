@@ -22,7 +22,7 @@ import type {
   Kind,
   NodeKind,
   Profile,
-  Step,
+  StepDefinition,
   WorkflowShow
 } from '../../../../../shared/planner/planner-types'
 
@@ -46,7 +46,7 @@ const GLYPH: Record<NodeKind, LucideIcon> = {
 export function kindName(kind: NodeKind, t: Translate): string {
   switch (kind) {
     case 'task':
-      return t('planner.kind.task', 'Tasks')
+      return t('planner.kind.step', 'Steps')
     case 'decision':
       return t('planner.kind.decision', 'Decisions')
     case 'approval':
@@ -135,8 +135,8 @@ export function DeciderBadge({ decider }: { decider: Decider }): React.JSX.Eleme
   const t = useTranslate()
   const Icon = DECIDER_ICON[decider]
   const hints: Record<Decider, string> = {
-    rule: t('planner.decider.rule', 'A resolve rule settles it from the plan parameters.'),
-    person: t('planner.decider.person', 'A person picks the branch; needs a --hitl plan.'),
+    rule: t('planner.decider.rule', 'A resolve rule settles it from the task parameters.'),
+    person: t('planner.decider.person', 'A person picks the branch; needs a --hitl task.'),
     agent: t('planner.decider.agent', 'An agent decides from the decision brief and records why.')
   }
   const names: Record<Decider, string> = {
@@ -157,8 +157,8 @@ export function DeciderBadge({ decider }: { decider: Decider }): React.JSX.Eleme
   )
 }
 
-/** `in → out` for a task step, the data it moves, in one line. */
-export function dataLine(step: Step): string | null {
+/** `in → out` for a step definition, the data it moves, in one line. */
+export function dataLine(step: StepDefinition): string | null {
   if (step.kind !== 'task') {
     return null
   }
@@ -174,7 +174,7 @@ export function matchesWorkflow(w: WorkflowShow, query: string): boolean {
 }
 
 /** Every word of the query must appear in the step's id, description, data names or profile. */
-export function matchesStep(step: Step, query: string): boolean {
+export function matchesStep(step: StepDefinition, query: string): boolean {
   return matches(
     {
       name: step.id,

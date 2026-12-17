@@ -1,28 +1,24 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { openPlannerAt } from '../lib/planner-landing'
-import { useBoundProgram } from '../lib/program-bindings'
+import { useBoundPlan } from '../lib/plan-bindings'
 import { PlannerIcon } from './PlannerIcon'
 
-/** Workspace-card mark for a workspace that coordinates a Planner program; opens the Planner tab. */
-export function PlannerProgramBadge({
-  worktreeId
-}: {
-  worktreeId: string
-}): React.JSX.Element | null {
+/** Workspace-card mark for a workspace that coordinates a Planner plan; opens the Planner tab. */
+export function PlannerPlanBadge({ worktreeId }: { worktreeId: string }): React.JSX.Element | null {
   const t = useTranslate()
-  const program = useBoundProgram(worktreeId)
-  if (!program) {
+  const plan = useBoundPlan(worktreeId)
+  if (!plan) {
     return null
   }
-  const label = t('planner.programBadge.label', 'Coordinates plan {{value0}}', { value0: program })
+  const label = t('planner.planBadge.label', 'Coordinates plan {{value0}}', { value0: plan })
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
           aria-label={label}
-          data-worktree-card-planner-program=""
+          data-worktree-card-planner-plan=""
           // Why: the card activates on pointerdown; this mark opens the Planner instead.
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {

@@ -4,32 +4,32 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Plan } from '../../../../../shared/planner/planner-types'
+import type { Task } from '../../../../../shared/planner/planner-types'
 import { BRIEF_HINT } from '../domain/brief'
 import { dispatchCommand, nextAssignment, openAttempt, type Card } from './board'
 import { SectionTitle } from '../ui/SectionTitle'
 import { ActionError, CopyBlock } from './drawer-parts'
-import { useTaskActions } from './use-task-actions'
+import { useStepActions } from './use-step-actions'
 
-type TaskCardData = Extract<Card, { type: 'task' }>
+type StepCardData = Extract<Card, { type: 'step' }>
 
-export function TaskBody({
-  plan,
+export function StepBody({
+  task,
   card,
   onChanged
 }: {
-  plan: Plan
-  card: TaskCardData
+  task: Task
+  card: StepCardData
   onChanged: () => Promise<void>
 }): React.JSX.Element {
   const t = useTranslate()
   const ids = useId()
-  const actions = useTaskActions({ plan: plan.id, card, onChanged })
-  const { task, key } = card
-  const def = task.definition
-  const open = openAttempt(task)
-  const last = task.attempts.at(-1)
-  const recorded = task.attempts.findLast((a) => a.evidence)?.evidence
+  const actions = useStepActions({ task: task.id, card, onChanged })
+  const { step, key } = card
+  const def = step.spec
+  const open = openAttempt(step)
+  const last = step.attempts.at(-1)
+  const recorded = step.attempts.findLast((a) => a.evidence)?.evidence
   const [outputs, setOutputs] = useState<Record<string, string>>(() =>
     Object.fromEntries(def.outputs.map((o) => [o, recorded?.outputs[o] ?? '']))
   )
@@ -44,9 +44,9 @@ export function TaskBody({
   const missing =
     def.outputs.filter((o) => !outputs[o]?.trim()).length + checks.filter((c) => !c.trim()).length
   const dispatch = dispatchCommand({
-    plan: plan.id,
-    task: key,
-    assignment: nextAssignment(key, task),
+    task: task.id,
+    step: key,
+    assignment: nextAssignment(key, step),
     worker: def.worker
   })
   const unfinished = card.column !== 'done' && !card.skipped
@@ -131,11 +131,11 @@ export function TaskBody({
           </Button>
         ) : null}
       </form>
-      {task.attempts.length > 0 ? (
+      {step.attempts.length > 0 ? (
         <section className="flex flex-col gap-1.5">
           <SectionTitle>{t('planner.drawer.attempts', 'Attempts')}</SectionTitle>
           <ul className="flex flex-col gap-1.5">
-            {task.attempts.map((a) => (
+            {step.attempts.map((a) => (
               <li
                 key={a.assignment}
                 className="flex flex-col gap-0.5 rounded-md bg-muted px-2.5 py-2"

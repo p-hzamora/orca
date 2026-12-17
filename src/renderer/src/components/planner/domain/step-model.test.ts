@@ -1,6 +1,6 @@
 // [new] Case 1: step model parse/serialize round-trip. Cases marked [guard] keep the GUI guard kind.
 import { describe, expect, it } from 'vitest'
-import type { Step } from '../../../../../shared/planner/planner-types'
+import type { StepDefinition } from '../../../../../shared/planner/planner-types'
 import {
   emptyStep,
   fromStep,
@@ -12,7 +12,7 @@ import {
   qualified
 } from './step-model'
 
-const specify: Step = {
+const specify: StepDefinition = {
   id: 'specify',
   version: 1,
   kind: 'task',
@@ -237,9 +237,9 @@ function workerIn(yaml: string): Record<string, string> | null {
   )
 }
 
-// Plan dispatch-model-flag, test design I-4: a worker names a model, not an agent.
+// Task dispatch-model-flag, test design I-4: a worker names a model, not an agent.
 describe('role, variant and worker', () => {
-  const late: Step = {
+  const late: StepDefinition = {
     ...specify,
     id: 'write-code-py',
     requires: undefined,
@@ -260,7 +260,7 @@ describe('role, variant and worker', () => {
   })
 
   it('[new] leaves out a blank model or effort, and the whole worker when both are blank', () => {
-    const model = (worker: Step['worker']) =>
+    const model = (worker: StepDefinition['worker']) =>
       workerIn(toStepYaml(fromStep({ ...late, worker }), null))
     expect(model({ model: 'claude-opus-5-5' })).toEqual({ model: 'claude-opus-5-5' })
     expect(model({ effort: 'low' })).toEqual({ effort: 'low' })

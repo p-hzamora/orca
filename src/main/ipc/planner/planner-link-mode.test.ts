@@ -37,7 +37,8 @@ describe('setLinkMode [new]', () => {
     await writeFile(file, PLAN)
     const reply = await setLinkMode(
       { planFile: file, from: 'a', to: 'b', mode: 'after-task' },
-      project
+      project,
+      async () => false
     )
     expect(reply).toEqual({ ok: true, changed: true })
     expect(await readFile(file, 'utf8')).toBe(PLAN.replace('after-output', 'after-task'))
@@ -46,12 +47,10 @@ describe('setLinkMode [new]', () => {
   it('refuses a sealed plan and leaves the file unchanged', async () => {
     const file = join(project, 'plan.yaml')
     await writeFile(file, PLAN)
-    const dir = join(project, '.orca-planner', 'plans', 'demo')
-    await mkdir(dir, { recursive: true })
-    await writeFile(join(dir, 'plan.json'), JSON.stringify({ id: 'demo', open: false }))
     const reply = await setLinkMode(
       { planFile: file, from: 'a', to: 'b', mode: 'after-task' },
-      project
+      project,
+      async (planId) => planId === 'demo'
     )
     expect(reply.ok).toBe(false)
     if (!reply.ok) {

@@ -86,7 +86,7 @@ export function NodeInspector({
         />
       ) : (
         <div className="flex flex-col gap-1.5">
-          <SectionTitle>{t('planner.workflows.inspector.step', 'Step')}</SectionTitle>
+          <SectionTitle>{t('planner.workflows.inspector.step', 'Step definition')}</SectionTitle>
           {node.kind === 'task' && roles.length > 0 ? (
             <OptionSelect
               aria-label={t('planner.workflows.inspector.runs', 'Runs')}
