@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -97,7 +98,7 @@ def test_guide_references(capsys: pytest.CaptureFixture[str]) -> None:
     assert run(["skills", "get", "orca-planner", "--json"]) == 0
     content = json.loads(capsys.readouterr().out)["result"]["content"]
     for name in names:
-        assert f"| `{name}` |" in content
+        assert re.search(rf"\| `{name}`\s*\|", content)
         assert run(["skills", "get", "orca-planner", "--reference", name, "--json"]) == 0
         result = json.loads(capsys.readouterr().out)["result"]
         assert result["reference"] == name and result["content"].startswith("# ")
