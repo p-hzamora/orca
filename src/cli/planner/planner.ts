@@ -68,7 +68,7 @@ function missingToolMessage(launch: PlannerLaunch): string {
   }
   return [
     'orca planner could not find a planner engine: no bundled engine and no `orca-planner` on PATH.',
-    'Install the standalone CLI (`uv tool install orca-planner`) or reinstall Orca.'
+    'Reinstall Orca, or put an orca-planner on PATH (for example `uv tool install --editable <engine checkout>`).'
   ].join('\n')
 }
 
