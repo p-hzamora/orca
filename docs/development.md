@@ -181,9 +181,24 @@ uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store plan
 uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store task list --json
 ```
 
+### Plan list, plan delete and task edit
+
+The board uses these CLI commands; try them on a throwaway store (`request.md` and `new.md` are any text files):
+
+```bash
+uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store plan create demo request.md --no-hitl --yes --json
+uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store plan list --json
+uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store task edit demo --request new.md --yes --json
+uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store plan delete demo --json
+uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store plan delete demo --force --json
+uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store plan delete demo --force --yes --json
+```
+
+Expected, in order: `plan list` returns `{"plans":[{"plan_id","open","hitl","task_count","finished_count"}]}`; `task edit` returns `outcome` `edited` (or `unchanged`); `plan delete` on unfinished work is refused with `plan_unfinished`; with `--force` and no `--yes` it is refused with `confirmation_required` and `metadata` holding the dry-run counts (`tasks`, `links`, `evidence_files`, `pins`, `runs`, `receipt`); with `--yes` it returns `outcome` `deleted`. `plan_finished`, `plan_bound` and `plan_step_active` are the other refusals; `plan_step_active` is never bypassed. `task edit` is refused with `task_started` or `plan_sealed`.
+
 ### Planner tab (board)
 
-`components/planner/board/` is the Planner tab feature; `panels/BoardPanel.tsx` mounts `PlannerBoardView`. Pure logic lives in `board.ts` (columns, cards, instance path grouping) and `execute.ts`; `execute-flow.ts` uses the shared ports, wired in `flows.ts`. Tasks are not edited or deleted from the board: the CLI cannot do either for a task that belongs to a plan. The board polls through `useCli` from `lib/`. No new IPC channels: everything goes through `window.api.planner.run`.
+`components/planner/board/` is the Planner tab feature; `panels/BoardPanel.tsx` mounts `PlannerBoardView`. Pure logic lives in `board.ts` (columns, cards, instance path grouping) and `execute.ts`; `execute-flow.ts` uses the shared ports, wired in `flows.ts`. Execute reads `plan_id` from the task JSON (`Task.plan_id`, null for an orphan task, which blocks Execute with `no-plan`); there is no `.orca-planner/plans/` lookup and no `taskPlans` IPC. The plan picker lists `plan list --json` (`src/shared/planner/plan-list.ts`, `use-plans.ts`, `PlanPicker.tsx`). Delete plan (`delete-plan-flow.ts`, `use-delete-plan.ts`, `DeletePlanDialog.tsx`) runs `plan delete ID --force` without `--yes` to read the dry run from the `confirmation_required` metadata (`plan-delete.ts`), then `plan delete ID --yes`; `plan_unfinished`, `plan_finished` and `plan_bound` are shown as returned and offer a second confirmation before `--yes --force`; `plan_step_active` never offers force. Edit task (`edit-task-flow.ts`, `use-edit-task.ts`, `EditTaskDialog.tsx`) runs `task edit ID --request @file:request.md --yes` with `files: {'request.md': text}` (`task-edit.ts`); the gate is learned from the CLI refusals `task_started` and `plan_sealed` and shown verbatim. Delete task is disabled for a task in a plan and points to Delete plan. The board polls through `useCli` from `lib/`. No new IPC channels: everything goes through `window.api.planner.run`.
 
 Execute design: the GUI does not dispatch steps. `ExecuteTask` opens only the coordinator terminal (`terminal.createAgentSession`, background); the coordinator owns Run creation and dispatch, and its prompt names the worker `--model` (and `--effort`). Models missing from the Orca catalog fall back to the catalog's first model. This replaced an earlier GUI-side dispatch loop that failed with `Missing option '--run'`, since no Run exists before the coordinator starts.
 
@@ -192,6 +207,7 @@ Verify:
 ```bash
 ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/board/board.test.ts src/renderer/src/components/planner/board/execute.test.ts --maxWorkers=2
 ORCA_BACKGROUND_LAUNCH=1 pnpm test src/shared/planner/cli-allow-list.test.ts src/main/ipc/planner/planner-cli.test.ts --maxWorkers=2
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/shared/planner/plan-list.test.ts src/shared/planner/plan-delete.test.ts src/shared/planner/task-edit.test.ts --maxWorkers=2
 pnpm tc:node && pnpm tc:web
 pnpm check:dead-classes
 ```

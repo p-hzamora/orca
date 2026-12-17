@@ -27,7 +27,7 @@ Click **Save**, then **Try again**.
 
 The Planner tab shows one task at a time as a board with six columns: Blocked, Ready, In progress, Needs you, Failed and Done. It polls the CLI, so changes made by agents or by `orca-planner` in another terminal appear without a reload. Polling pauses while the window is hidden.
 
-Pick a task from the task picker, or create one with **New task**: choose a workflow and version, fill in its parameters and set **Human in the loop**. Click a card to open the step drawer.
+Pick a plan from the plan picker (it lists every plan from `orca-planner plan list` with its finished and total tasks, and whether it is open), then a task of that plan from the task picker. Create one with **New task**: choose a workflow and version, fill in its parameters and set **Human in the loop**. Click a card to open the step drawer.
 
 In the step drawer you can:
 
@@ -38,8 +38,10 @@ In the step drawer you can:
 
 Task actions:
 
-- **Execute task**: pick the coordinator and worker agent, model and effort. Orca opens a background coordinator terminal; the coordinator creates the Run and dispatches ready steps with the worker model. The button is disabled when nothing is ready or outside Orca. If no repository is configured, Orca asks for one.
-- A task that belongs to a plan cannot be edited or deleted here: the CLI has no command for it.
+- **Execute task**: pick the coordinator and worker agent, model and effort. Orca opens a background coordinator terminal; the coordinator creates the Run and dispatches ready steps with the worker model. The coordinator works on the task's own plan, which Orca reads from the task (`plan_id`), so a task whose ID differs from its plan's works, on the file and SQLite stores alike. The button is disabled, with a reason, when nothing is ready, outside Orca, or when the task has no plan ("This task has no plan: Execute needs one."). If no repository is configured, Orca asks for one.
+- **Edit task**: change the request of a task that has not started. Orca asks for confirmation, then runs `orca-planner task edit`, so the task keeps its ID and nothing is deleted and recreated. If the CLI refuses (work has started on the task, or its plan is compiled), the dialog shows the CLI's message as returned, and Edit task stays disabled with that reason.
+- **Delete plan**: removes a whole plan with `orca-planner plan delete`. The confirm dialog first shows what the CLI would remove: tasks, evidence files, pins and runs. If the plan has unfinished tasks, is finished or is bound to a workspace, the CLI refuses and the dialog shows its message as returned; **Delete anyway** then asks a second time before it runs the delete with `--force`. A plan with a claimed step is never deleted: the message is shown and there is no force option.
+- **Delete task** stays disabled for a task in a plan, with the reason "Delete the plan instead: use Delete plan."
 
 For tasks with sub-workflows, the **Instances** menu filters cards by instance path (for example `first.build`), and **Group by instance** adds a heading per instance.
 
