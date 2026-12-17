@@ -1,6 +1,6 @@
 /** Links of an orca-planner plan file and the one edit the GUI makes to it: a link's `mode`. */
-import { isMap, isScalar, isSeq, parseDocument } from 'yaml'
-import type { Document } from 'yaml'
+import { isMap, isNode, isScalar, isSeq, parseDocument } from 'yaml'
+import type { Document, YAMLMap } from 'yaml'
 
 export type LinkMode = 'after-output' | 'after-task'
 
@@ -162,10 +162,32 @@ export function setLinkModeInText(
   if (current === undefined && mode === 'after-output') {
     return { ok: true, text }
   }
+  const inserted = insertModeKey(text, item, mode)
+  if (inserted !== null) {
+    return { ok: true, text: inserted }
+  }
   item.set('mode', mode)
   // A key that was absent can only be added by re-serialising; refuse when that reflows the file.
   const unchangedElsewhere = String(parseDocument(text)) === text
   return unchangedElsewhere ? { ok: true, text: String(doc) } : { ok: false, error: 'write_failed' }
+}
+
+/** Adds an absent `mode` key as plain text after the entry's last pair, so aligned files keep their layout. */
+function insertModeKey(text: string, item: YAMLMap, mode: LinkMode): string | null {
+  const start = item.range?.[0]
+  const lastValue = item.items.at(-1)?.value
+  const valueRange = isNode(lastValue) ? lastValue.range : null
+  if (start === undefined || !valueRange) {
+    return null
+  }
+  const at = trimEnd(text, start, valueRange[1])
+  if (item.flow) {
+    return text.slice(at).trimStart().startsWith('}')
+      ? `${text.slice(0, at)}, mode: ${mode}${text.slice(at)}`
+      : null
+  }
+  const column = start - (text.lastIndexOf('\n', start - 1) + 1)
+  return `${text.slice(0, at)}\n${' '.repeat(column)}mode: ${mode}${text.slice(at)}`
 }
 
 /** End of the value proper: the scalar range may include trailing spaces. */

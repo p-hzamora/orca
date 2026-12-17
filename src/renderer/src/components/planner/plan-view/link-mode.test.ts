@@ -47,4 +47,27 @@ describe('setLinkModeInText [new]', () => {
       error: 'invalid_file'
     })
   })
+
+  it('adds an absent mode as text, keeping aligned flow entries and block entries byte-identical elsewhere', () => {
+    const text = `id: demo
+tasks:
+  api:      {request: r/api.md,      workflow: p@1}
+  backend:  {request: r/backend.md,  workflow: c@1}
+links:
+  - {from: api, to: backend, outputs: [contract]}
+  - from: backend
+    to: api
+    outputs: [x]
+`
+    const flow = setLinkModeInText(text, 'api', 'backend', 'after-task')
+    expect(flow).toEqual({
+      ok: true,
+      text: text.replace('outputs: [contract]}', 'outputs: [contract], mode: after-task}')
+    })
+    const block = setLinkModeInText(text, 'backend', 'api', 'after-task')
+    expect(block).toEqual({
+      ok: true,
+      text: `${text}    mode: after-task\n`
+    })
+  })
 })

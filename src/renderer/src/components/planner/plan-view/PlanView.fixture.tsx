@@ -1,5 +1,7 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import type { PlanLink } from '../../../../../shared/planner/plan-link-mode'
+import { buildLinkView } from './link-view'
+import PlanGraph from './PlanGraph'
 import { PlanLinksTable } from './PlanLinksTable'
 import { PlanTaskList } from './PlanTaskList'
 
@@ -9,6 +11,17 @@ const LINKS: readonly PlanLink[] = [
 ]
 
 const noop = (): void => {}
+
+const GRAPH_VIEW = buildLinkView({ taskIds: ['api', 'ui', 'docs'], links: LINKS })
+
+function GraphFixture(): React.JSX.Element {
+  return <PlanGraph view={GRAPH_VIEW} />
+}
+
+export const graph = defineFixture({
+  width: 560,
+  render: () => <GraphFixture />
+})
 
 export const ready = defineFixture({
   width: 560,

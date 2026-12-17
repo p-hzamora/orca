@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ReactFlow, type Edge, type Node } from '@xyflow/react'
+import { Position, ReactFlow, type Edge, type Node } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import type { LinkView } from './link-view'
 
@@ -10,6 +10,8 @@ export default function PlanGraph({ view }: { readonly view: LinkView }): React.
       view.nodes.map((node) => ({
         id: node.id,
         position: { x: node.x, y: node.y },
+        sourcePosition: Position.Right,
+        targetPosition: Position.Left,
         data: { label: node.id }
       })),
     [view]
