@@ -5,6 +5,10 @@ description: Open the Planner page from the Tasks header to work with the extern
 
 The Planner page is Orca's front end for the external `orca-planner` CLI. It has Workflows, Steps and Planner tabs and shows the CLI version and the plan store path.
 
+## Plans, tasks and steps
+
+Work is organised as plan > task > step. A **plan** holds one or more **tasks** and the links between them. A **task** runs a workflow made of **steps**. A single request is a plan with one task. A reusable step definition is still called a step (`step@V`).
+
 ## Open the Planner
 
 1. Install the CLI so `orca-planner` is on your `PATH`: `uv tool install orca-planner`. Check it with `orca-planner --version`.
@@ -21,24 +25,45 @@ Click **Save**, then **Try again**.
 
 ## Planner tab: the board
 
-The Planner tab shows one plan at a time as a board with six columns: Blocked, Ready, In progress, Needs you, Failed and Done. It polls the CLI, so changes made by agents or by `orca-planner` in another terminal appear without a reload. Polling pauses while the window is hidden.
+The Planner tab shows one task at a time as a board with six columns: Blocked, Ready, In progress, Needs you, Failed and Done. It polls the CLI, so changes made by agents or by `orca-planner` in another terminal appear without a reload. Polling pauses while the window is hidden.
 
-Pick a plan from the plan picker, or create one with **New plan**: choose a workflow and version, fill in its parameters and set **Human in the loop**. Click a card to open the task drawer.
+Pick a task from the task picker, or create one with **New task**: choose a workflow and version, fill in its parameters and set **Human in the loop**. Click a card to open the step drawer.
 
-In the task drawer you can:
+In the step drawer you can:
 
-- **Claim** a ready task, then **Complete** it with notes and evidence. Evidence is a flat list of file paths; the CLI stores each file under `evidence/<task>/<task>-1/`.
-- **Fail** or **Retry** a task.
+- **Claim** a ready step, then **Complete** it with notes and evidence. Evidence is a flat list of file paths; the CLI stores each file under `evidence/<step>/<step>-1/`.
+- **Fail** or **Retry** a step.
 - **Approve** a gate, or **Decide** with an optional reason. On a loop gate, choosing retry with a reason reopens the loop and records the reason.
 - Open **Brief** to see the full message an executor receives, and copy the `orca-planner orca dispatch ... --model <model>` command.
 
-Plan actions:
+Task actions:
 
-- **Edit plan** (pencil on the plan header): change parameters and the human-in-the-loop flag. It is disabled once any task has started.
-- **Delete plan**: the dialog lists what is removed. A plan with unfinished work needs **Delete unfinished work** ticked first.
-- **Execute plan**: pick the coordinator and worker agent, model and effort. Orca opens a background coordinator terminal; the coordinator creates the Run and dispatches ready tasks with the worker model. The button is disabled when nothing is ready or outside Orca. If no repository is configured, Orca asks for one.
+- **Execute task**: pick the coordinator and worker agent, model and effort. Orca opens a background coordinator terminal; the coordinator creates the Run and dispatches ready steps with the worker model. The button is disabled when nothing is ready or outside Orca. If no repository is configured, Orca asks for one.
+- A task that belongs to a plan cannot be edited or deleted here: the CLI has no command for it.
 
-For plans with sub-workflows, the **Instances** menu filters cards by instance path (for example `first.build`), and **Group by instance** adds a heading per instance.
+For tasks with sub-workflows, the **Instances** menu filters cards by instance path (for example `first.build`), and **Group by instance** adds a heading per instance.
+
+## Plan view
+
+The plan view shows a whole plan: its tasks, each with its steps and their status (Pending, Running, Completed, Failed, Skipped or Split), and a graph of the links between tasks.
+
+1. Enter a **Plan ID** and click **Show plan**, or use **Open plan file** (or **Choose file**) for a plan file in your project folder.
+1. Read the graph. Each link joins two tasks and lists the outputs that flow along it. The **Links between tasks** table lists the same links as text, and is the fallback if the graph cannot load.
+1. Each link has a **Mode**: **After output** (the next task starts when the outputs it needs exist) or **After task** (it starts when the whole task is done).
+
+You can change a link's mode only for a plan file that is not compiled yet: pick the mode on the link and the file is updated, touching only that line. After `orca-planner plan compile` the plan is sealed, the mode is read-only and the view says "Plan is sealed". Plan files and link modes work on this computer only, not on a remote host.
+
+## Start a plan from a new workspace
+
+In the new workspace dialog, turn on **Set as Planner**, name the **Plan**, write the **Request** and pick whether to be asked before approvals and decisions. The workspace is named `plan-<id>` and coordinates that plan with `orca-planner`. Orca refuses to delete a workspace that is still running a plan: finish or delete its tasks on the Planner board first.
+
+To try the CLI side without touching your real store, use a throwaway one:
+
+```bash
+orca-planner --store /tmp/demo-store plan create demo request.md --no-hitl --yes
+orca-planner --store /tmp/demo-store plan show demo
+orca-planner --store /tmp/demo-store task list
+```
 
 ## Workflows tab
 
@@ -49,7 +74,7 @@ The Workflows tab is a canvas editor for reusable workflows. Pick a workflow fro
 - **Sub-workflows**: open `feature-tdd` and click **Expand the sub-workflow in place** on its sub-workflow node. The child steps appear inside a dashed frame with entry and exit ports. Collapse it the same way.
 - **Inspector**: select a node to set its **Worker override** (agent, model and effort), or for a role node its **Variant**. Select the background to edit the workflow's `str` parameters and their values.
 - **Page control and fold**, **align and snap**, and the **Legend** help with large graphs.
-- **Validate** runs `orca-planner workflow validate` on the draft and shows the result in a toast. **Save new version** creates or edits the workflow; saving a tested or pinned version writes the next version. **Delete** asks for confirmation and is refused by the CLI while a plan pins the workflow.
+- **Validate** runs `orca-planner workflow validate` on the draft and shows the result in a toast. **Save new version** creates or edits the workflow; saving a tested or pinned version writes the next version. **Delete** asks for confirmation and is refused by the CLI while a task pins the workflow.
 
 - **Group selection**: right-drag a box (or Shift-click) to pick connected steps, then right-click a picked step or the frame over the picks, or use the **Group selection** button. The dialog names the new workflow and its store; the steps move into it and one sub-workflow node takes their place. A selection that cannot become one node says why.
 - **Import from image**: choose, drop or paste a diagram image (PNG, JPEG, WEBP, GIF or SVG, up to 5 MB). An Orca worker reads it; name the new workflow and **Create draft** saves it as a draft with placeholder steps.
@@ -60,19 +85,19 @@ To check it works: open a workflow, drag a node, reload the window and the node 
 
 ## Steps tab
 
-The Steps tab lists every step in the orca-planner store. Search by text, and filter by scope: **All**, **Project** or **User** (your choice is remembered).
+The Steps tab lists every step definition in the orca-planner store. Search by text, and filter by scope: **All**, **Project** or **User** (your choice is remembered).
 
 Select a step to open it. Tabs: **Edit**, **YAML** and **Brief**.
 
 - **Edit**: id, kind, profile, description, prompt, inputs, outputs, writes, forbidden reads, tools, optional skills, params and done-when checks. Under **Role and variant** set the role (`implements`) and the variant; give both or neither. Under **Worker** pick the agent, model and effort the step runs with.
 - **Prompt**: type `/` to mention a skill and `@` to mention an agent. Mentions not marked optional become the step's required skills and agents.
-- **Brief**: the message an executor receives for that step version (`orca-planner step brief ID@VERSION`).
+- **Brief**: the message an executor receives for that step version.
 
 Actions:
 
-- **Save** validates the step, then creates or edits it. Saving a pinned step writes the next version. A task needs at least one done-when check.
+- **Save** validates the step, then creates or edits it. Saving a pinned step writes the next version. A step needs at least one done-when check.
 - **Delete** removes a step after a confirmation.
-- **Prune** removes old versions in each store after a confirmation, and reports what was removed and which versions stay because plans use them.
+- **Prune** removes old versions in each store after a confirmation, and reports what was removed and which versions stay because tasks use them.
 
 Every action runs through the CLI. If it fails, the toast shows the CLI error code and its next steps (for example `step_exists`).
 

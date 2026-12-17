@@ -73,7 +73,7 @@ The Planner page (Tasks header button) drives the external `orca-planner` CLI. U
 - `src/preload/api/planner/`: exposes `window.api.planner`.
 - `src/renderer/src/components/planner/`: page, button, dev log, `lib/` adapters and shared pieces. Layout and import rules: [Planner frontend boundaries](#planner-frontend-boundaries).
 
-`planner:run` accepts only a non-empty array of strings starting with an allow-listed group (`plan task decision workflow step instructions program orca import`). `--store`, `--backend` and `--env-file` are refused; `import` takes only known flags and uploaded `@file:NAME` documents. Main runs the CLI with an argv array and no shell.
+`planner:run` accepts only a non-empty array of strings starting with an allow-listed group (`task step decision workflow step-definition instructions plan orca import`). `--store`, `--backend` and `--env-file` are refused; `import` takes only known flags and uploaded `@file:NAME` documents. Main runs the CLI with an argv array and no shell.
 
 ### Planner frontend boundaries
 
@@ -92,7 +92,7 @@ The Planner page (Tasks header button) drives the external `orca-planner` CLI. U
 
 ### Steps tab
 
-`components/planner/steps/` is the Steps tab feature, mounted by `panels/StepsPanel.tsx`; `components/planner/mentions/` is the `/skill` and `@agent` textarea (catalog via `window.api.planner.catalog()`). Pure logic: `domain/step-model.ts` (step YAML parse/serialize, required skills and agents from the prompt), `steps/prune.ts`, `mentions/model/query.ts`. Mention behaviour is in hooks under `mentions/model/` (`useMentionSuggestions`, `useMentionLinks`, and `useOverlayAlignment`, `useHighlightRanges`, `useMentionHover` for the highlight copy); the step editor's is in `steps/use-step-draft.ts` and `steps/use-save-step.ts`. Saves send the YAML as `files: {'step.yaml': text}` and run `step validate`, then `step create|edit ID --from @file:step.yaml --yes`. No new IPC channels.
+`components/planner/steps/` is the Steps tab feature, mounted by `panels/StepsPanel.tsx`; `components/planner/mentions/` is the `/skill` and `@agent` textarea (catalog via `window.api.planner.catalog()`). Pure logic: `domain/step-model.ts` (step YAML parse/serialize, required skills and agents from the prompt), `steps/prune.ts`, `mentions/model/query.ts`. Mention behaviour is in hooks under `mentions/model/` (`useMentionSuggestions`, `useMentionLinks`, and `useOverlayAlignment`, `useHighlightRanges`, `useMentionHover` for the highlight copy); the step editor's is in `steps/use-step-draft.ts` and `steps/use-save-step.ts`. Saves send the YAML as `files: {'step.yaml': text}` and run `step-definition validate`, then `step-definition create|edit ID --from @file:step.yaml --yes`. No new IPC channels.
 
 Gotchas:
 
@@ -136,7 +136,6 @@ Verify:
 ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/workflows/model/model.test.ts src/renderer/src/components/planner/workflows/model/route.test.ts src/renderer/src/components/planner/workflows/model/layout.test.ts --maxWorkers=2
 pnpm tc:web
 pnpm check:dead-classes
-orca-planner workflow show feature-tdd --json
 ```
 
 Extras tests (group use case, SVG render round trip, layout `clean()` and save/load):
@@ -147,18 +146,51 @@ ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/workflows
 
 Rendered proofs for the extras (Electron on an isolated profile, CDP state): right-click on a node and on the gap inside a box-selection frame opens **Group into a new workflow**; grouping creates the workflow and a `workflow:ID@1` node in the parent and `workflow validate` passes; importing an SVG gives a 12-node draft; dragging a node and reloading keeps its position; Save SVG writes valid XML. Not exercised: copy SVG/PNG, save PNG, PDF print (blocks on the native dialog), raster import. Screenshots hang in hidden launches, so evidence is DOM and CLI output.
 
-Rendered proofs (throwaway store, hidden renderer): `feature-tdd` expands to 23 nodes; Validate toasts "feature-tdd is valid"; Save toasts "Saved feature-tdd as version 7" and `orca-planner workflow show feature-tdd` reports version 7.
+Rendered proofs (throwaway store, hidden renderer): `feature-tdd` expands to 23 nodes; Validate toasts "feature-tdd is valid"; Save toasts "Saved feature-tdd as version 7" and the CLI reports version 7.
 
-### Planner tab (board)
+### Naming
 
-`components/planner/board/` is the Planner tab feature; `panels/BoardPanel.tsx` mounts `PlannerBoardView`. Pure logic lives in `board.ts` (columns, cards, instance path grouping), `edit.ts` and `execute.ts`; flows (`edit-flow.ts`, `execute-flow.ts`) use the shared ports, wired in `flows.ts`. The board polls through `useCli` from `lib/`. No new IPC channels: everything goes through `window.api.planner.run`.
+The planner uses plan > task > step. A plan holds tasks and the links between them; a task runs a workflow made of steps; `step-definition` is the reusable definition of a step (`step@V`). A single request is a plan with one task. The CLI has no fallback to the old names (program > plan > task), and neither does the GUI: no `--program`, no `programs/` folder, no old JSON keys. Store folders are `plans/` and `tasks/`; the workspace that coordinates a plan is named `plan-<id>` and its receipt is `plan-<id>.json`.
 
-Execute design: the GUI does not dispatch tasks. `ExecutePlan` opens only the coordinator terminal (`terminal.createAgentSession`, background); the coordinator owns Run creation and dispatch, and its prompt names the worker `--model` (and `--effort`). Models missing from the Orca catalog fall back to the catalog's first model. This replaced an earlier GUI-side dispatch loop that failed with `Missing option '--run'`, since no Run exists before the coordinator starts.
+### Plan view
+
+`components/planner/plan-view/` is the Plan view, mounted by `panels/PlanPanel.tsx` (plan picker, **Show plan**, **Open plan file**). `PlanView` shows the tasks of one plan with their steps and status, and a graph of the links. Rules:
+
+- The graph comes from the `links` of `plan show --json` (`from_task`, `to_task`, `outputs`, `mode`, `metadata`) through `link-view.ts`. The `mermaid` field is never parsed.
+- `link-mode.ts` and `src/shared/planner/plan-link-mode.ts` read and set a link's `mode` (`after-output` or `after-task`) in an uncompiled plan file. Only that key changes: an absent key is added as text, so the rest of the file keeps its layout.
+- A sealed (compiled) plan shows the mode read-only with the reason "Plan is sealed". The CLI has no command to edit a link.
+- Writes go through two IPC calls, `window.api.planner.readPlanFile` and `setLinkMode` (`planner-link-mode.ts` in main). Main checks the path is inside the project folder and refuses a sealed plan. They are disabled for a remote host, with a visible reason.
+- The graph loads lazily behind `PlanGraphBoundary`; if it fails, the links table still lists every link.
 
 Verify:
 
 ```bash
-ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/board/board.test.ts src/renderer/src/components/planner/board/edit.test.ts src/renderer/src/components/planner/board/execute.test.ts --maxWorkers=2
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/plan-view/link-view.test.ts src/renderer/src/components/planner/plan-view/link-mode.test.ts src/main/ipc/planner/planner-link-mode.test.ts --maxWorkers=2
+pnpm fixtures:shot planner__plan-view__PlanView--graph
+```
+
+A new workspace coordinates a plan: `new-workspace/composer/` (`PlannerPlanFields.tsx`, `use-planner-handoff.ts`, `PlannerHandoffSwitch.tsx`) runs `orca start PLAN_ID` and `plan bind`, and `lib/work-items/planner-handoff-prompt.ts` writes the prompt in plan/task/step words.
+
+Rendered check against the real CLI (hidden renderer, isolated profile, seeded store): a compiled plan with two linked tasks shows both tasks, both links with their modes (`after-output`, `after-task`) and the step statuses; the mode controls are disabled with "Plan is sealed". On an uncompiled plan file, changing a link to **After task** changed one line (`outputs: [contract]` became `outputs: [contract], mode: after-task`) and `plan compile` kept it. Screenshots hang in hidden launches, so this evidence is DOM text; the graph itself is shown by `pnpm fixtures:shot`. Not checked: step statuses other than Pending in the real app.
+
+Seed a throwaway store with the new CLI (never the global `orca-planner`, never your real store):
+
+```bash
+uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store plan create demo request.md --no-hitl --yes --json
+uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store plan show demo --json
+uv run --project /path/to/orca-planner orca-planner --store /tmp/demo-store task list --json
+```
+
+### Planner tab (board)
+
+`components/planner/board/` is the Planner tab feature; `panels/BoardPanel.tsx` mounts `PlannerBoardView`. Pure logic lives in `board.ts` (columns, cards, instance path grouping) and `execute.ts`; `execute-flow.ts` uses the shared ports, wired in `flows.ts`. Tasks are not edited or deleted from the board: the CLI cannot do either for a task that belongs to a plan. The board polls through `useCli` from `lib/`. No new IPC channels: everything goes through `window.api.planner.run`.
+
+Execute design: the GUI does not dispatch steps. `ExecuteTask` opens only the coordinator terminal (`terminal.createAgentSession`, background); the coordinator owns Run creation and dispatch, and its prompt names the worker `--model` (and `--effort`). Models missing from the Orca catalog fall back to the catalog's first model. This replaced an earlier GUI-side dispatch loop that failed with `Missing option '--run'`, since no Run exists before the coordinator starts.
+
+Verify:
+
+```bash
+ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/board/board.test.ts src/renderer/src/components/planner/board/execute.test.ts --maxWorkers=2
 ORCA_BACKGROUND_LAUNCH=1 pnpm test src/shared/planner/cli-allow-list.test.ts src/main/ipc/planner/planner-cli.test.ts --maxWorkers=2
 pnpm tc:node && pnpm tc:web
 pnpm check:dead-classes
