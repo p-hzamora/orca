@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, useTransition } from 'react'
-import { Plus } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { toastOk } from '../lib/toasts'
@@ -13,11 +13,10 @@ import { ExecuteTask } from './ExecuteTask'
 import { instructionsForTask, toInstructions, type Instructions } from './execute'
 import { plannerFlows } from './flows'
 import { NewTaskForm } from './NewTaskForm'
-import { PlanPicker } from './PlanPicker'
 import { TaskActionReasons, TaskActions } from './TaskActions'
 import { TaskHeader } from './TaskHeader'
 import { StepDrawer } from './StepDrawer'
-import { useBoard } from './use-board'
+import type { BoardState } from './use-board'
 import { useBoardCards } from './use-board-cards'
 import { useEditGate } from './use-edit-gate'
 
@@ -45,13 +44,15 @@ function nextText(actions: readonly NextAction[], finished: boolean, t: Translat
     .join(' · ')
 }
 
+/** One task of the shown plan as its steps and gates; Back returns to the plan's tasks. */
 export function PlannerBoardView({
-  renderPlanPanel
+  board,
+  onBack
 }: {
-  renderPlanPanel(taskId: string): React.ReactNode
+  board: BoardState
+  onBack: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const board = useBoard()
   const { list, task: taskQuery, events, instructions: rawInstructions, selectedId } = board
   const tasks = list.data?.tasks ?? []
   const task = taskQuery.data
@@ -84,12 +85,6 @@ export function PlannerBoardView({
   }, [rawInstructions.data, task])
   const openCard: Card | undefined = view.all.find((c) => c.key === openKey)
 
-  const selectPlan = (planId: string | null): void => {
-    board.selectPlan(planId)
-    setOpenKey(null)
-    setInstancePath(null)
-  }
-
   const pick = (id: string): void => {
     board.select(id)
     setOpenKey(null)
@@ -107,12 +102,13 @@ export function PlannerBoardView({
     >
       <BoardToolbar
         planPicker={
-          <PlanPicker
-            plans={board.plans}
-            selectedPlanId={board.selectedPlanId}
-            hasOrphans={board.hasOrphans}
-            onSelect={selectPlan}
-          />
+          <Button type="button" variant="ghost" size="toolbar" onClick={onBack}>
+            <ArrowLeft className="size-3.5" aria-hidden />
+            <span className="max-w-48 truncate font-mono">
+              {board.selectedPlanId ?? t('planner.board.noPlan', 'No plan')}
+            </span>
+            <span className="sr-only">{t('planner.planBoard.back', 'Back to the plan')}</span>
+          </Button>
         }
         tasks={board.tasksInPlan}
         selectedId={selectedId}
@@ -189,7 +185,6 @@ export function PlannerBoardView({
               />
             }
           />
-          {renderPlanPanel(task.id)}
           <div className="min-h-0 flex-1 scrollbar-sleek overflow-auto p-(--rail-page-gutter)">
             <div className="grid min-h-0 min-w-[1000px] grid-cols-6 gap-2.5">
               {COLUMNS.map((column) => {
@@ -243,6 +238,7 @@ export function PlannerBoardView({
           onDeleted={() => {
             setDeletingPlan(false)
             toastOk(t('planner.board.deleteDone', 'Plan deleted'))
+            onBack()
             void board.refetchAll()
           }}
         />
@@ -253,7 +249,9 @@ export function PlannerBoardView({
         onOpenChange={setCreating}
         onCreated={(created) => {
           board.selectPlan(created.planId)
-          pick(created.taskId)
+          board.openTask(created.taskId)
+          setOpenKey(null)
+          setInstancePath(null)
           void board.refetchAll()
         }}
       />
