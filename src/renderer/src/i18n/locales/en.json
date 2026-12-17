@@ -35595,7 +35595,8 @@
       },
       "title": "Planner board",
       "topLevel": "top level",
-      "unassigned": "unassigned"
+      "unassigned": "unassigned",
+      "inPlanReason": "This task belongs to a plan: the CLI cannot edit or delete it, and has no command to delete a plan."
     },
     "brief": {
       "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
@@ -35696,7 +35697,8 @@
       "blocked": {
         "done": "This task is done: nothing is left to execute.",
         "nothingReady": "Nothing is ready: no step can be dispatched right now.",
-        "outsideOrca": "Execute task runs only inside Orca."
+        "outsideOrca": "Execute task runs only inside Orca.",
+        "noPlan": "The plan of this task was not found in the project plan store."
       },
       "button": "Execute task",
       "cancelTargets": "Cancel",

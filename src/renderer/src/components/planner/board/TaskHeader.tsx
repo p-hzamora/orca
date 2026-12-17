@@ -1,42 +1,31 @@
+import { useId } from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Task } from '../../../../../shared/planner/planner-types'
-import type { EditEligibility } from './edit'
 
 export function TaskHeader({
   task,
-  eligibility,
   progress,
   next,
-  onEdit,
-  onDelete,
   execute
 }: {
   task: Task
-  eligibility: EditEligibility | null
   progress: { done: number; total: number }
   next: string
-  onEdit: () => void
-  onDelete: () => void
   execute: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const { done, total } = progress
-  const canEdit = eligibility?.allowed === true
+  const reasonId = useId()
   const editButton = (
     <Button
       type="button"
       variant="outline"
       size="toolbar"
-      aria-disabled={canEdit ? undefined : true}
-      onClick={() => {
-        if (canEdit) {
-          onEdit()
-        }
-      }}
+      aria-disabled
+      aria-describedby={reasonId}
     >
       <Pencil className="size-3.5" aria-hidden />
       {t('planner.board.edit', 'Edit task')}
@@ -72,28 +61,26 @@ export function TaskHeader({
           </span>
         </div>
         <div className="ml-auto flex items-center gap-1.5">
-          {eligibility && !eligibility.allowed ? (
-            <Tooltip>
-              <TooltipTrigger asChild>{editButton}</TooltipTrigger>
-              <TooltipContent side="bottom">
-                {t(eligibility.reasonKey, eligibility.reasonDefault)}
-              </TooltipContent>
-            </Tooltip>
-          ) : (
-            editButton
-          )}
+          {editButton}
           {execute}
           <Button
             type="button"
             variant="outline"
             size="icon-toolbar"
             aria-label={t('planner.board.delete', 'Delete task')}
-            onClick={onDelete}
+            aria-disabled
+            aria-describedby={reasonId}
           >
             <Trash2 className="size-3.5" aria-hidden />
           </Button>
         </div>
       </div>
+      <p id={reasonId} className="text-xs text-muted-foreground">
+        {t(
+          'planner.board.inPlanReason',
+          'This task belongs to a plan: the CLI cannot edit or delete it, and has no command to delete a plan.'
+        )}
+      </p>
       <p className="text-xs text-muted-foreground">
         <span className="font-medium text-foreground">{t('planner.board.next', 'Next')}: </span>
         {next}

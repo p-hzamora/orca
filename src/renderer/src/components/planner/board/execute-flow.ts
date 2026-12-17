@@ -8,6 +8,7 @@ import {
   buildCoordinatorPrompt,
   coordinatorSteps,
   dispatchSteps,
+  instructionsForTask,
   missingTargets,
   toInstructions,
   validTargetValue
@@ -49,11 +50,13 @@ async function resolveRepo(
 export async function executeTask(
   id: string,
   ports: ExecutePorts,
-  models: ExecuteModels
+  models: ExecuteModels,
+  planId: string = id
 ): Promise<ExecuteResult> {
   try {
-    const instructions = toInstructions(
-      await ports.run<unknown>(['instructions', id, '--json'], { quiet: true })
+    const instructions = instructionsForTask(
+      toInstructions(await ports.run<unknown>(['instructions', planId, '--json'], { quiet: true })),
+      id
     )
     const steps = dispatchSteps(instructions)
     if (steps.length === 0 && coordinatorSteps(instructions).length === 0) {
@@ -76,7 +79,7 @@ export async function executeTask(
       ...(models.effort ? { effort: models.effort } : {})
     }
     await ports.startCoordinator(
-      buildCoordinatorPrompt({ task: id, models, steps }),
+      buildCoordinatorPrompt({ task: id, plan: planId, models, steps }),
       target,
       models.coordinator
     )

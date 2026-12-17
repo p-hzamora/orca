@@ -9,6 +9,7 @@ export const plannerApi: PlannerApi = {
   layouts: (id) => ipcRenderer.invoke(C.layouts, id),
   saveLayout: (id, layout) => ipcRenderer.invoke(C.layoutSave, id, layout),
   planBindings: () => ipcRenderer.invoke(C.planBindings),
+  taskPlans: () => ipcRenderer.invoke(C.taskPlans),
   pickPlanFile: () => ipcRenderer.invoke(C.pickPlanFile),
   readPlanFile: (planFile) => ipcRenderer.invoke(C.readPlanFile, planFile),
   setLinkMode: (req) => ipcRenderer.invoke(C.setLinkMode, req),

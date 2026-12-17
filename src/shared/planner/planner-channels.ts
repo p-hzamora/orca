@@ -17,6 +17,7 @@ export const PLANNER_CHANNELS = {
   readPlanFile: 'planner:read-plan-file',
   setLinkMode: 'planner:set-link-mode',
   pickPlanFile: 'planner:pick-plan-file',
+  taskPlans: 'planner:task-plans',
   settingsGet: 'planner:settings-get',
   settingsSet: 'planner:settings-set'
 } as const
@@ -43,6 +44,9 @@ export type PlannerSettings = {
   executeModels: ExecuteModels | null
 }
 
+/** The plan a task belongs to, from the plan store. */
+export type TaskPlan = { task: string; plan: string }
+
 /** An orca-planner plan bound to the Orca workspace that coordinates it. */
 export type PlanBinding = { plan: string; worktree: string }
 
@@ -59,6 +63,7 @@ export type PlannerApiShape = {
   saveLayout(id: string, layout: unknown): Promise<void>
   planBindings(): Promise<PlanBinding[]>
   pickPlanFile(): Promise<string | null>
+  taskPlans(): Promise<TaskPlan[]>
   readPlanFile(planFile: string): Promise<ReadPlanFileReply>
   setLinkMode(req: SetLinkModeRequest): Promise<SetLinkModeReply>
   orca: {

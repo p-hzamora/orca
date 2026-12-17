@@ -88,12 +88,14 @@ function ModelMenu({
 
 export function ExecuteTask({
   task,
+  planId,
   instructions,
   instructionsError,
   flows,
   onFinished
 }: {
   task: Task
+  planId: string | null
   instructions: Instructions | undefined
   instructionsError: string | undefined
   flows: PlannerFlows
@@ -138,11 +140,12 @@ export function ExecuteTask({
     }
   }, [open, flows])
 
-  const block = executeBlockReason({ inOrca, instructions })
+  const block = executeBlockReason({ inOrca, instructions, planFound: planId !== null })
   const disabled = instructions === undefined || block !== null
   const workerAgent = agentOfModel(orcaModels, models.worker)
   const prompt = buildCoordinatorPrompt({
     task: task.id,
+    plan: planId ?? task.id,
     models,
     steps: instructions ? dispatchSteps(instructions) : []
   })
@@ -159,6 +162,7 @@ export function ExecuteTask({
       new Promise((resolve) => setAsking({ missing, resolve }))
     const reply = await flows.execute({
       id: task.id,
+      planId: planId ?? task.id,
       models,
       askTargets
     })

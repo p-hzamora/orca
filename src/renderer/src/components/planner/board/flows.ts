@@ -13,6 +13,7 @@ export type PlannerFlows = {
   edit(original: TaskSpec, edited: TaskSpec): Promise<EditResult>
   execute(options: {
     id: string
+    planId: string
     models: ExecuteModels
     askTargets: TargetPrompterPort['askTargets']
   }): Promise<ExecuteResult>
@@ -28,7 +29,7 @@ async function loadEvents(id: string): Promise<TaskEvent[]> {
 
 export const plannerFlows: PlannerFlows = {
   edit: (original, edited) => editTask(original, edited, { run, loadEvents }),
-  execute: ({ id, models, askTargets }) =>
-    executeTask(id, { run, askTargets, ...OrcaAdapter, ...OrcaConfigAdapter }, models),
+  execute: ({ id, planId, models, askTargets }) =>
+    executeTask(id, { run, askTargets, ...OrcaAdapter, ...OrcaConfigAdapter }, models, planId),
   orca: { inside: insideOrca, models: listOrcaModels }
 }

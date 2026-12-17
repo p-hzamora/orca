@@ -6,11 +6,8 @@ import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { COLUMNS, nextUp, progress, type Card, type NextAction } from './board'
 import { BoardColumn } from './BoardColumn'
 import { BoardToolbar } from './BoardToolbar'
-import { DeleteTask } from './DeleteTask'
-import { EditTask } from './EditTask'
-import { editEligibility } from './edit'
 import { ExecuteTask } from './ExecuteTask'
-import { toInstructions, type Instructions } from './execute'
+import { instructionsForTask, toInstructions, type Instructions } from './execute'
 import { plannerFlows } from './flows'
 import { NewTaskForm } from './NewTaskForm'
 import { PlanPanel } from './PlanPanel'
@@ -56,23 +53,22 @@ export function PlannerBoardView(): React.JSX.Element {
   const [grouped, setGrouped] = useState(false)
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [deleting, setDeleting] = useState(false)
 
   const view = useBoardCards({ task, instancePath, search })
   const nested = view.instanceList.length > 1
   const taskEvents = events.data?.events
-  const eligibility = task && taskEvents ? editEligibility(taskEvents, task) : null
   const parsed = useMemo<{ instructions?: Instructions; error?: string }>(() => {
     if (rawInstructions.data === undefined) {
       return {}
     }
     try {
-      return { instructions: toInstructions(rawInstructions.data) }
+      return task
+        ? { instructions: instructionsForTask(toInstructions(rawInstructions.data), task.id) }
+        : {}
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) }
     }
-  }, [rawInstructions.data])
+  }, [rawInstructions.data, task])
   const openCard: Card | undefined = view.all.find((c) => c.key === openKey)
 
   const pick = (id: string): void => {
@@ -142,15 +138,13 @@ export function PlannerBoardView(): React.JSX.Element {
         <>
           <TaskHeader
             task={task}
-            eligibility={eligibility}
             progress={progress(task)}
             next={nextText(nextUp(task), task.next_step === 'review', t)}
-            onEdit={() => setEditing(true)}
-            onDelete={() => setDeleting(true)}
             execute={
               <ExecuteTask
                 key={task.id}
                 task={task}
+                planId={board.planId}
                 instructions={parsed.instructions}
                 instructionsError={parsed.error ?? rawInstructions.error?.message}
                 flows={plannerFlows}
@@ -188,26 +182,6 @@ export function PlannerBoardView(): React.JSX.Element {
           void list.refetch()
         }}
       />
-      {task && task.workflow !== null ? (
-        <EditTask
-          task={task}
-          open={editing}
-          onOpenChange={setEditing}
-          onEdit={(original, edited) => plannerFlows.edit(original, edited)}
-          onSaved={() => void board.refetchAll()}
-        />
-      ) : null}
-      {task ? (
-        <DeleteTask
-          id={task.id}
-          open={deleting}
-          onOpenChange={setDeleting}
-          onDeleted={() => {
-            setOpenKey(null)
-            void board.refetchAll()
-          }}
-        />
-      ) : null}
       {task && openCard ? (
         <StepDrawer
           task={task}
