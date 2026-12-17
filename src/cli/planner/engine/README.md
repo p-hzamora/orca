@@ -12,7 +12,7 @@ finished plan.
 
 ## Plans, tasks and steps
 
-Three levels of work, from the glossary in [CONTEXT.md](CONTEXT.md):
+Three levels of work, from the glossary in [docs/CONTEXT.md](docs/CONTEXT.md):
 
 - A **plan** is the objective: a map of tasks and the links between them. A single request is a plan
   with one task.
@@ -372,7 +372,7 @@ depends on it, and the consumer's brief reads the producer's archived output. Se
 
 ## Implementation plan
 
-[PLAN.md](PLAN.md) tracks the milestones. The agreed design for reusable step definitions,
+The agreed design for reusable step definitions,
 workflows and parallel tasks is in [docs/design/orca-planner.md](docs/design/orca-planner.md)
 and is built as milestones O1–O8.
 

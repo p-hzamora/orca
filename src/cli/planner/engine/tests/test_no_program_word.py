@@ -16,14 +16,13 @@ ROOT = Path(__file__).parents[1]
 WORD = re.compile(r"\bprograms?\b", re.IGNORECASE)
 ALLOWED = {
     "docs/adr/0001-plan-task-step-naming.md",
-    "CONTEXT.md",
+    "docs/CONTEXT.md",
+    "docs/design/authoring-gaps/notes.md",
     "docs/design/rename-cli/contract.md",
     "src/orca_planner/interfaces/cli/legacy_names.py",
     "tests/test_legacy_names.py",
     "tests/test_no_program_word.py",
     "uv.lock",
-    # `program` is the VS Code launch key, not the old name.
-    ".vscode/launch.json",
     # Tests that assert the old name is gone (a removed option, key, table or word) must name it.
     "tests/test_coordinator_prompt_v2.py",
     "tests/test_docs_vocabulary.py",

@@ -15,7 +15,7 @@ OLD_COMMAND = re.compile(
     r"\b(task (put|split|claim|complete|fail|retry|brief)|plan (events|seal)"
     r"|step (create|edit|delete|prune|latest|validate))\b"
 )
-ROOTS = ("README.md", "PLAN.md", "docs/", "skill_guides/", "skills/", "examples/")
+ROOTS = ("README.md", "docs/", "skill_guides/", "skills/", "examples/")
 SKIPPED = ("docs/design/", "docs/adr/")
 
 

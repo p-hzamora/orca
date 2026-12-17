@@ -2,7 +2,7 @@
 
 Status: approved (Q-001 to Q-004 carry defaults). Sealed: changes only by reopening the `contract` step.
 Covers R0 to R8 and AC1 to AC14 of the specification (§3, §6) and its §8 binding resolutions.
-Dependencies: `specification.md`, `CONTEXT.md`, `docs/adr/0001-plan-task-step-naming.md`, `decomposition.md`.
+Dependencies: `specification.md`, `docs/CONTEXT.md`, `docs/adr/0001-plan-task-step-naming.md`, `decomposition.md`.
 Nothing here is implemented. Old names appear only in old → new tables.
 
 Legend. Contexts: **P** = `src/orca_planner/bounded_context/planning`, **W** = `.../workflow`, **K** = `shared/` and `exceptions/`, **I** = `interfaces/cli` (`C`). Layers: dom, app, inf, int.
@@ -456,7 +456,7 @@ Deleted paths marked "delete".
 
 | Task | Final write set |
 | --- | --- |
-| `contract` | `docs/design/rename-cli/contract.md`, `CONTEXT.md`, `docs/adr/0001-plan-task-step-naming.md` (unchanged text) |
+| `contract` | `docs/design/rename-cli/contract.md`, `docs/CONTEXT.md`, `docs/adr/0001-plan-task-step-naming.md` (unchanged text) |
 | `d-aggregates` | `P/domain/entities/{identifiers,step,task,plan,gate,event,conclusion}.py`; delete `program.py`; `P/domain/repositories/{i_task_repository,i_plan_repository,i_planning_repository}.py`; delete `i_program_repository.py`; `P/domain/services/transitions.py` |
 | `d-links` | `P/domain/entities/link.py`, `P/domain/services/plan_readiness.py`; delete `program_readiness.py` |
 | `d-prompt` | as decomposition |
@@ -562,7 +562,7 @@ AC1: ordering rule plus frozen signatures; red tests from §1 to §3. AC2: §6 a
 | open | Q-001 | Cross-task ref syntax: default `TASK:STEP` only, `PLAN:TASK` reserved (narrows spec §8 Q3; coordinator to confirm). |
 | open | Q-002 | `after-task` gates every step of the consumer (default). |
 | open | Q-003 | `task delete` is always refused for tasks in a plan (rule carried literally); cascading `plan delete` is a follow-up. |
-| open | Q-004 | Grep allowlist for "program": the ADR, `CONTEXT.md`, `docs/rename-map.md`, the README old/new table, `docs/design/rename-cli/contract.md`, `src/orca_planner/interfaces/cli/legacy_names.py`, `tests/test_legacy_names.py`; `tests/test_no_program_word.py` pins the list (and is itself allowlisted). Spec AC2 allowed only the ADR and old-name error messages; R7, R8 and the glossary force the rest. |
+| open | Q-004 | Grep allowlist for "program": the ADR, `docs/CONTEXT.md`, `docs/rename-map.md`, the README old/new table, `docs/design/rename-cli/contract.md`, `src/orca_planner/interfaces/cli/legacy_names.py`, `tests/test_legacy_names.py`; `tests/test_no_program_word.py` pins the list (and is itself allowlisted). Spec AC2 allowed only the ADR and old-name error messages; R7, R8 and the glossary force the rest. |
 
 Delivery impact: integration points `bootstrap.py` (owner `c-core`), `pyproject.toml` (owner `join`), the two store adapters, CLI group wiring in `app.py`. No migration. Risks: cross-task mypy and import errors until `join` (record as amendments). Tests: unit (domain, readiness, parser, generator), integration (stores, handlers), CLI contract (help dump, old names, rename map), snapshot (`coordinator_prompt@2`).
 
