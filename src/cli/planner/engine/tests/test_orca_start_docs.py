@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-GUIDE = ROOT / "skill_guides/orca-planner/references/orca.md"
+GUIDE = ROOT / "../../skills/guides/orca-planner/references/orca.md"
 MARKER = "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@2) ==="
 
 

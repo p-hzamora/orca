@@ -44,7 +44,7 @@ circles approvals; start/end ovals are dropped; other shapes become steps with a
 `unknown_shape` warning. `--dry-run` prints `mermaid`, `nodes`, `edges`, `warnings` and saves
 nothing; `--diagram FILE` saves an edited copy of that Mermaid instead of an image.
 
-A parseable SVG is read locally. Other images are read by the worker reader (default inside
+A parseable SVG is read locally. Image never leaves the machine except to the configured model provider. Tell the user before importing a raster image, which is sent to that provider. Other images are read by the worker reader (default inside
 Orca): one Orca worker writes a Mermaid flowchart, which goes through `--diagram`. The image goes
 to the Orca worker's Claude session (subscription), not to the API; no key needed. Options:
 `--model` (else `[orca] model`, else `claude-sonnet-5-5`), `--placement` (default `current`),
@@ -66,7 +66,7 @@ The placeholder step definitions are incomplete: `step-definition show` lists `g
 id: review
 description: Build, check and deliver.
 params:
-  merge_request: {type: bool, default: true}   # bool | str
+  merge_request: { type: bool, default: true } # bool | str
 diagram: |
   flowchart TD
     build[Build] --> check[Check]
@@ -75,12 +75,12 @@ diagram: |
     deliver -->|mr| mr[Open MR]
     deliver -->|direct| merge[Merge]
 nodes:
-  build:   {uses: implement@1}
-  check:   {uses: verify@1, with: {runner: make test}}
-  ok:      {uses: approve@1}
-  deliver: {uses: delivery-choice@1, resolve: mr if params.merge_request else direct}
-  mr:      {uses: merge-request@1}
-  merge:   {uses: merge@1}
+  build: { uses: implement@1 }
+  check: { uses: verify@1, with: { runner: make test } }
+  ok: { uses: approve@1 }
+  deliver: { uses: delivery-choice@1, resolve: mr if params.merge_request else direct }
+  mr: { uses: merge-request@1 }
+  merge: { uses: merge@1 }
 ```
 
 A node may add `worker: {model, effort}`; it replaces the step definition's `worker` wholesale. Precedence for
@@ -94,11 +94,11 @@ decision it is accepted and ignored.
 
 Who settles a decision:
 
-| Node fields | Settled by | When |
-|---|---|---|
-| `resolve: RULE` | the rule | at `plan create`, from the parameters |
-| none, or `by: person` | a person | at run time; only in `--hitl` tasks |
-| `by: agent` | an agent | at run time, in any task, from the decision brief |
+| Node fields           | Settled by | When                                              |
+| --------------------- | ---------- | ------------------------------------------------- |
+| `resolve: RULE`       | the rule   | at `plan create`, from the parameters             |
+| none, or `by: person` | a person   | at run time; only in `--hitl` tasks               |
+| `by: agent`           | an agent   | at run time, in any task, from the decision brief |
 
 ### Branch meaning, rejections and loops
 
@@ -113,8 +113,8 @@ nodes:
   pass:
     uses: delivery-choice@1
     by: agent
-    when: {pass: every test passes, fail: a test fails and the build needs a fix}
-    max_loops: 3           # default 3
+    when: { pass: every test passes, fail: a test fails and the build needs a fix }
+    max_loops: 3 # default 3
 ```
 
 - `when` says what each branch means; the decision brief shows it next to the branch.
@@ -133,13 +133,14 @@ the evidence, stop if nothing supports a branch), lists the branches and the nod
 to, then the step definition's prompt, the request and what earlier steps produced. Record the answer with
 `decision resolve TASK_ID NODE BRANCH --reason "WHY" --yes`; the reason is required and lands on
 the gate (`reason`) and in the `decided` event (`by: agent`).
+
 ## Late-bound step definition (role and variant)
 
 ```yaml
 params:
-  domain: {type: str, default: technical, values: [technical, legal, marketing]}
+  domain: { type: str, default: technical, values: [technical, legal, marketing] }
 nodes:
-  draft: {uses: 'role:draft-document', variant: params.domain}   # or a literal: variant: legal
+  draft: { uses: 'role:draft-document', variant: params.domain } # or a literal: variant: legal
 ```
 
 A role is a slot; a variant is the specialisation that fills it. The variant is a free label
@@ -162,15 +163,15 @@ in the orca-planner repo wraps `feature-tdd` this way.
 ```yaml
 id: jira-workflow
 params:
-  merge_request: {type: bool, default: 'true'}
+  merge_request: { type: bool, default: 'true' }
 diagram: |
   flowchart TD
     intake[Read ticket] --> build[[Build with feature-tdd]]
     build --> close[Close ticket]
 nodes:
-  intake: {uses: jira-intake@1}
-  build:  {uses: workflow:feature-tdd@1, with: {merge_request: params.merge_request}}
-  close:  {uses: jira-close@1}
+  intake: { uses: jira-intake@1 }
+  build: { uses: workflow:feature-tdd@1, with: { merge_request: params.merge_request } }
+  close: { uses: jira-close@1 }
 ```
 
 - Interface: a workflow may list `inputs: [NAME, ...]` (names it takes from the enclosing

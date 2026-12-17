@@ -30,29 +30,29 @@ orca-planner step-definition brief ID[@V] [--request FILE] [--input NAME=FILE]..
 ## Step definition file (`steps/ID@V.yaml`)
 
 ```yaml
-id: verify                 # [a-z][a-z0-9-]*
+id: verify # [a-z][a-z0-9-]*
 version: 1
-kind: task                 # task | decision | approval; `task` is a step definition a worker runs
-profile: verify            # optional, `kind: task` only: review | research | verify
+kind: task # task | decision | approval; `task` is a step definition a worker runs
+profile: verify # optional, `kind: task` only: review | research | verify
 description: Run every check on the integrated result.
-inputs: [integration_branch, acceptance_criteria]   # outputs of earlier step definitions, or request
+inputs: [integration_branch, acceptance_criteria] # outputs of earlier step definitions, or request
 outputs: [verification_report]
-writes: [src/**]           # optional
-reads_forbidden: []        # optional
-requires:                  # the executor must have these
+writes: [src/**] # optional
+reads_forbidden: [] # optional
+requires: # the executor must have these
   skills: [pytest]
   agents: [python-suite:ddd-auditor]
-  tools: [uv]              # commands or MCP tools; listed in the brief, not probed
-optional:                  # used only where the executor has them
-  - skill: noesis          # one of skill | agent | tool
+  tools: [uv] # commands or MCP tools; listed in the brief, not probed
+optional: # used only where the executor has them
+  - skill: noesis # one of skill | agent | tool
     use: Run `noesis search` on the request's topics and apply the prior decisions it returns.
     otherwise: Search the repository and its docs for the context you need.
-worker: {model: gpt-6-luna, effort: high}   # optional suggestion; both keys optional strings; legacy `agent` is rejected (`invalid_step`), the model is not checked until dispatch
+worker: { model: gpt-6-luna, effort: high } # optional suggestion; both keys optional strings; legacy `agent` is rejected (`invalid_step`), the model is not checked until dispatch
 implements: draft-document # optional, with `variant`: this step definition fills the slot of a role
-variant: legal             # [a-z][a-z0-9-]*, any label (domain, lens, language...); `kind: task` only; all variants of a role share inputs and outputs
+variant: legal # [a-z][a-z0-9-]*, any label (domain, lens, language...); `kind: task` only; all variants of a role share inputs and outputs
 params:
-  runner: {default: uv run pytest, description: Command that runs the tests.}
-prompt: |                  # fixed text: `{{` or `{%` is rejected
+  runner: { default: uv run pytest, description: Command that runs the tests. }
+prompt: | # fixed text: `{{` or `{%` is rejected
   Run the full test suite with the runner parameter...
 done_when:
   - every test passes
@@ -61,11 +61,11 @@ done_when:
 A profile is a fixed kind of work. It opens the step definition's brief with a `Role` section, before the
 prompt, so the prompt only says what is specific to the step definition:
 
-| Profile | Role text says | Limit |
-|---|---|---|
-| `review` | Check someone else's work and report findings with file and line. | Changes no files: `writes` is refused, the brief adds the constraint. |
-| `research` | Answer from code, docs and primary sources; cite them; say what stays uncertain. | Changes no files, as for `review`. |
-| `verify` | Run every check as written and report each result; do not fix to make it pass. | None. |
+| Profile    | Role text says                                                                   | Limit                                                                 |
+| ---------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `review`   | Check someone else's work and report findings with file and line.                | Changes no files: `writes` is refused, the brief adds the constraint. |
+| `research` | Answer from code, docs and primary sources; cite them; say what stays uncertain. | Changes no files, as for `review`.                                    |
+| `verify`   | Run every check as written and report each result; do not fix to make it pass.   | None.                                                                 |
 
 Decision and approval step definitions take no profile: their kind already sets the frame (reference
 `workflows`, decision briefs).

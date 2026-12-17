@@ -40,10 +40,34 @@ diagram: |
   flowchart TD
     parser[Parser] --> import[Import]
     fixtures[Fixtures] --> import
-tasks:                  # the harness file keeps this key: one entry per step node
-  parser:   {objective: ..., instructions: ..., inputs: [request], constraints: [], outputs: [parser], criteria: [imports cleanly]}
-  fixtures: {objective: ..., instructions: ..., inputs: [request], constraints: [], outputs: [fixtures], criteria: [files exist]}
-  import:   {objective: ..., instructions: ..., inputs: [parser, fixtures], constraints: [], outputs: [report], criteria: [counts match]}
+tasks: # the harness file keeps this key: one entry per step node
+  parser:
+    {
+      objective: ...,
+      instructions: ...,
+      inputs: [request],
+      constraints: [],
+      outputs: [parser],
+      criteria: [imports cleanly]
+    }
+  fixtures:
+    {
+      objective: ...,
+      instructions: ...,
+      inputs: [request],
+      constraints: [],
+      outputs: [fixtures],
+      criteria: [files exist]
+    }
+  import:
+    {
+      objective: ...,
+      instructions: ...,
+      inputs: [parser, fixtures],
+      constraints: [],
+      outputs: [report],
+      criteria: [counts match]
+    }
 ```
 
 Shapes: `[step]`, `{decision}` (edges need `-->|branch|`), `((approval))`. `diagram validate`

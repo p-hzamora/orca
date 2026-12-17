@@ -1,3 +1,14 @@
+---
+name: orca-planner
+description: >-
+  Turn a detailed request into a plan of tasks and gates with `ORCA planner`, and
+  coordinate it to the end: claim or dispatch each ready task, record evidence,
+  resolve decisions and approvals. Also author, edit and delete reusable steps and
+  workflows in your workflow store, and link plans into programs. Use when the
+  user wants work planned and driven through orca-planner, or when a prompt names
+  an orca-planner plan, task or assignment ID.
+---
+
 # orca-planner: guide for agents
 
 orca-planner turns a detailed request into a plan of tasks, and tells a coordinator (you)
@@ -8,6 +19,9 @@ reusable template (`steps/ID@V.yaml`) a workflow node uses to make a step. It ne
 workers itself: you run each step, or hand it to an Orca worker, and record the outcome. This
 guide matches the installed version.
 Run `orca-planner COMMAND --help` for anything it does not cover.
+
+Below, `orca-planner COMMAND` is the same command as `ORCA planner COMMAND` (the `orca planner` front door
+forwards to the planner engine), and `orca-planner skills get orca-planner` is `ORCA skills get orca-planner`.
 
 ## Rules
 
@@ -85,14 +99,14 @@ coordinator: it plans, dispatches, records and answers the user. Workers do the 
 Load a reference only when its condition applies:
 `orca-planner skills get orca-planner --reference <name>`.
 
-| Load when | Reference |
-|---|---|
-| Linking several tasks that hand outputs to each other (`plan compile`, `plan create`, `plan bind`, `plan show`, `links:`, `after-output` / `after-task`); `task create --plan` | `plans` |
-| Creating, showing, sealing or deleting a task; `--hitl` vs `--no-hitl`; claiming, briefing, completing, failing, retrying or splitting steps (`step ...`); evidence and step JSON; resolving decisions and approvals | `tasks` |
-| Reading `instructions` output: action kinds, `blocked`, the protocol | `instructions` |
-| Running steps as Orca workers with `orca dispatch`, or recovering one with `orca reconcile`; `orca start PLAN_ID` | `orca` |
-| Building a task by hand: `step put`, `task seal`, or a harness with `diagram compile` | `diagrams` |
-| Listing, writing, editing or previewing reusable step definitions (`step-definition ...`) | `steps` |
-| Listing, writing, validating, promoting, exporting or importing workflows (`workflow ...`); sub-workflows (`uses: workflow:ID@V`, `build.specify` step IDs, `--expand`) | `workflows` |
-| Prior conclusions in briefs, the `conclude` step, memory adapters | `memory` |
-| Store location, backends, settings, `config.toml`, where files live, any error code | `store` |
+| Load when                                                                                                                                                                                                            | Reference      |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Linking several tasks that hand outputs to each other (`plan compile`, `plan create`, `plan bind`, `plan show`, `links:`, `after-output` / `after-task`); `task create --plan`                                       | `plans`        |
+| Creating, showing, sealing or deleting a task; `--hitl` vs `--no-hitl`; claiming, briefing, completing, failing, retrying or splitting steps (`step ...`); evidence and step JSON; resolving decisions and approvals | `tasks`        |
+| Reading `instructions` output: action kinds, `blocked`, the protocol                                                                                                                                                 | `instructions` |
+| Running steps as Orca workers with `orca dispatch`, or recovering one with `orca reconcile`; `orca start PLAN_ID`                                                                                                    | `orca`         |
+| Building a task by hand: `step put`, `task seal`, or a harness with `diagram compile`                                                                                                                                | `diagrams`     |
+| Listing, writing, editing or previewing reusable step definitions (`step-definition ...`)                                                                                                                            | `steps`        |
+| Listing, writing, validating, promoting, exporting or importing workflows (`workflow ...`); sub-workflows (`uses: workflow:ID@V`, `build.specify` step IDs, `--expand`)                                              | `workflows`    |
+| Prior conclusions in briefs, the `conclude` step, memory adapters                                                                                                                                                    | `memory`       |
+| Store location, backends, settings, `config.toml`, where files live, any error code                                                                                                                                  | `store`        |

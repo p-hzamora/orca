@@ -19,10 +19,10 @@ DEFINITION = (
 ROOT = Path(__file__).parents[1]
 SNAPSHOTS = Path(__file__).parent / "snapshots"
 GUIDES = [
-    "skill_guides/orca-planner.md",
-    "skill_guides/orca-planner/references/tasks.md",
-    "skill_guides/orca-planner/references/steps.md",
-    "skill_guides/orca-planner/references/instructions.md",
+    "../../skills/guides/orca-planner.md",
+    "../../skills/guides/orca-planner/references/tasks.md",
+    "../../skills/guides/orca-planner/references/steps.md",
+    "../../skills/guides/orca-planner/references/instructions.md",
     "docs/cheatsheet.md",
 ]
 HELP_COMMANDS = [["step-definition", "brief"], ["step", "brief"], ["decision", "brief"]]

@@ -77,17 +77,9 @@ class InvalidUsage(InterfaceException):
 
 class UnknownGuide(InterfaceException):
     __error_code__ = "unknown_guide"
-    next_steps = ("Run 'orca-planner skills list'.",)
-
-
-class NpxMissing(InterfaceException):
-    __error_code__ = "npx_missing"
-    next_steps = ("Install Node.js, which provides npx, and run the command again.",)
-
-
-class NpxFailed(InterfaceException):
-    __error_code__ = "npx_failed"
-    next_steps = ("Run the 'npx skills' command by hand to see what failed.",)
+    next_steps = (
+        "Run 'orca-planner skills list', or 'orca skills get orca-planner' (Orca serves the guides).",
+    )
 
 
 class UnexpectedFailure(PlannerError):

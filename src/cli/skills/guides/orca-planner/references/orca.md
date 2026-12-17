@@ -105,13 +105,13 @@ So `instructions` prints complete dispatch commands and `orca start` needs no fl
 ```toml
 # .orca-planner/config.toml
 [orca]
-placement = "child"            # --placement: child (default) | current | top-level
-repo = "id:REPO_ID"            # --repo, for top-level workers and the coordinator workspace
-base = "main"                  # --base
-model = "claude-sonnet-5-5"    # --model, after the node and step definition worker
-effort = "medium"              # --effort, with that model
-coordinator_model = "claude-opus-5-5"  # orca start only; defaults to model
-coordinator_effort = "high"    # orca start only; defaults to effort
+placement = "child" # --placement: child (default) | current | top-level
+repo = "id:REPO_ID" # --repo, for top-level workers and the coordinator workspace
+base = "main" # --base
+model = "claude-sonnet-5-5" # --model, after the node and step definition worker
+effort = "medium" # --effort, with that model
+coordinator_model = "claude-opus-5-5" # orca start only; defaults to model
+coordinator_effort = "high" # orca start only; defaults to effort
 ```
 
 - Each key is a non-empty string; any other key, a bad `placement`, or a `model` or

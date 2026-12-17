@@ -1,8 +1,5 @@
 import json
-import shutil
-import subprocess
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -130,45 +127,3 @@ def test_unexpected_error_is_logged(
     assert json.loads(output.out)["error"]["code"] == "CMN-500"
     assert "internal detail" not in output.out
     assert "internal detail" in Path("state/orca-planner/errors.log").read_text()
-
-
-def test_skill_stub_install_status_uninstall(
-    capsys: pytest.CaptureFixture[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    folder = tmp_path / "orca-planner"
-    commands: list[list[str]] = []
-
-    def npx(command: list[str], **_: Any) -> subprocess.CompletedProcess[str]:
-        args = command[3:]
-        commands.append(args)
-        listed: list[dict[str, str]] = []
-        if args[0] == "add":
-            shutil.copytree(Path(args[1]) / "orca-planner", folder, dirs_exist_ok=True)
-        elif args[0] == "remove":
-            shutil.rmtree(folder)
-        elif folder.exists():
-            listed = [{"name": "orca-planner", "path": str(folder)}]
-        return subprocess.CompletedProcess(command, 0, json.dumps(listed), "")
-
-    monkeypatch.setattr(shutil, "which", lambda _: "npx")
-    monkeypatch.setattr(subprocess, "run", npx)
-
-    def skills(*args: str, code: int = 0) -> Any:
-        assert run(["skills", *args, "--json"]) == code
-        return json.loads(capsys.readouterr().out)
-
-    def status(*args: str) -> str:
-        (stub,) = skills(*args)["result"]["skills"]
-        return str(stub["status"])
-
-    assert status("status") == "missing"
-    assert skills("install", code=2)["error"]["code"] == "confirmation_required"
-    assert status("install", "--yes") == "current"
-    (folder / "SKILL.md").write_text("old")
-    assert status("status") == "stale"
-    assert status("uninstall", "--yes") == "missing"
-    assert status("uninstall", "--yes") == "missing"
-    assert [c[0] for c in commands].count("remove") == 1
-
-    monkeypatch.setattr(shutil, "which", lambda _: None)
-    assert skills("status", code=2)["error"]["code"] == "npx_missing"

@@ -1,20 +1,24 @@
-"""Agent guides shipped in `skill_guides/` (`<guide>.md` plus `<guide>/references/<name>.md`)
-and the skill stubs in `skills/<name>/SKILL.md` that `skills install` hands to `npx skills`."""
+"""Agent guides served by Orca: `<guide>.md` plus `<guide>/references/<name>.md` in `src/cli/skills/guides`.
+
+The guides and the install stub live in Orca's skill system (`orca skills get orca-planner`,
+`orca skills install`). The engine reads the same files from a checkout; a copy of the engine without
+Orca's guides, such as the packaged one, points at the Orca command instead."""
 
 from importlib.resources import files
 from importlib.resources.abc import Traversable
 from pathlib import Path
 
 GUIDES_FOLDER = "skill_guides"
-# Source checkout (editable install): <root>/src/orca_planner/interfaces/cli/skill_guides.py
-SOURCE_ROOT = Path(__file__).resolve().parents[4] / GUIDES_FOLDER
+# Source checkout: <orca>/src/cli/planner/engine/src/orca_planner/interfaces/cli/skill_guides.py
+ORCA_GUIDES = Path(__file__).resolve().parents[6] / "skills" / "guides"
 SUFFIX = ".md"
 REFERENCES = "references"
+PLANNER_GUIDE = "orca-planner"  # Orca's guides folder also holds the other Orca skills
 
 
 def _root() -> Traversable | Path:
     packaged = files("orca_planner").joinpath(GUIDES_FOLDER)  # hatch force-include in the wheel
-    return packaged if packaged.is_dir() else SOURCE_ROOT
+    return packaged if packaged.is_dir() else ORCA_GUIDES
 
 
 def _markdown(folder: Traversable | Path) -> dict[str, str]:
@@ -29,7 +33,7 @@ def _markdown(folder: Traversable | Path) -> dict[str, str]:
 
 def guides() -> dict[str, str]:
     """Guide name to Markdown."""
-    return _markdown(_root())
+    return {name: text for name, text in _markdown(_root()).items() if name == PLANNER_GUIDE}
 
 
 def references(guide: str) -> dict[str, str]:
@@ -40,22 +44,3 @@ def references(guide: str) -> dict[str, str]:
 def title(content: str) -> str:
     """Text of the first Markdown heading, or "" when there is none."""
     return next((ln.lstrip("# ").strip() for ln in content.splitlines() if ln.startswith("#")), "")
-
-
-STUBS_FOLDER = "skills"
-STUB_FILE = "SKILL.md"
-
-
-def stubs_folder() -> Path:
-    """Folder of skill stubs this version ships, as a real path other tools can read."""
-    packaged = files("orca_planner").joinpath(STUBS_FOLDER)
-    return Path(str(packaged)) if packaged.is_dir() else SOURCE_ROOT.parent / STUBS_FOLDER
-
-
-def stubs() -> dict[str, str]:
-    """Skill name to the SKILL.md this version ships."""
-    return {
-        item.name: (item / STUB_FILE).read_text(encoding="utf-8")
-        for item in stubs_folder().iterdir()
-        if (item / STUB_FILE).is_file()
-    }

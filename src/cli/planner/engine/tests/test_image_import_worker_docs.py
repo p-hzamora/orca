@@ -7,7 +7,7 @@ import pytest
 from conftest import Cli
 
 ROOT = Path(__file__).parents[1]
-GUIDE_DIR = ROOT / "skill_guides/orca-planner"
+GUIDE_DIR = ROOT / "../../skills/guides/orca-planner"
 PRIVACY = "Orca worker's Claude session"
 
 

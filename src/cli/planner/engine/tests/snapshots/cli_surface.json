@@ -131,21 +131,8 @@
     "--reference",
     "name"
   ],
-  "skills install": [
-    "--json",
-    "--yes",
-    "-y"
-  ],
   "skills list": [
     "--json"
-  ],
-  "skills status": [
-    "--json"
-  ],
-  "skills uninstall": [
-    "--json",
-    "--yes",
-    "-y"
   ],
   "step": [],
   "step brief": [

@@ -196,12 +196,10 @@ databases. Plan commands live under `orca-planner plan`, task commands under `or
 under `orca-planner step`. Exit codes are 0 for success, 1 for workflow or storage failures,
 2 for usage or unreadable input, and 130 for interruption.
 
-Run `orca-planner skills install --yes` once so agents find the tool: it hands the packaged
-`orca-planner` skill stub to [`npx skills add`](https://skills.sh) (needs Node.js), which asks
-which agents get it. `skills status` reports whether it matches the installed version. Run
-`orca-planner skills get orca-planner` for the agent guide packaged with the installed version,
-and `orca-planner skills get orca-planner --reference NAME` for one command area in depth
-(`skills list` names them). The guides live in [`skill_guides/`](skill_guides/) and ship in the wheel.
+Agents get the `orca-planner` skill from Orca: `orca skills install` installs the stub, and
+`orca skills get orca-planner` prints the agent guide (`--reference NAME` for one command area in
+depth). The guides live in Orca's `src/cli/skills/guides/`; in a checkout `orca-planner skills get`
+and `skills list` read the same files.
 
 ## Reusable step definitions
 

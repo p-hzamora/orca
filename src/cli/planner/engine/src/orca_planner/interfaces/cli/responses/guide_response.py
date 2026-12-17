@@ -20,13 +20,3 @@ class GuideListResponse(Response):
 
 class VersionResponse(Response):
     version: str
-
-
-class SkillStubResponse(Response):
-    name: str
-    path: str | None = None
-    status: str
-
-
-class SkillStubListResponse(Response):
-    skills: tuple[SkillStubResponse, ...]

@@ -304,10 +304,7 @@ refuses the workflow with `incomplete_step_definition` until each step definitio
 
 | Command | Arguments | What it does |
 | --- | --- | --- |
-| `skills install` | — | Hands the `orca-planner` skill stub to `npx skills add --global`, which asks which agents get it (`--yes`; needs Node.js). With `--json` it asks nothing. Safe to re-run; run again after upgrading. |
-| `skills status` | — | `current`, `stale` or `missing` for the installed stub. |
-| `skills uninstall` | — | Removes the stub with `npx skills remove` (`--yes`). |
-| `skills list` | — | Guides shipped with this release, with their references. |
+| `skills list` | — | Guides Orca serves (read from its `src/cli/skills/guides/` in a checkout), with their references. |
 | `skills get` | `NAME` `[--reference REF]` | Prints a guide, such as `orca-planner`, or one of its references (`plans`, `tasks`, `instructions`, `orca`, `diagrams`, `steps`, `workflows`, `memory`, `store`). |
 
 ## File formats

@@ -146,6 +146,22 @@
       ]
     },
     {
+      "name": "orca-planner",
+      "sourcePath": "skills/orca-planner",
+      "packageDigest": "97d693df6b1f323b6f4c196fee32a7238aa47387e2842341cbd86596aa833efa",
+      "files": [
+        {
+          "path": "SKILL.md",
+          "size": 3631,
+          "executable": false,
+          "classification": "text",
+          "exactSha256": "1b01b94d38d7936872fabc8b7cfb9285832e196350164c5f104a64db021814c8",
+          "textNormalizedSha256": "1b01b94d38d7936872fabc8b7cfb9285832e196350164c5f104a64db021814c8",
+          "identitySha256": "1b01b94d38d7936872fabc8b7cfb9285832e196350164c5f104a64db021814c8"
+        }
+      ]
+    },
+    {
       "name": "orca-plugin-authoring",
       "sourcePath": "skills/orca-plugin-authoring",
       "packageDigest": "eb802d947b825b93782720f5a3116a556c50f4e14463571240494e0c1ee1c3aa",

@@ -59,10 +59,10 @@ orca-planner decision brief TASK_ID NODE
 
 ## Human in the loop
 
-| Node | `--hitl` | `--no-hitl` |
-|---|---|---|
-| approval `((Name))` | waits for `decision resolve TASK NODE approved` | passes once every step before it completes; `decision resolve` is refused |
-| decision `{Name}` | a `resolve` rule settles it at creation, a person runs `decision resolve`, or (`by: agent`) an agent decides from `decision brief` | needs a `resolve` rule or `by: agent`, else `plan create` or `task create` fails with `error.metadata.decisions` |
+| Node                | `--hitl`                                                                                                                           | `--no-hitl`                                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| approval `((Name))` | waits for `decision resolve TASK NODE approved`                                                                                    | passes once every step before it completes; `decision resolve` is refused                                        |
+| decision `{Name}`   | a `resolve` rule settles it at creation, a person runs `decision resolve`, or (`by: agent`) an agent decides from `decision brief` | needs a `resolve` rule or `by: agent`, else `plan create` or `task create` fails with `error.metadata.decisions` |
 
 `decision resolve` picks a branch (the other branches are skipped) or records `approved`. It is
 refused while the gate's prerequisites are unfinished. A gate counts as passed only once it is
@@ -127,9 +127,9 @@ the step completes when all of them do). A step on a branch a decision did not c
 
 ```json
 {
-  "outputs":  {"parser": "/abs/path/parser.py"},
-  "criteria": {"the module imports without errors": "uv run python -c 'import parser' passed"},
-  "gui":      {}
+  "outputs": { "parser": "/abs/path/parser.py" },
+  "criteria": { "the module imports without errors": "uv run python -c 'import parser' passed" },
+  "gui": {}
 }
 ```
 

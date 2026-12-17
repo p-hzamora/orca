@@ -24,7 +24,7 @@ ERROR_CODES = [
 NEW_NAMES = [*COMMANDS, *FLAGS, *JSON_KEYS, *OUTCOMES, *ERROR_CODES]
 
 DOC_FILES = ["README.md", "docs/cheatsheet.md", "docs/walkthrough.md"]
-DOC_TREES = ["skills", "skill_guides"]
+DOC_TREES = ["../../skills/guides"]
 MENTIONED = [*COMMANDS, "plan_id"]
 
 
@@ -71,6 +71,6 @@ def test_user_docs_mention_the_new_commands(document: str, name: str) -> None:
 @pytest.mark.parametrize("name", MENTIONED)
 @pytest.mark.parametrize("tree", DOC_TREES)
 def test_skills_and_guides_mention_the_new_commands(tree: str, name: str) -> None:
-    """Kind: new. D2. At least one file of `skills/` and of `skill_guides/` names each one."""
+    """Kind: new. D2. At least one Orca skill guide names each one."""
     texts = [p.read_text() for p in (ROOT / tree).rglob("*.md")]
     assert any(name in text for text in texts)

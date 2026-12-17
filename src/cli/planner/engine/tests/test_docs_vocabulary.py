@@ -15,7 +15,7 @@ OLD_COMMAND = re.compile(
     r"\b(task (put|split|claim|complete|fail|retry|brief)|plan (events|seal)"
     r"|step (create|edit|delete|prune|latest|validate))\b"
 )
-ROOTS = ("README.md", "docs/", "skill_guides/", "skills/", "examples/")
+ROOTS = ("README.md", "docs/", "examples/")
 SKIPPED = ("docs/design/", "docs/adr/")
 
 
@@ -57,13 +57,13 @@ def test_readme_has_a_short_old_name_new_name_note() -> None:
 
 def test_orca_guide_carries_the_v2_preamble_marker() -> None:
     """Kind: new. AC12. The Orca skill guide quotes `coordinator_prompt@2`, not `@1`."""
-    guide = (ROOT / "skill_guides/orca-planner/references/orca.md").read_text()
+    guide = (ROOT / "../../skills/guides/orca-planner/references/orca.md").read_text()
     assert "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@2) ===" in guide
     assert "coordinator_prompt@1" not in guide
 
 
-@pytest.mark.parametrize("name", ["skill_guides/orca-planner/references/plans.md",
-                                  "skill_guides/orca-planner/references/tasks.md"])  # fmt: skip
+@pytest.mark.parametrize("name", ["../../skills/guides/orca-planner/references/plans.md",
+                                  "../../skills/guides/orca-planner/references/tasks.md"])  # fmt: skip
 def test_reference_guides_describe_the_new_levels(name: str) -> None:
     """Kind: new. AC3. `plans.md` explains plans (with links); `tasks.md` explains tasks."""
     text = (ROOT / name).read_text().lower()
@@ -75,4 +75,4 @@ def test_reference_guides_describe_the_new_levels(name: str) -> None:
 
 def test_no_reference_guide_is_named_after_programs() -> None:
     """Kind: new. AC2. `references/programs.md` is gone (its content lives in `plans.md`)."""
-    assert not (ROOT / "skill_guides/orca-planner/references/programs.md").exists()
+    assert not (ROOT / "../../skills/guides/orca-planner/references/programs.md").exists()

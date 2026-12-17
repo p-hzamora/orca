@@ -67,23 +67,23 @@ the next request is another `task create`.
 ## Plan file
 
 ```yaml
-version: 1              # optional; must be 1
+version: 1 # optional; must be 1
 id: svc
-hitl: false             # required; applies to every task
+hitl: false # required; applies to every task
 tasks:
   api:
-    request: requests/api.md     # relative to the plan file
-    workflow: producer@1         # stored workflow, NAME or NAME@VERSION
-    params: {}                   # optional, string values
-  backend:  {request: requests/backend.md, workflow: consumer@1}
-  frontend: {request: requests/frontend.md, workflow: consumer@1}
+    request: requests/api.md # relative to the plan file
+    workflow: producer@1 # stored workflow, NAME or NAME@VERSION
+    params: {} # optional, string values
+  backend: { request: requests/backend.md, workflow: consumer@1 }
+  frontend: { request: requests/frontend.md, workflow: consumer@1 }
 links:
-  - from: api                    # producer task ID
-    to: backend                  # consumer task ID
-    outputs: [contract]          # at least one output the producer declares
-    mode: after-output           # after-output (default) | after-task
-    metadata: {}                 # optional, free mapping, kept as written
-  - {from: api, to: frontend, outputs: [contract, schema], mode: after-task}
+  - from: api # producer task ID
+    to: backend # consumer task ID
+    outputs: [contract] # at least one output the producer declares
+    mode: after-output # after-output (default) | after-task
+    metadata: {} # optional, free mapping, kept as written
+  - { from: api, to: frontend, outputs: [contract, schema], mode: after-task }
 ```
 
 Each key of `tasks:` is a task ID. A link means task `to` takes the listed `outputs` of task

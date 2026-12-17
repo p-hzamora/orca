@@ -9,11 +9,15 @@
 
 ```markdown
 ---
-outcome: delivered        # delivered | abandoned | failed
+outcome: delivered # delivered | abandoned | failed
 ---
+
 ## Decisions
+
 ## Gotchas
+
 ## Do differently
+
 ## Evidence
 ```
 
@@ -21,7 +25,7 @@ outcome: delivered        # delivered | abandoned | failed
 
 ```toml
 [memory]
-adapter = "command"                     # file (default) | none | command
+adapter = "command" # file (default) | none | command
 recall = "noesis search --json {query}" # placeholders {query}, {limit}
 remember = "noesis remember --file {path}"
 ```

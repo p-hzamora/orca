@@ -760,7 +760,8 @@ def test_plan_create_refuses_a_workflow_with_incomplete_steps(
 
 
 @pytest.mark.parametrize(
-    "document", ["README.md", "docs/cheatsheet.md", "skills/orca-planner/SKILL.md"]
+    "document",
+    ["README.md", "docs/cheatsheet.md", "../../skills/guides/orca-planner/references/workflows.md"],
 )
 def test_documents_state_where_the_image_goes(document: str) -> None:
     """Kind: new. T-15, AC-C12, FR-C13: the privacy sentence is in README, cheatsheet and skill."""
