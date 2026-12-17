@@ -60,6 +60,7 @@ describe('[new] board columns', () => {
   it('maps step and gate state to columns', () => {
     const task: Task = {
       ...base,
+      plan_id: null,
       id: 'a',
       steps: {
         intake: step('intake', 'completed'),
@@ -103,6 +104,7 @@ describe('[new] board instance paths', () => {
   ]
   const task: Task = {
     ...base,
+    plan_id: null,
     id: 'b',
     steps: Object.fromEntries(keys.map((k) => [k, step(k, 'completed')])),
     gates: {},

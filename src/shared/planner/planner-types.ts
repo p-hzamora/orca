@@ -77,8 +77,8 @@ export type Task = {
   request: string
   hitl: boolean
   workflow: string | null
-  /** The plan the task belongs to; null or absent for a task outside any plan. */
-  plan_id?: string | null
+  /** The plan the task belongs to; null for a task outside any plan. */
+  plan_id: string | null
   params: Record<string, string>
   next_step: string
   steps: Record<string, Step>

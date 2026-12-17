@@ -35612,7 +35612,6 @@
       "editSave": "Save",
       "editEmpty": "Describe the request.",
       "editSaving": "Saving…",
-      "editStarted": "Work already started on this task.",
       "editUnchanged": "No changes",
       "editSaved": "Task updated",
       "deletePlanTitle": "Delete plan {{value0}}",

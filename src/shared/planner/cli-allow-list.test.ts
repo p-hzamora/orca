@@ -66,7 +66,7 @@ describe('checkCliRequest [new]', () => {
 
 // Kind per row in the name: [guard] passes on the current group check, [new] needs the contract's @file rule for task edit.
 describe('checkCliRequest plan list, plan delete, task edit', () => {
-  const accepted: [string, unknown][] = [
+  const accepted: [string, { argv: string[]; files?: Record<string, string> }][] = [
     ['plan list [guard]', { argv: ['plan', 'list'] }],
     ['plan list --json [guard]', { argv: ['plan', 'list', '--json'] }],
     ['plan delete [guard]', { argv: ['plan', 'delete', 'demo'] }],
@@ -85,7 +85,7 @@ describe('checkCliRequest plan list, plan delete, task edit', () => {
     const result = checkCliRequest(req)
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.argv).toEqual((req as { argv: string[] }).argv)
+      expect(result.argv).toEqual(req.argv)
     }
   })
 

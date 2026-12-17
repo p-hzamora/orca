@@ -51,7 +51,7 @@ export async function executeTask(
   id: string,
   ports: ExecutePorts,
   models: ExecuteModels,
-  planId: string = id
+  planId: string
 ): Promise<ExecuteResult> {
   try {
     const instructions = instructionsForTask(
