@@ -145,7 +145,7 @@ export function ExecuteTask({
   const workerAgent = agentOfModel(orcaModels, models.worker)
   const prompt = buildCoordinatorPrompt({
     task: task.id,
-    plan: planId ?? task.id,
+    plan: planId ?? '',
     models,
     steps: instructions ? dispatchSteps(instructions) : []
   })
@@ -160,9 +160,13 @@ export function ExecuteTask({
     setResult(null)
     const askTargets: TargetPrompterPort['askTargets'] = (missing) =>
       new Promise((resolve) => setAsking({ missing, resolve }))
+    if (planId === null) {
+      setRunning(false)
+      return
+    }
     const reply = await flows.execute({
       id: task.id,
-      planId: planId ?? task.id,
+      planId,
       models,
       askTargets
     })

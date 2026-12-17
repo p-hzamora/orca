@@ -20,6 +20,7 @@ import { TaskPicker } from './TaskPicker'
 const ALL = '*'
 
 export function BoardToolbar({
+  planPicker,
   tasks,
   selectedId,
   onSelectTask,
@@ -32,6 +33,7 @@ export function BoardToolbar({
   onGrouped,
   onNewTask
 }: {
+  planPicker: React.ReactNode
   tasks: readonly TaskSummary[]
   selectedId: string | null
   onSelectTask: (id: string) => void
@@ -52,6 +54,7 @@ export function BoardToolbar({
     <RailPageToolbar
       start={
         <div className="flex items-center gap-1.5">
+          {planPicker}
           <TaskPicker tasks={tasks} selectedId={selectedId} onSelect={onSelectTask} />
           {instancePath !== null ? (
             <RailPageFilterPill

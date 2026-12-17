@@ -3484,7 +3484,7 @@
     "execute": {
       "blocked": {
         "done": "This task is done: nothing is left to execute.",
-        "noPlan": "The plan of this task was not found in the project plan store.",
+        "noPlan": "This task has no plan: Execute needs one.",
         "nothingReady": "Nothing is ready: no step can be dispatched right now.",
         "outsideOrca": "Execute task runs only inside Orca."
       }

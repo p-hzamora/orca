@@ -39,7 +39,7 @@ const BLOCK_TEXT: Record<ExecuteBlock, { key: string; text: string }> = {
   },
   'no-plan': {
     key: 'planner.execute.blocked.noPlan',
-    text: 'The plan of this task was not found in the project plan store.'
+    text: 'This task has no plan: Execute needs one.'
   },
   'nothing-ready': {
     key: 'planner.execute.blocked.nothingReady',

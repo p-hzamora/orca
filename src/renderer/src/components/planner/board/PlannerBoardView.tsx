@@ -1,19 +1,25 @@
-import { useMemo, useState, useTransition } from 'react'
+import { useId, useMemo, useState, useTransition } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { toastOk } from '../lib/toasts'
 import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { COLUMNS, nextUp, progress, type Card, type NextAction } from './board'
 import { BoardColumn } from './BoardColumn'
 import { BoardToolbar } from './BoardToolbar'
+import { DeletePlanDialog } from './DeletePlanDialog'
+import { EditTaskDialog } from './EditTaskDialog'
 import { ExecuteTask } from './ExecuteTask'
 import { instructionsForTask, toInstructions, type Instructions } from './execute'
 import { plannerFlows } from './flows'
 import { NewTaskForm } from './NewTaskForm'
+import { PlanPicker } from './PlanPicker'
+import { TaskActionReasons, TaskActions } from './TaskActions'
 import { TaskHeader } from './TaskHeader'
 import { StepDrawer } from './StepDrawer'
 import { useBoard } from './use-board'
 import { useBoardCards } from './use-board-cards'
+import { useEditGate } from './use-edit-gate'
 
 type Translate = ReturnType<typeof useTranslate>
 
@@ -49,6 +55,10 @@ export function PlannerBoardView({
   const { list, task: taskQuery, events, instructions: rawInstructions, selectedId } = board
   const tasks = list.data?.tasks ?? []
   const task = taskQuery.data
+  const actionIds = useId()
+  const { gate: editGate, remember } = useEditGate(task)
+  const [editing, setEditing] = useState(false)
+  const [deletingPlan, setDeletingPlan] = useState(false)
   const [search, setSearch] = useState('')
   const [, startTransition] = useTransition()
   const [searchInput, setSearchInput] = useState('')
@@ -74,6 +84,12 @@ export function PlannerBoardView({
   }, [rawInstructions.data, task])
   const openCard: Card | undefined = view.all.find((c) => c.key === openKey)
 
+  const selectPlan = (planId: string | null): void => {
+    board.selectPlan(planId)
+    setOpenKey(null)
+    setInstancePath(null)
+  }
+
   const pick = (id: string): void => {
     board.select(id)
     setOpenKey(null)
@@ -90,7 +106,15 @@ export function PlannerBoardView({
       className="flex min-h-0 flex-1 flex-col"
     >
       <BoardToolbar
-        tasks={tasks}
+        planPicker={
+          <PlanPicker
+            plans={board.plans}
+            selectedPlanId={board.selectedPlanId}
+            hasOrphans={board.hasOrphans}
+            onSelect={selectPlan}
+          />
+        }
+        tasks={board.tasksInPlan}
         selectedId={selectedId}
         onSelectTask={pick}
         search={searchInput}
@@ -143,6 +167,16 @@ export function PlannerBoardView({
             task={task}
             progress={progress(task)}
             next={nextText(nextUp(task), task.next_step === 'review', t)}
+            actions={
+              <TaskActions
+                task={task}
+                editGate={editGate}
+                ids={actionIds}
+                onEdit={() => setEditing(true)}
+                onDeletePlan={() => setDeletingPlan(true)}
+              />
+            }
+            reasons={<TaskActionReasons task={task} editGate={editGate} ids={actionIds} />}
             execute={
               <ExecuteTask
                 key={task.id}
@@ -176,13 +210,51 @@ export function PlannerBoardView({
           </div>
         </>
       ) : null}
+      {task ? (
+        <EditTaskDialog
+          task={task}
+          open={editing}
+          onOpenChange={setEditing}
+          onSaved={(result) => {
+            setEditing(false)
+            toastOk(
+              result.outcome === 'unchanged'
+                ? t('planner.board.editUnchanged', 'No changes')
+                : t('planner.board.editSaved', 'Task updated')
+            )
+            void board.refetchAll()
+          }}
+          onRefused={(refusal) => {
+            remember(refusal)
+            void board.refetchAll()
+          }}
+        />
+      ) : null}
+      {task?.plan_id ? (
+        <DeletePlanDialog
+          planId={task.plan_id}
+          open={deletingPlan}
+          onOpenChange={(open) => {
+            setDeletingPlan(open)
+            if (!open) {
+              void board.refetchAll()
+            }
+          }}
+          onDeleted={() => {
+            setDeletingPlan(false)
+            toastOk(t('planner.board.deleteDone', 'Plan deleted'))
+            void board.refetchAll()
+          }}
+        />
+      ) : null}
       <NewTaskForm
         open={creating}
         taken={tasks.map((p) => p.id)}
         onOpenChange={setCreating}
         onCreated={(id) => {
+          board.selectPlan(id)
           pick(id)
-          void list.refetch()
+          void board.refetchAll()
         }}
       />
       {task && openCard ? (

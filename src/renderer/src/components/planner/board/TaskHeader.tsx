@@ -6,11 +6,15 @@ export function TaskHeader({
   task,
   progress,
   next,
+  actions,
+  reasons,
   execute
 }: {
   task: Task
   progress: { done: number; total: number }
   next: string
+  actions: React.ReactNode
+  reasons: React.ReactNode
   execute: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -44,14 +48,12 @@ export function TaskHeader({
             {done}/{total}
           </span>
         </div>
-        <div className="ml-auto flex items-center gap-1.5">{execute}</div>
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          {actions}
+          {execute}
+        </div>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {t(
-          'planner.board.inPlanReason',
-          'This task belongs to a plan: the CLI cannot edit or delete it, and has no command to delete a plan.'
-        )}
-      </p>
+      {reasons}
       <p className="text-xs text-muted-foreground">
         <span className="font-medium text-foreground">{t('planner.board.next', 'Next')}: </span>
         {next}
