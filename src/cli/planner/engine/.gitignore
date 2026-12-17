@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+.*_cache/
+dist/
+# orca-planner runtime state; step and workflow libraries stay versioned
+.orca-planner/*.sqlite3*
+.orca-planner/plans/
+.orca-planner/.lock
+.orca-planner/pins/
+.orca-planner/runs/
+.orca-planner/memory/
+.orca-planner/config.toml
+.orca-planner/tasks/
+.orca-planner/plan-files/
+.orca-planner/workspaces/
+.orca-planner/*.lock
+.orca-planner/.*.lock
+.orca-planner.old-*/

@@ -1,0 +1,44 @@
+---
+title: Orca planner
+description: Turn a detailed request into a plan of tasks and gates with orca planner, and run it with Orca workers. Needs uv, runs locally only in v1.
+keywords:
+  - orca planner
+  - orca-planner
+  - plan
+  - workflow
+  - uv
+---
+
+`orca planner` turns a detailed request into a **plan**: a map of tasks built from reusable, versioned workflows, with checks that run on every write. Agents and Orca workers do the work; the planner keeps the state, the evidence and the rules for what may run next.
+
+The command is a thin front door. `orca planner <args>` runs the bundled Python engine (`orca-planner`) and passes arguments, stdout and the exit code through unchanged, so the engine's JSON output is the same as running it directly.
+
+## Requirements
+
+- **[uv](https://docs.astral.sh/uv/)** on `PATH`. The engine is a Python project that `uv` installs and runs from its lockfile on first use, including a matching Python (3.12 or newer). Orca does not install `uv` for you.
+- A **bundled engine**: packaged Orca builds ship it as app resources, and a source checkout uses `src/cli/planner/engine`. If neither is found, Orca falls back to an `orca-planner` already on `PATH` (for example one installed with `uv tool install --editable <engine checkout>`; the engine is not published on PyPI).
+
+When `uv` is missing, `orca planner` prints install instructions and exits with code `127`.
+
+## First plan
+
+```bash
+orca planner --help
+orca planner plan create csv-import request.md --workflow feature-tdd --no-hitl --yes
+orca planner instructions csv-import
+orca planner orca start csv-import --yes
+```
+
+`orca planner orca start` creates one top-level Orca worktree for the plan, launches a coordinator agent in it, and lets the coordinator dispatch each ready step to a worker. Plan and workflow files live in `.orca-planner/` in the project and `~/.orca-planner` for your own workflow store. The engine ships no workflows: write your own, or start from the `feature-tdd` example in the engine's `examples/` folder. The full command and file reference is the engine's `docs/cheatsheet.md`.
+
+## Limits in v1
+
+- **Local only.** The engine runs on the machine where you type the command, against the project folder it finds there. The CLI spawns the engine as a local process; it is not routed through a paired remote server or SSH host.
+- **No model calls from the engine.** The one exception is importing a workflow from a raster image, which needs the optional `vision` extra and an Anthropic API key.
+- **`orca start` needs a repo.** The coordinator workspace is a top-level worktree, so set `[orca] repo` in `.orca-planner/config.toml`.
+- **No mobile surface.** Use the desktop app or the CLI.
+- **`uv` is a hard dependency.** Offline machines need `uv` and the engine's wheels cached beforehand.
+
+## GUI
+
+The planner has a graphical view of plans, tasks and gates, developed on the [`program-gui-to-orca` branch](https://github.com/p-hzamora/orca/tree/p-hzamora/program-gui-to-orca) of the fork. It is not part of this CLI release, and the CLI works without it.

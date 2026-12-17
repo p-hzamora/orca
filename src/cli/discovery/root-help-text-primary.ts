@@ -159,6 +159,7 @@ export const ROOT_HELP_TEXT_PRIMARY = [
   '  agent wait                Wait for the turn that took an agent send to end',
   '  agent hooks               Inspect and toggle Orca agent lifecycle hooks',
   '  claude-teams              Start Claude Code Agent Teams in the current Orca terminal',
+  '  planner                   Plan and coordinate verifiable work (orca-planner engine, needs uv)',
   '',
   'Chats:',
   '  chat rename               Rename a chat tab',

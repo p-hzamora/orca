@@ -124,6 +124,11 @@ const RATCHET_INPUTS = {
 // runs when its own script changes.
 export const VERIFY_CHECKS = [
   {
+    name: 'planner engine',
+    args: ['config/scripts/planner/run-planner-check.mjs'],
+    inputs: ['src/cli/planner/engine/', 'config/scripts/planner/']
+  },
+  {
     name: 'rpc params catalog',
     args: [
       'config/scripts/plugin-authoring/rpc-catalog/generate-rpc-params-catalog.mjs',

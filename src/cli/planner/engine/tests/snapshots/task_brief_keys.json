@@ -1,0 +1,13 @@
+[
+  "content",
+  "imports",
+  "inputs",
+  "instance",
+  "prior_conclusions",
+  "request",
+  "step",
+  "task_id",
+  "upstream_commits",
+  "upstream_outputs",
+  "warnings"
+]

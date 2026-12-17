@@ -76,6 +76,12 @@ export async function runCliMain(
     await runClaudeTeams(argv.slice(1), cwd)
     return
   }
+  if (argv[0] === 'planner') {
+    // Why: the engine is a local child process; no runtime client or Orca app is needed.
+    const { runPlanner } = await import('./planner/planner.js')
+    process.exitCode = await runPlanner(argv.slice(1), cwd)
+    return
+  }
   // Why: tools that use orca as BROWSER run it with the URL as the only argument (#21956).
   const commandArgv =
     argv.length === 1 && /^https?:\/\//i.test(argv[0]) ? ['open-url', '--url', argv[0]] : argv

@@ -1,0 +1,262 @@
+[project]
+name = "orca-planner"
+version = "0.3.0"
+description = "Plan and coordinate verifiable work across agent sessions"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<4"
+dependencies = [
+    "aiosqlite>=0.21,<1",
+    "click>=8.1,<9",
+    "pydantic>=2.12,<3",
+    "python-dotenv>=1,<2",
+    "pyyaml>=6.0.4",
+    "typer>=0.27,<1",
+]
+
+[project.optional-dependencies]
+# `orca-planner import --path` of a raster image (or an SVG with no shapes): the vision provider.
+vision = ["anthropic>=0.70"]
+# Rasterise an SVG with no recognisable shapes before sending it to the vision provider.
+svg-raster = ["cairosvg>=2.7"]
+
+[project.scripts]
+orca-planner = "orca_planner.interfaces.cli.app:main"
+
+[dependency-groups]
+dev = [
+    "import-linter>=2.5,<3",
+    "mypy>=1.19",
+    "pytest>=9",
+    "ruff>=0.14",
+    "types-pyyaml>=6.0.12.20261122",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/orca_planner"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+packages = ["orca_planner"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+# Optional extras (vision, svg-raster), imported lazily by their adapters only.
+module = ["anthropic", "anthropic.*", "cairosvg", "cairosvg.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.pycodestyle]
+# The formatter wraps at 100; package import paths alone can exceed it.
+max-line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.importlinter]
+root_package = "orca_planner"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Planning dependencies point inward"
+type = "layers"
+layers = [
+    "orca_planner.interfaces",
+    "orca_planner.bounded_context.planning.infrastructure",
+    "orca_planner.bounded_context.planning.application",
+    "orca_planner.bounded_context.planning.domain",
+    "orca_planner.exceptions",
+]
+
+[[tool.importlinter.contracts]]
+name = "Planning is independent of CLI frameworks"
+type = "forbidden"
+source_modules = ["orca_planner.bounded_context.planning", "orca_planner.exceptions"]
+forbidden_modules = ["typer", "click"]
+
+[[tool.importlinter.contracts]]
+name = "CLI commands only use the composition root to obtain adapters"
+type = "forbidden"
+source_modules = ["orca_planner.interfaces.cli.commands"]
+forbidden_modules = [
+    "orca_planner.bounded_context.planning.infrastructure",
+    "orca_planner.bounded_context.planning.domain",
+    "orca_planner.bounded_context.workflow.infrastructure",
+    "orca_planner.bounded_context.workflow.domain",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Domain and application do not import the diagram parser"
+type = "forbidden"
+source_modules = [
+    "orca_planner.bounded_context.planning.domain",
+    "orca_planner.bounded_context.planning.application",
+]
+forbidden_modules = [
+    "orca_planner.bounded_context.planning.infrastructure.inbound",
+    "yaml",
+    "orca_planner.shared.mermaid",
+]
+
+[[tool.importlinter.contracts]]
+name = "Workflow dependencies point inward"
+type = "layers"
+layers = [
+    "orca_planner.interfaces",
+    "orca_planner.bounded_context.workflow.infrastructure",
+    "orca_planner.bounded_context.workflow.application",
+    "orca_planner.bounded_context.workflow.domain",
+    "orca_planner.exceptions",
+]
+
+[[tool.importlinter.contracts]]
+name = "Workflow core is independent of frameworks, YAML and planning"
+type = "forbidden"
+source_modules = [
+    "orca_planner.bounded_context.workflow.domain",
+    "orca_planner.bounded_context.workflow.application",
+]
+forbidden_modules = ["typer", "click", "yaml", "orca_planner.bounded_context.planning"]
+
+[[tool.importlinter.contracts]]
+name = "The task aggregate does not know plans"
+type = "forbidden"
+source_modules = ["orca_planner.bounded_context.planning.domain.entities.task"]
+forbidden_modules = [
+    "orca_planner.bounded_context.planning.domain.entities.plan",
+    "orca_planner.bounded_context.planning.domain.entities.link",
+    "orca_planner.bounded_context.planning.domain.services.plan_readiness",
+    "orca_planner.bounded_context.planning.domain.services.plan_deletion",
+]
+
+[[tool.importlinter.contracts]]
+name = "The plan aggregate does not know tasks"
+type = "forbidden"
+source_modules = ["orca_planner.bounded_context.planning.domain.entities.plan"]
+forbidden_modules = [
+    "orca_planner.bounded_context.planning.domain.entities.task",
+    "orca_planner.bounded_context.planning.domain.entities.step",
+    "orca_planner.bounded_context.planning.domain.services.plan_readiness",
+    "orca_planner.bounded_context.planning.domain.services.plan_deletion",
+]
+
+[[tool.importlinter.contracts]]
+name = "The step entity is a leaf"
+type = "forbidden"
+source_modules = ["orca_planner.bounded_context.planning.domain.entities.step"]
+forbidden_modules = [
+    "orca_planner.bounded_context.planning.domain.entities.task",
+    "orca_planner.bounded_context.planning.domain.entities.plan",
+    "orca_planner.bounded_context.planning.domain.entities.link",
+    "orca_planner.bounded_context.planning.domain.services.plan_readiness",
+]
+
+[[tool.importlinter.contracts]]
+name = "The plan diagram generator has narrow imports"
+type = "forbidden"
+source_modules = ["orca_planner.bounded_context.planning.application.projections.plan_diagram"]
+forbidden_modules = [
+    "orca_planner.bounded_context.planning.domain",
+    "orca_planner.bounded_context.planning.infrastructure",
+    "orca_planner.shared.mermaid",
+    "yaml",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Only the CLI app uses the legacy name table"
+type = "forbidden"
+source_modules = [
+    "orca_planner.interfaces.cli.commands",
+    "orca_planner.interfaces.cli.responses",
+    "orca_planner.interfaces.cli.bootstrap",
+]
+forbidden_modules = [
+    "orca_planner.interfaces.cli.legacy_names",
+]
+
+[[tool.importlinter.contracts]]
+name = "Drawing primitives are independent of yaml and the diagram parser"
+type = "forbidden"
+source_modules = ["orca_planner.shared.mermaid_draw"]
+forbidden_modules = ["yaml", "orca_planner.shared.mermaid"]
+
+[[tool.importlinter.contracts]]
+name = "Planning domain and application do not import the workflow context"
+type = "forbidden"
+source_modules = [
+    "orca_planner.bounded_context.planning.domain",
+    "orca_planner.bounded_context.planning.application",
+]
+forbidden_modules = ["orca_planner.bounded_context.workflow"]
+
+[[tool.importlinter.contracts]]
+name = "Only the planning workflow adapter imports workflow domain services"
+type = "forbidden"
+source_modules = ["orca_planner.bounded_context.planning"]
+forbidden_modules = ["orca_planner.bounded_context.workflow.domain.services"]
+allow_indirect_imports = true
+ignore_imports = [
+    "orca_planner.bounded_context.planning.infrastructure.outbound.workflow.workflow_adapter -> orca_planner.bounded_context.workflow.domain.services.**",
+]
+
+[[tool.importlinter.contracts]]
+name = "Workflow domain and application do not import the diagram parser"
+type = "forbidden"
+source_modules = [
+    "orca_planner.bounded_context.workflow.domain",
+    "orca_planner.bounded_context.workflow.application",
+]
+forbidden_modules = ["orca_planner.shared.mermaid"]
+
+[[tool.importlinter.contracts]]
+name = "The workflow context does not import the planning context"
+type = "forbidden"
+source_modules = ["orca_planner.bounded_context.workflow"]
+forbidden_modules = ["orca_planner.bounded_context.planning"]
+
+[[tool.importlinter.contracts]]
+name = "The shared Orca kernel is free of contexts, interfaces and frameworks"
+type = "forbidden"
+source_modules = ["orca_planner.shared.orca"]
+forbidden_modules = [
+    "orca_planner.bounded_context",
+    "orca_planner.interfaces",
+    "typer",
+    "click",
+    "orca_planner.exceptions.planning_errors",
+    "orca_planner.exceptions.workflow_errors",
+]
+
+[[tool.importlinter.contracts]]
+name = "Domain and application do not run Orca"
+type = "forbidden"
+source_modules = [
+    "orca_planner.bounded_context.planning.domain",
+    "orca_planner.bounded_context.planning.application",
+    "orca_planner.bounded_context.workflow.domain",
+    "orca_planner.bounded_context.workflow.application",
+]
+forbidden_modules = ["orca_planner.shared.orca"]
+
+[[tool.importlinter.contracts]]
+name = "CLI commands and responses do not reach the Orca kernel"
+type = "forbidden"
+source_modules = [
+    "orca_planner.interfaces.cli.commands",
+    "orca_planner.interfaces.cli.responses",
+]
+forbidden_modules = ["orca_planner.shared.orca"]
+allow_indirect_imports = true
