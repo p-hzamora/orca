@@ -6,15 +6,13 @@ import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { COLUMNS, nextUp, progress, type Card, type NextAction } from './board'
 import { BoardColumn } from './BoardColumn'
 import { BoardToolbar } from './BoardToolbar'
-import { DeletePlan } from './DeletePlan'
-import { EditPlan } from './EditPlan'
-import { editEligibility } from './edit'
-import { ExecutePlan } from './ExecutePlan'
-import { toInstructions, type Instructions } from './execute'
+import { ExecuteTask } from './ExecuteTask'
+import { instructionsForTask, toInstructions, type Instructions } from './execute'
 import { plannerFlows } from './flows'
-import { NewPlanForm } from './NewPlanForm'
-import { PlanHeader } from './PlanHeader'
-import { TaskDrawer } from './TaskDrawer'
+import { NewTaskForm } from './NewTaskForm'
+import { PlanPanel } from './PlanPanel'
+import { TaskHeader } from './TaskHeader'
+import { StepDrawer } from './StepDrawer'
 import { useBoard } from './use-board'
 import { useBoardCards } from './use-board-cards'
 
@@ -23,8 +21,8 @@ type Translate = ReturnType<typeof useTranslate>
 function nextText(actions: readonly NextAction[], finished: boolean, t: Translate): string {
   if (actions.length === 0) {
     return finished
-      ? t('planner.board.nextFinished', 'the plan is finished')
-      : t('planner.board.nextWait', 'wait for running tasks')
+      ? t('planner.board.nextFinished', 'the task is finished')
+      : t('planner.board.nextWait', 'wait for running steps')
   }
   return actions
     .map((a) => {
@@ -45,9 +43,9 @@ function nextText(actions: readonly NextAction[], finished: boolean, t: Translat
 export function PlannerBoardView(): React.JSX.Element {
   const t = useTranslate()
   const board = useBoard()
-  const { list, plan: planQuery, events, instructions: rawInstructions, selectedId } = board
-  const plans = list.data?.plans ?? []
-  const plan = planQuery.data
+  const { list, task: taskQuery, events, instructions: rawInstructions, selectedId } = board
+  const tasks = list.data?.tasks ?? []
+  const task = taskQuery.data
   const [search, setSearch] = useState('')
   const [, startTransition] = useTransition()
   const [searchInput, setSearchInput] = useState('')
@@ -55,23 +53,22 @@ export function PlannerBoardView(): React.JSX.Element {
   const [grouped, setGrouped] = useState(false)
   const [openKey, setOpenKey] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
-  const [editing, setEditing] = useState(false)
-  const [deleting, setDeleting] = useState(false)
 
-  const view = useBoardCards({ plan, instancePath, search })
+  const view = useBoardCards({ task, instancePath, search })
   const nested = view.instanceList.length > 1
-  const planEvents = events.data?.events
-  const eligibility = plan && planEvents ? editEligibility(planEvents, plan) : null
+  const taskEvents = events.data?.events
   const parsed = useMemo<{ instructions?: Instructions; error?: string }>(() => {
     if (rawInstructions.data === undefined) {
       return {}
     }
     try {
-      return { instructions: toInstructions(rawInstructions.data) }
+      return task
+        ? { instructions: instructionsForTask(toInstructions(rawInstructions.data), task.id) }
+        : {}
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) }
     }
-  }, [rawInstructions.data])
+  }, [rawInstructions.data, task])
   const openCard: Card | undefined = view.all.find((c) => c.key === openKey)
 
   const pick = (id: string): void => {
@@ -80,7 +77,7 @@ export function PlannerBoardView(): React.JSX.Element {
     setInstancePath(null)
   }
 
-  const loadError = list.error ?? planQuery.error
+  const loadError = list.error ?? taskQuery.error
   const firstLoad = list.data === undefined && list.error === undefined
 
   return (
@@ -90,9 +87,9 @@ export function PlannerBoardView(): React.JSX.Element {
       className="flex min-h-0 flex-1 flex-col"
     >
       <BoardToolbar
-        plans={plans}
+        tasks={tasks}
         selectedId={selectedId}
-        onSelectPlan={pick}
+        onSelectTask={pick}
         search={searchInput}
         onSearch={(value) => {
           setSearchInput(value)
@@ -103,7 +100,7 @@ export function PlannerBoardView(): React.JSX.Element {
         onInstancePath={setInstancePath}
         grouped={grouped && nested}
         onGrouped={setGrouped}
-        onNewPlan={() => setCreating(true)}
+        onNewTask={() => setCreating(true)}
       />
       {loadError ? (
         <div
@@ -122,34 +119,32 @@ export function PlannerBoardView(): React.JSX.Element {
         <div role="status" className="flex flex-col gap-2 px-(--rail-page-gutter) py-4">
           <div className="h-4 w-48 animate-pulse rounded bg-muted/70" />
           <div className="h-3 w-80 animate-pulse rounded bg-muted/50" />
-          <span className="sr-only">{t('planner.board.loading', 'Loading plans')}</span>
+          <span className="sr-only">{t('planner.board.loading', 'Loading tasks')}</span>
         </div>
       ) : null}
-      {list.data !== undefined && plans.length === 0 ? (
+      {list.data !== undefined && tasks.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3">
           <PlannerPanelEmpty
-            title={t('planner.board.emptyTitle', 'No plans yet')}
-            body={t('planner.board.emptyBody', 'Create a plan to see its board.')}
+            title={t('planner.board.emptyTitle', 'No tasks yet')}
+            body={t('planner.board.emptyBody', 'Create a task to see its board.')}
           />
           <Button type="button" size="sm" onClick={() => setCreating(true)}>
             <Plus aria-hidden />
-            {t('planner.board.newPlan', 'New plan')}
+            {t('planner.board.newTask', 'New task')}
           </Button>
         </div>
       ) : null}
-      {plan ? (
+      {task ? (
         <>
-          <PlanHeader
-            plan={plan}
-            eligibility={eligibility}
-            progress={progress(plan)}
-            next={nextText(nextUp(plan), plan.next_step === 'review', t)}
-            onEdit={() => setEditing(true)}
-            onDelete={() => setDeleting(true)}
+          <TaskHeader
+            task={task}
+            progress={progress(task)}
+            next={nextText(nextUp(task), task.next_step === 'review', t)}
             execute={
-              <ExecutePlan
-                key={plan.id}
-                plan={plan}
+              <ExecuteTask
+                key={task.id}
+                task={task}
+                planId={board.planId}
                 instructions={parsed.instructions}
                 instructionsError={parsed.error ?? rawInstructions.error?.message}
                 flows={plannerFlows}
@@ -157,6 +152,7 @@ export function PlannerBoardView(): React.JSX.Element {
               />
             }
           />
+          <PlanPanel key={task.id} defaultPlanId={task.id} />
           <div className="min-h-0 flex-1 scrollbar-sleek overflow-auto p-(--rail-page-gutter)">
             <div className="grid min-h-0 min-w-[1000px] grid-cols-6 gap-2.5">
               {COLUMNS.map((column) => {
@@ -167,7 +163,7 @@ export function PlannerBoardView(): React.JSX.Element {
                     column={column}
                     cards={inColumn}
                     groups={grouped && nested ? view.groupColumn(column.id) : null}
-                    instances={plan.instances}
+                    instances={task.instances}
                     openKey={openKey}
                     onOpen={(card) => setOpenKey(card.key)}
                   />
@@ -177,40 +173,20 @@ export function PlannerBoardView(): React.JSX.Element {
           </div>
         </>
       ) : null}
-      <NewPlanForm
+      <NewTaskForm
         open={creating}
-        taken={plans.map((p) => p.id)}
+        taken={tasks.map((p) => p.id)}
         onOpenChange={setCreating}
         onCreated={(id) => {
           pick(id)
           void list.refetch()
         }}
       />
-      {plan && plan.workflow !== null ? (
-        <EditPlan
-          plan={plan}
-          open={editing}
-          onOpenChange={setEditing}
-          onEdit={(original, edited) => plannerFlows.edit(original, edited)}
-          onSaved={() => void board.refetchAll()}
-        />
-      ) : null}
-      {plan ? (
-        <DeletePlan
-          id={plan.id}
-          open={deleting}
-          onOpenChange={setDeleting}
-          onDeleted={() => {
-            setOpenKey(null)
-            void board.refetchAll()
-          }}
-        />
-      ) : null}
-      {plan && openCard ? (
-        <TaskDrawer
-          plan={plan}
+      {task && openCard ? (
+        <StepDrawer
+          task={task}
           card={openCard}
-          events={planEvents ?? []}
+          events={taskEvents ?? []}
           onClose={() => setOpenKey(null)}
           onChanged={board.refetchAll}
         />

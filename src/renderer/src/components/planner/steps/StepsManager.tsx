@@ -1,7 +1,7 @@
 import { PencilLine } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { StepEntry } from '../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
 import { useCli } from '../lib/use-cli'
 import { guardPlannerLeave } from '../lib/unsaved-changes'
 import { DeleteStepDialog } from './DeleteStepDialog'
@@ -16,10 +16,10 @@ const NEW_KEY = 'new'
 
 export function StepsManager(): React.JSX.Element {
   const t = useTranslate()
-  const steps = useCli<{ steps: StepEntry[] }>(['step', 'list'])
+  const steps = useCli<{ steps: StepDefinitionEntry[] }>(['step-definition', 'list'])
   const [scope, setScope] = useState<Scope>(loadScope)
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<StepEntry | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<StepDefinitionEntry | null>(null)
   const [pruneOpen, setPruneOpen] = useState(false)
 
   const entries = steps.data?.steps ?? []

@@ -4,10 +4,10 @@ import { useCli } from '../lib/use-cli'
 import { BRIEF_HINT } from '../domain/brief'
 import { CliErrorBlock } from './CliErrorBlock'
 
-/** What a task running this step receives: `step brief`. */
+/** What a step running this step receives: `step brief`. */
 export function StepBriefTab({ id, version }: { id: string; version: number }): React.JSX.Element {
   const t = useTranslate()
-  const brief = useCli<{ content: string }>(['step', 'brief', `${id}@${version}`])
+  const brief = useCli<{ content: string }>(['step-definition', 'brief', `${id}@${version}`])
   if (brief.error) {
     return <CliErrorBlock error={brief.error} onRetry={() => void brief.refetch()} />
   }

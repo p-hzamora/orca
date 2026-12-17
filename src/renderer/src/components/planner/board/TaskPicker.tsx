@@ -8,9 +8,9 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import type { PlanSummary } from '../../../../../shared/planner/planner-types'
+import type { TaskSummary } from '../../../../../shared/planner/planner-types'
 
-function summaryText(p: PlanSummary, t: ReturnType<typeof useTranslate>): string {
+function summaryText(p: TaskSummary, t: ReturnType<typeof useTranslate>): string {
   const s = p.statuses
   if (p.next_step === 'review') {
     return t('planner.board.summary.done', 'done')
@@ -27,17 +27,17 @@ function summaryText(p: PlanSummary, t: ReturnType<typeof useTranslate>): string
   if (p.ready.length) {
     return t('planner.board.summary.ready', '{{count}} ready', { count: p.ready.length })
   }
-  return t('planner.board.summary.tasks', '{{count}} tasks', {
+  return t('planner.board.summary.steps', '{{count}} steps', {
     count: Object.values(s).reduce((a, b) => a + b, 0)
   })
 }
 
-export function PlanPicker({
-  plans,
+export function TaskPicker({
+  tasks,
   selectedId,
   onSelect
 }: {
-  plans: readonly PlanSummary[]
+  tasks: readonly TaskSummary[]
   selectedId: string | null
   onSelect: (id: string) => void
 }): React.JSX.Element {
@@ -49,11 +49,11 @@ export function PlanPicker({
           type="button"
           variant="outline"
           size="toolbar"
-          aria-label={t('planner.board.plans', 'Plans')}
-          disabled={plans.length === 0}
+          aria-label={t('planner.board.tasks', 'Tasks')}
+          disabled={tasks.length === 0}
         >
           <span className="max-w-48 truncate font-mono">
-            {selectedId ?? t('planner.board.noPlans', 'No plans')}
+            {selectedId ?? t('planner.board.noTasks', 'No tasks')}
           </span>
           <ChevronDown className="size-3.5" aria-hidden />
         </Button>
@@ -61,7 +61,7 @@ export function PlanPicker({
       <DropdownMenuContent align="start">
         <div className="scrollbar-sleek max-h-80 overflow-y-auto">
           <DropdownMenuRadioGroup value={selectedId ?? ''} onValueChange={onSelect}>
-            {plans.map((p) => (
+            {tasks.map((p) => (
               <DropdownMenuRadioItem key={p.id} value={p.id}>
                 <span className="font-mono">{p.id}</span>
                 <span className="ml-3 text-xs text-muted-foreground">{summaryText(p, t)}</span>

@@ -4,7 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import { PlannerIcon } from './ui/PlannerIcon'
 
-/** Opens the Planner page from the Tasks header, for any task provider. Disabled, with the reason, for a remote repository. */
+/** Opens the Planner page from the Steps header, for any step provider. Disabled, with the reason, for a remote repository. */
 export function PlannerButton({
   disabledReason,
   onOpen

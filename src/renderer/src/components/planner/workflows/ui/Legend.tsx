@@ -106,7 +106,7 @@ const LEGEND_TEXT = (t: Translate): Record<string, { name: string; meaning: stri
   },
   process: {
     name: t('planner.workflows.legend.process', 'Process'),
-    meaning: t('planner.workflows.legend.processMeaning', 'A task an agent runs')
+    meaning: t('planner.workflows.legend.processMeaning', 'A step an agent runs')
   },
   decision: {
     name: t('planner.workflows.legend.decision', 'Decision'),

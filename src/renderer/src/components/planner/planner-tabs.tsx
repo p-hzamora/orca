@@ -9,7 +9,7 @@ export type PlannerTab = {
   Panel: ComponentType
 }
 
-/** Feature plans replace a tab's `Panel` file; the foundation ships empty states. */
+/** Feature tasks replace a tab's `Panel` file; the foundation ships empty states. */
 export const PLANNER_TABS: readonly PlannerTab[] = [
   {
     id: 'workflows',

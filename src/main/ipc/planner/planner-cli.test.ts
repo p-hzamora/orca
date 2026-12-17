@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 import { parsePlannerStdout } from './planner-cli'
 
 // Kind: new (module does not exist yet). Round-trip: CLI stdout -> envelope value unchanged.
-const PLAN_ENVELOPE = JSON.stringify({
+const TASK_ENVELOPE = JSON.stringify({
   ok: true,
   result: {
     schema_version: 3,
     id: 'gui-foundation',
-    tasks: [
+    steps: [
       {
         id: 'intake',
         status: 'done',
@@ -20,8 +20,8 @@ const PLAN_ENVELOPE = JSON.stringify({
 
 describe('parsePlannerStdout [new]', () => {
   it('returns the CLI envelope result unchanged', () => {
-    const parsed = parsePlannerStdout(PLAN_ENVELOPE)
-    expect(parsed).toEqual(JSON.parse(PLAN_ENVELOPE))
+    const parsed = parsePlannerStdout(TASK_ENVELOPE)
+    expect(parsed).toEqual(JSON.parse(TASK_ENVELOPE))
   })
 
   it.each([['not json {'], ['']])('reports bad_output for %j', (stdout) => {

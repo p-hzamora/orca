@@ -5,8 +5,8 @@
  */
 import type {
   Param,
-  Step,
-  StepEntry,
+  StepDefinition,
+  StepDefinitionEntry,
   Workflow,
   WorkflowShow
 } from '../../../../../../shared/planner/planner-types'
@@ -103,7 +103,7 @@ export { layout } from './layout'
  */
 export function interfaceNames(
   draft: Draft,
-  steps: StepEntry[],
+  steps: StepDefinitionEntry[],
   workflows: WorkflowShow[]
 ): { inputs: string[]; outputs: string[] } {
   const needed = new Set<string>()
@@ -147,7 +147,7 @@ export function nodeId(stepId: string, taken: Iterable<string>): string {
   }
 }
 
-export function nodeFromStep(step: Step, taken: Iterable<string>): DraftNode {
+export function nodeFromStep(step: StepDefinition, taken: Iterable<string>): DraftNode {
   return {
     id: nodeId(step.id, taken),
     label: step.id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase()),
@@ -162,11 +162,11 @@ export function nodeFromStep(step: Step, taken: Iterable<string>): DraftNode {
   }
 }
 
-export type Role = { role: string; variants: string[]; steps: StepEntry[] }
+export type Role = { role: string; variants: string[]; steps: StepDefinitionEntry[] }
 
 /** Every role some step implements, with its variants, from `step list`. */
-export function rolesOf(steps: StepEntry[]): Role[] {
-  const found = new Map<string, StepEntry[]>()
+export function rolesOf(steps: StepDefinitionEntry[]): Role[] {
+  const found = new Map<string, StepDefinitionEntry[]>()
   for (const e of steps) {
     if (e.step.implements) {
       found.set(e.step.implements, [...(found.get(e.step.implements) ?? []), e])
@@ -187,9 +187,9 @@ export function rolesOf(steps: StepEntry[]): Role[] {
  */
 export function stepOf(
   node: Pick<DraftNode, 'uses' | 'variant'>,
-  steps: StepEntry[],
+  steps: StepDefinitionEntry[],
   params: Record<string, Param> = {}
-): StepEntry | undefined {
+): StepDefinitionEntry | undefined {
   const role = roleOf(node.uses)
   if (role === null) {
     return steps.find((s) => s.step.id === node.uses.split('@')[0])
@@ -201,7 +201,7 @@ export function stepOf(
   return mine.find((s) => s.step.variant === variant) ?? mine[0]
 }
 
-/** A node bound late: the step is chosen by variant when the plan is created. */
+/** A node bound late: the step is chosen by variant when the task is created. */
 export function nodeFromRole({ role, variants }: Role, taken: Iterable<string>): DraftNode {
   return {
     id: nodeId(role, taken),
@@ -249,7 +249,7 @@ export function decider(node: DraftNode): 'rule' | 'person' | 'agent' {
 }
 
 /** Point a node at another version, or another step of the same kind. */
-export function withStep(node: DraftNode, step: Step, version = step.version): DraftNode {
+export function withStep(node: DraftNode, step: StepDefinition, version = step.version): DraftNode {
   const from = node.uses.replace(/^workflow:/, '').split('@')[0]
   const relabel = node.label === nodeFromStep({ ...step, id: from }, []).label
   return {
@@ -268,7 +268,7 @@ export function withWorkflow(node: DraftNode, entry: Pick<WorkflowShow, 'workflo
   const fresh = nodeFromWorkflow(entry, [])
   const from = node.uses.replace(/^workflow:/, '').split('@')[0]
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: only the id is read to derive the default label.
-  const relabel = node.label === nodeFromStep({ id: from } as Step, []).label
+  const relabel = node.label === nodeFromStep({ id: from } as StepDefinition, []).label
   return { ...fresh, id: node.id, label: relabel ? fresh.label : node.label }
 }
 

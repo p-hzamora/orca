@@ -77,7 +77,7 @@ export function WorkerFields({
         {t('planner.workflows.inspector.workerOverride', 'Worker override')}
       </SectionTitle>
       <WorkerPicker
-        emptyLabel={t('planner.workflows.inspector.stepDefault', 'Step default')}
+        emptyLabel={t('planner.workflows.inspector.stepDefault', 'Step definition default')}
         value={{
           worker: picked ?? agentOfModel(models, worker?.model ?? '') ?? null,
           model: worker?.model ?? null,

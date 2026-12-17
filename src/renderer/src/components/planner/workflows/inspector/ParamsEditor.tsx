@@ -5,7 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useState } from 'react'
 import type { Param } from '../../../../../../shared/planner/planner-types'
 
-/** `str` parameters: their default and the values a plan may pass. */
+/** `str` parameters: their default and the values a task may pass. */
 export function StrParams({
   params,
   onChange

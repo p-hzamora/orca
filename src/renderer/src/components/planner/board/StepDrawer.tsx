@@ -8,12 +8,12 @@ import {
   SheetTitle
 } from '@/components/ui/sheet'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Plan, PlanEvent } from '../../../../../shared/planner/planner-types'
+import type { Task, TaskEvent } from '../../../../../shared/planner/planner-types'
 import { ProfileBadge } from '../domain/StepBits'
 import { roleLabel, workerLabel, type Card, type Column } from './board'
 import { GateBody } from './GateBody'
 import { InstancePath } from './InstancePath'
-import { TaskBody } from './TaskBody'
+import { StepBody } from './StepBody'
 
 const STATUS_VARIANT = {
   blocked: 'outline',
@@ -27,16 +27,16 @@ const STATUS_VARIANT = {
   'outline' | 'secondary' | 'warning' | 'default' | 'destructive' | 'success'
 >
 
-export function TaskDrawer({
-  plan,
+export function StepDrawer({
+  task,
   card,
   events,
   onClose,
   onChanged
 }: {
-  plan: Plan
+  task: Task
   card: Card
-  events: readonly PlanEvent[]
+  events: readonly TaskEvent[]
   onClose: () => void
   onChanged: () => Promise<void>
 }): React.JSX.Element {
@@ -51,21 +51,21 @@ export function TaskDrawer({
     .filter((e) => e.node === card.key)
     .slice(-6)
     .toReversed()
-  const def = card.type === 'task' ? card.task.definition : null
+  const def = card.type === 'step' ? card.step.spec : null
   const worker = def ? workerLabel(def.worker) : null
   // A new status or attempt remounts the body so its fields start from what the CLI recorded.
-  const bodyKey = `${card.key}:${card.type === 'task' ? `${card.task.attempts.length}:${card.task.status}` : (card.gate.resolution ?? '')}`
+  const bodyKey = `${card.key}:${card.type === 'step' ? `${card.step.attempts.length}:${card.step.status}` : (card.gate.resolution ?? '')}`
   return (
     <Sheet open onOpenChange={(next) => (next ? undefined : onClose())}>
       <SheetContent side="right" showCloseButton className="w-full sm:max-w-[460px]">
         <div className="border-b border-border">
           <SheetHeader>
-            <InstancePath path={card.instance} workflowRef={plan.instances?.[card.instance]} />
+            <InstancePath path={card.instance} workflowRef={task.instances?.[card.instance]} />
             <SheetTitle className="break-words">{card.label}</SheetTitle>
             <SheetDescription>
               <span className="font-mono text-xs break-words">
                 {def
-                  ? (def.step ?? t('planner.drawer.manualTask', 'manual task'))
+                  ? (def.step_definition ?? t('planner.drawer.manualStep', 'manual step'))
                   : t('planner.drawer.gateKind', '{{value0}} gate', {
                       value0: card.type === 'gate' ? card.gate.kind : ''
                     })}
@@ -95,10 +95,10 @@ export function TaskDrawer({
               })}
             </p>
           ) : null}
-          {card.type === 'task' ? (
-            <TaskBody key={bodyKey} plan={plan} card={card} onChanged={onChanged} />
+          {card.type === 'step' ? (
+            <StepBody key={bodyKey} task={task} card={card} onChanged={onChanged} />
           ) : (
-            <GateBody key={bodyKey} plan={plan} card={card} onChanged={onChanged} />
+            <GateBody key={bodyKey} task={task} card={card} onChanged={onChanged} />
           )}
           {mine.length > 0 ? (
             <section aria-labelledby="planner-drawer-activity" className="flex flex-col gap-1.5">

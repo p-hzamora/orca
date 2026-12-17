@@ -10,7 +10,7 @@ export type WorkflowCatalog = {
   readonly versionLoading: boolean
 }
 
-/** The workflows a new plan can use and the definition of the chosen version. */
+/** The workflows a new task can use and the definition of the chosen version. */
 export function useWorkflowCatalog(options: {
   workflowId: string | null
   version: number | null

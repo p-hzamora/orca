@@ -20,7 +20,7 @@ export type Attempt = {
 /** A step's or node's suggestion of who runs it. */
 export type Worker = { model?: string | null; effort?: string | null }
 
-export type Definition = {
+export type StepSpec = {
   id: string
   objective: string
   instructions: string
@@ -28,7 +28,7 @@ export type Definition = {
   outputs: string[]
   criteria: string[]
   requires: string[]
-  step: string | null
+  step_definition: string | null
   writes: string[]
   profile?: Profile | null
   worker?: Worker | null
@@ -36,12 +36,12 @@ export type Definition = {
   variant?: string | null
 }
 
-export type TaskStatus = 'pending' | 'claimed' | 'completed' | 'failed' | 'skipped' | 'split'
+export type StepStatus = 'pending' | 'claimed' | 'completed' | 'failed' | 'skipped' | 'split'
 
-export type Task = {
-  definition: Definition
+export type Step = {
+  spec: StepSpec
   blockers: string[]
-  status: TaskStatus
+  status: StepStatus
   attempts: Attempt[]
   children: string[]
 }
@@ -55,7 +55,7 @@ export type Gate = {
   label: string
   /** Who settles it: a workflow rule, a person, or an agent from `decision brief`. */
   decider?: Decider
-  step?: string | null
+  step_definition?: string | null
   reason?: string | null
   loops?: Record<string, string[]>
   when?: Record<string, string>
@@ -72,19 +72,19 @@ export type DecisionBrief = {
   content: string
 }
 
-export type Plan = {
+export type Task = {
   id: string
   request: string
   hitl: boolean
   workflow: string | null
   params: Record<string, string>
   next_step: string
-  tasks: Record<string, Task>
+  steps: Record<string, Step>
   sealed: boolean
   ready: string[]
   gates: Record<string, Gate>
   warnings: string[]
-  /** With sub-workflows: every workflow version the plan uses. */
+  /** With sub-workflows: every workflow version the task uses. */
   pins?: string[]
   /** With sub-workflows: instance path to the version it runs; `""` is the top workflow. */
   instances?: Record<string, string>
@@ -93,7 +93,40 @@ export type Plan = {
   mermaid?: string
 }
 
-export type PlanSummary = {
+export type PlanLinkJson = {
+  readonly from_task: string
+  readonly to_task: string
+  readonly outputs: readonly string[]
+  readonly mode: 'after-output' | 'after-task'
+  readonly metadata: Readonly<Record<string, unknown>>
+}
+
+/** One task as `plan show` lists it: its steps with a status, not the full task view. */
+export type PlanTask = {
+  next_step: string
+  workflow: string | null
+  finished: boolean
+  ready: string[]
+  steps: Record<string, { status: StepStatus; blockers: string[] }>
+}
+
+/** The result of `plan show`: the plan's tasks and the links between them. */
+export type Plan = {
+  id: string
+  hitl: boolean
+  order: string[]
+  links: PlanLinkJson[]
+  tasks: Record<string, PlanTask>
+  ready: string[]
+  blocked: Record<string, string[]>
+  done: boolean
+  /** True until `plan compile` seals the plan. */
+  open: boolean
+  outcome?: string
+  mermaid: string
+}
+
+export type TaskSummary = {
   id: string
   request: string
   hitl: boolean
@@ -153,7 +186,7 @@ export type WorkflowShow = {
   mermaid?: string
   /** Instance paths of every sub-workflow node, for `--expand`. */
   paths?: string[]
-  /** Steps that still need a prompt (and, for tasks, a done_when check), by node. */
+  /** Steps that still need a prompt (and, for steps, a done_when check), by node. */
   incomplete_steps?: IncompleteStep[]
 }
 
@@ -202,7 +235,7 @@ export type Catalog = {
   agents: CatalogItem[]
 }
 export type OptionalTool = { kind: ToolKind; name: string; use: string; otherwise: string }
-export type Step = {
+export type StepDefinition = {
   id: string
   version: number
   kind: Kind
@@ -222,8 +255,8 @@ export type Step = {
   variant?: string | null
 }
 
-export type StepEntry = {
-  step: Step
+export type StepDefinitionEntry = {
+  step: StepDefinition
   layer: string
   versions: number[]
   pinned_by: string[]
@@ -237,7 +270,7 @@ export type StepEntry = {
   gaps?: string[]
 }
 
-export type PlanEvent = {
+export type TaskEvent = {
   at: string
   kind: string
   node: string | null

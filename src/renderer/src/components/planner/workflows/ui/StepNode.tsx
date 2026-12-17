@@ -101,7 +101,7 @@ function Shape({
 
 /**
  * The node's kind is its shape and tint, after the ISO 5807 flowchart symbols: a process
- * rectangle for a task, a decision diamond, and a manual-operation trapezoid for an approval
+ * rectangle for a step, a decision diamond, and a manual-operation trapezoid for an approval
  * (a person acts). A node that runs a whole workflow is a predefined process: a rectangle with a
  * second bar inside each side; it can expand in place (see SubflowNode).
  */

@@ -22,7 +22,9 @@ import {
 } from './planner-config'
 import { readLayouts, saveLayout, validLayoutId } from './planner-layouts'
 import { listOrcaModels, startOrcaCoordinator } from './planner-orca'
-import { readProgramBindings } from './planner-bindings'
+import { readPlanBindings } from './planner-bindings'
+import { readTaskPlans } from './planner-task-plans'
+import { registerPlannerLinkModeHandler } from './planner-link-mode'
 
 function requireString(value: unknown, name: string): string {
   if (!isValidTargetValue(value)) {
@@ -130,9 +132,11 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
       model: requireString(value.model, 'model')
     })
   })
-  handle(C.programBindings, async () =>
-    readProgramBindings((await readPlannerSettings()).projectFolder)
-  )
+  handle(C.planBindings, async () => readPlanBindings((await readPlannerSettings()).projectFolder))
+  handle(C.taskPlans, async () => readTaskPlans((await readPlannerSettings()).projectFolder))
+  registerPlannerLinkModeHandler({
+    getProjectFolder: async () => (await readPlannerSettings()).projectFolder
+  })
   handle(C.settingsGet, () => readPlannerSettings())
   handle(C.settingsSet, (patch) => writePlannerSettings(parseSettingsPatch(patch)))
 }

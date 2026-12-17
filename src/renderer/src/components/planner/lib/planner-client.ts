@@ -5,8 +5,14 @@ import type {
   FileEntry,
   ImageImportResult,
   ImageReadReply,
+  Plan,
   RunOptions
 } from '../../../../../shared/planner/planner-types'
+import type {
+  ReadPlanFileReply,
+  SetLinkModeReply,
+  SetLinkModeRequest
+} from '../../../../../shared/planner/plan-link-mode'
 import { translate } from '@/i18n/i18n'
 import { pushCall } from './call-log'
 
@@ -191,4 +197,19 @@ export function importImageSave(
     ['import', '--diagram', '@file:diagram.mmd', '--name', sourceName, '--id', id, '--yes'],
     { files: { 'diagram.mmd': mermaid } }
   )
+}
+
+/** `plan show`: the plan's tasks, their steps and the links between them. */
+export function showPlan(planId: string): Promise<Plan> {
+  return run<Plan>(['plan', 'show', planId], { quiet: true })
+}
+
+/** Reads the links of an uncompiled plan file through the main process. */
+export function readPlanFile(planFile: string): Promise<ReadPlanFileReply> {
+  return window.api.planner.readPlanFile(planFile)
+}
+
+/** Rewrites one link's mode in an uncompiled plan file. */
+export function setLinkMode(req: SetLinkModeRequest): Promise<SetLinkModeReply> {
+  return window.api.planner.setLinkMode(req)
 }

@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { copyClipboardText } from '@/lib/clipboard/copy-clipboard-text'
 import { SectionTitle } from '../ui/SectionTitle'
-import type { TaskActions } from './use-task-actions'
+import type { StepActions } from './use-step-actions'
 
-export function ActionError({ actions }: { actions: TaskActions }): React.JSX.Element | null {
+export function ActionError({ actions }: { actions: StepActions }): React.JSX.Element | null {
   if (!actions.error) {
     return null
   }

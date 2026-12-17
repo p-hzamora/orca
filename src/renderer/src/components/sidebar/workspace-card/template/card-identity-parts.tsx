@@ -15,7 +15,7 @@ import {
   WorktreeCardSparseBadge
 } from '../identity/worktree-card-header-items'
 import { WorktreeCardNotificationsMutedBadge } from '../identity/WorktreeCardNotificationsMutedBadge'
-import { PlannerProgramBadge } from '@/components/planner'
+import { PlannerPlanBadge } from '@/components/planner'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 
@@ -307,8 +307,8 @@ export const CARD_IDENTITY_PARTS = {
   NotificationsMuted: part([], (_props, _children, card) => (
     <WorktreeCardNotificationsMutedBadge worktreeId={card.worktree.id} />
   )),
-  PlannerProgram: part([], (_props, _children, card) => (
-    <PlannerProgramBadge worktreeId={card.worktree.id} />
+  PlannerPlan: part([], (_props, _children, card) => (
+    <PlannerPlanBadge worktreeId={card.worktree.id} />
   )),
   DeleteQuickAction: part([], (_props, _children, card) => (
     <WorktreeCardDeleteQuickAction

@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Plan } from '../../../../../shared/planner/planner-types'
+import type { Task } from '../../../../../shared/planner/planner-types'
 import { OptionSelect } from '../agents/OptionSelect'
 import { run, toCliError } from '../lib/planner-client'
 import { toastOk } from '../lib/toasts'
@@ -24,7 +24,7 @@ import { useWorkflowCatalog } from './use-workflow-catalog'
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/
 
-export function NewPlanForm({
+export function NewTaskForm({
   open,
   taken,
   onOpenChange,
@@ -38,13 +38,13 @@ export function NewPlanForm({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open ? (
-        <NewPlanBody taken={taken} onClose={() => onOpenChange(false)} onCreated={onCreated} />
+        <NewTaskBody taken={taken} onClose={() => onOpenChange(false)} onCreated={onCreated} />
       ) : null}
     </Dialog>
   )
 }
 
-function NewPlanBody({
+function NewTaskBody({
   taken,
   onClose,
   onCreated
@@ -70,7 +70,7 @@ function NewPlanBody({
   const idProblem = !ID_PATTERN.test(id)
     ? t('planner.new.idInvalid', 'Use lowercase letters, digits, dots, dashes and underscores.')
     : taken.includes(id)
-      ? t('planner.new.idTaken', 'A plan with this ID already exists.')
+      ? t('planner.new.idTaken', 'A task with this ID already exists.')
       : null
   const requestProblem =
     request.trim() === '' ? t('planner.new.requestRequired', 'Describe the request.') : null
@@ -98,9 +98,9 @@ function NewPlanBody({
     setBusy(true)
     setFailure(null)
     try {
-      const plan = await run<Plan>([...args, '--yes'], { files: { 'request.md': request } })
-      toastOk(t('planner.new.created', 'Created plan {{value0}}', { value0: id }))
-      onCreated(plan.id)
+      const task = await run<Task>([...args, '--yes'], { files: { 'request.md': request } })
+      toastOk(t('planner.new.created', 'Created task {{value0}}', { value0: id }))
+      onCreated(task.id)
       onClose()
     } catch (error) {
       setFailure(toCliError(error).message)
@@ -119,16 +119,16 @@ function NewPlanBody({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{t('planner.new.title', 'New plan')}</DialogTitle>
+          <DialogTitle>{t('planner.new.title', 'New task')}</DialogTitle>
           <DialogDescription>
             {t(
               'planner.new.description',
-              'Pick a workflow and describe what the plan should deliver.'
+              'Pick a workflow and describe what the task should deliver.'
             )}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${ids}-id`}>{t('planner.new.id', 'Plan ID')}</Label>
+          <Label htmlFor={`${ids}-id`}>{t('planner.new.id', 'Task ID')}</Label>
           <Input
             id={`${ids}-id`}
             autoComplete="off"
@@ -227,7 +227,7 @@ function NewPlanBody({
         <DialogFooter>
           <DialogCancel />
           <Button type="submit" size="sm" disabled={busy || !chosen}>
-            {t('planner.new.create', 'Create plan')}
+            {t('planner.new.create', 'Create task')}
           </Button>
         </DialogFooter>
       </form>

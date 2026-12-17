@@ -7,7 +7,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { CliError, StepEntry } from '../../../../../shared/planner/planner-types'
+import type { CliError, StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
 import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { KindIcon, matches, ProfileBadge } from '../domain/StepBits'
 import { CliErrorBlock } from './CliErrorBlock'
@@ -16,16 +16,16 @@ import { ScopeFilter } from '../domain/ScopeFilter'
 import { shownRef } from '../domain/step-ref'
 
 type StepListProps = {
-  entries: readonly StepEntry[]
+  entries: readonly StepDefinitionEntry[]
   loading: boolean
   error: CliError | undefined
   selectedKey: string | null
   scope: Scope
   onScopeChange: (scope: Scope) => void
-  onSelect: (entry: StepEntry) => void
+  onSelect: (entry: StepDefinitionEntry) => void
   onNew: () => void
   onRetry: () => void
-  onDelete: (entry: StepEntry) => void
+  onDelete: (entry: StepDefinitionEntry) => void
   onPrune: () => void
 }
 

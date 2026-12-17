@@ -8,7 +8,10 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import type { StepEntry, WorkflowShow } from '../../../../../../shared/planner/planner-types'
+import type {
+  StepDefinitionEntry,
+  WorkflowShow
+} from '../../../../../../shared/planner/planner-types'
 import { cn } from '@/lib/class-names'
 import { shownRef } from '../../domain/step-ref'
 import { NO_WORKFLOWS, withStep, withWorkflow, type DraftNode } from '../model/model'
@@ -22,7 +25,7 @@ import {
 
 type Props = {
   node: DraftNode
-  steps: StepEntry[]
+  steps: StepDefinitionEntry[]
   workflows?: WorkflowShow[]
   onChange: (node: DraftNode) => void
   onEdit?: (stepId: string) => void
@@ -87,7 +90,7 @@ export function StepPicker({
 
         <div
           role="group"
-          aria-label={t('planner.workflows.picker.version', 'Step version')}
+          aria-label={t('planner.workflows.picker.version', 'Step definition version')}
           className="mt-2.5 flex flex-wrap gap-1"
         >
           {versions.map((v) => (
@@ -137,7 +140,7 @@ export function StepPicker({
 const SHOWN_KEYS = ['all', 'steps', 'workflows'] as const
 type Shown = (typeof SHOWN_KEYS)[number]
 
-/** What a node can be swapped for: steps of its kind and, for a task or sub-workflow, saved workflows. */
+/** What a node can be swapped for: steps of its kind and, for a step or sub-workflow, saved workflows. */
 export function SwapList({
   node,
   steps,
@@ -154,7 +157,7 @@ export function SwapList({
   const [query, setQuery] = useState('')
   const [shown, setShown] = useState<Shown>('all')
   const [current] = node.uses.replace(/^workflow:/, '').split('@')
-  // A sub-workflow draws as its own shape, so it only trades places with a task.
+  // A sub-workflow draws as its own shape, so it only trades places with a step.
   const kind = node.kind === 'workflow' ? 'task' : node.kind
   const mixed = kind === 'task'
   const others =
@@ -176,9 +179,9 @@ export function SwapList({
   const what = !mixed
     ? t('planner.workflows.picker.whatKind', '{{value0}} step', { value0: kind })
     : shown === 'all'
-      ? t('planner.workflows.picker.whatAll', 'task step or workflow')
+      ? t('planner.workflows.picker.whatAll', 'step definition or workflow')
       : shown === 'steps'
-        ? t('planner.workflows.picker.whatStep', 'task step')
+        ? t('planner.workflows.picker.whatStep', 'step definition')
         : t('planner.workflows.picker.whatWorkflow', 'workflow')
   const pick = (next: DraftNode) => (onChange(next), onDone())
 

@@ -2,7 +2,7 @@ import { Columns3 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 
-/** Where a task or gate comes from in a plan built from sub-workflows: its instance path as a breadcrumb, with the workflow version it runs. */
+/** Where a step or gate comes from in a task built from sub-workflows: its instance path as a breadcrumb, with the workflow version it runs. */
 export function InstancePath({
   path,
   workflowRef,

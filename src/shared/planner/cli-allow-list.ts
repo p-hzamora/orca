@@ -3,13 +3,13 @@ import { isRecord, isStringList } from './planner-guards'
 import type { CliError, FileEntry } from './planner-types'
 
 const COMMANDS: ReadonlySet<string> = new Set([
-  'plan',
   'task',
+  'step',
   'decision',
   'workflow',
-  'step',
+  'step-definition',
   'instructions',
-  'program',
+  'plan',
   'orca',
   'import'
 ])

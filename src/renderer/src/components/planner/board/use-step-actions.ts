@@ -6,7 +6,7 @@ import { toastOk } from '../lib/toasts'
 import { nextAssignment, openAttempt, type Card } from './board'
 import { checkArgs, outputArgs, type EvidenceInput } from './evidence'
 
-export type TaskActions = {
+export type StepActions = {
   readonly pending: string | null
   readonly error: CliError | undefined
   claim(options: { worker: string }): Promise<boolean>
@@ -22,12 +22,12 @@ export type TaskActions = {
 }
 
 /** The write commands of one card. Errors stay inline in the drawer; success is a toast. */
-export function useTaskActions(options: {
-  plan: string
+export function useStepActions(options: {
+  task: string
   card: Card
   onChanged: () => Promise<void>
-}): TaskActions {
-  const { plan, card, onChanged } = options
+}): StepActions {
+  const { task, card, onChanged } = options
   const t = useTranslate()
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<CliError | undefined>(undefined)
@@ -50,33 +50,33 @@ export function useTaskActions(options: {
   }
 
   const key = card.key
-  const task = card.type === 'task' ? card.task : undefined
-  const open = task ? openAttempt(task) : undefined
-  const last = task?.attempts.at(-1)
+  const step = card.type === 'step' ? card.step : undefined
+  const open = step ? openAttempt(step) : undefined
+  const last = step?.attempts.at(-1)
 
-  const needTask = (): never => {
-    throw new Error('This action needs a task.')
+  const needStep = (): never => {
+    throw new Error('This action needs a step.')
   }
 
   return {
     pending,
     error,
     claim: ({ worker }) =>
-      task
+      step
         ? act(
             'claim',
-            ['task', 'claim', plan, key, nextAssignment(key, task), '--worker', worker],
+            ['step', 'claim', task, key, nextAssignment(key, step), '--worker', worker],
             t('planner.drawer.claimed', 'Claimed {{value0}}', { value0: key })
           )
-        : needTask(),
+        : needStep(),
     complete: ({ evidence, checks }) =>
       open
         ? act(
             'complete',
             [
-              'task',
+              'step',
               'complete',
-              plan,
+              task,
               key,
               open.assignment,
               ...outputArgs(evidence),
@@ -84,29 +84,29 @@ export function useTaskActions(options: {
             ],
             t('planner.drawer.completed', 'Completed {{value0}}', { value0: key })
           )
-        : needTask(),
+        : needStep(),
     fail: ({ reason }) =>
       open
         ? act(
             'fail',
-            ['task', 'fail', plan, key, open.assignment, reason.trim()],
+            ['step', 'fail', task, key, open.assignment, reason.trim()],
             t('planner.drawer.failedRecorded', 'Recorded the failure of {{value0}}', {
               value0: key
             })
           )
-        : needTask(),
+        : needStep(),
     retry: () =>
       last
         ? act(
             'retry',
-            ['task', 'retry', plan, key, last.assignment],
+            ['step', 'retry', task, key, last.assignment],
             t('planner.drawer.released', 'Released {{value0}} for another attempt', { value0: key })
           )
-        : needTask(),
+        : needStep(),
     approve: () =>
       act(
         'approve',
-        ['decision', 'resolve', plan, key, 'approved'],
+        ['decision', 'resolve', task, key, 'approved'],
         t('planner.drawer.approved', 'Approved {{value0}}', { value0: key })
       ),
     decide: ({ choice, reason }) =>
@@ -115,7 +115,7 @@ export function useTaskActions(options: {
         [
           'decision',
           'resolve',
-          plan,
+          task,
           key,
           choice,
           ...(reason.trim() ? ['--reason', reason.trim()] : [])
@@ -126,9 +126,9 @@ export function useTaskActions(options: {
       setError(undefined)
       try {
         const reply = await run<{ content: string }>([
-          card.type === 'task' ? 'task' : 'decision',
+          card.type === 'step' ? 'step' : 'decision',
           'brief',
-          plan,
+          task,
           key
         ])
         return reply.content

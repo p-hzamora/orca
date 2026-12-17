@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { StepEntry, WorkflowShow } from '../../../../../../shared/planner/planner-types'
+import type {
+  StepDefinitionEntry,
+  WorkflowShow
+} from '../../../../../../shared/planner/planner-types'
 import { useCli } from '../../lib/use-cli'
 import { PlannerPanelEmpty } from '../../ui/PlannerPanelEmpty'
 import type { Fresh } from '../model/editor-init'
@@ -12,7 +15,7 @@ type Listing = { workflows: WorkflowShow[] }
 export function WorkflowsPage(): React.JSX.Element {
   const t = useTranslate()
   const list = useCli<Listing>(['workflow', 'list'])
-  const steps = useCli<{ steps: StepEntry[] }>(['step', 'list'])
+  const steps = useCli<{ steps: StepDefinitionEntry[] }>(['step-definition', 'list'])
   const [picked, setPicked] = useState<string | null>(null)
   const [version, setVersion] = useState<number | null>(null)
   const [fresh, setFresh] = useState<Fresh | null>(null)

@@ -7,14 +7,14 @@ describe('checkCliRequest [new]', () => {
     ['unknown command group', { argv: ['shell', 'rm'] }],
     ['removed program group [new]', { argv: ['program', 'list'] }],
     ['empty argv', { argv: [] }],
-    ['numeric arg', { argv: ['plan', 'list', 42] }],
-    ['null arg', { argv: ['plan', null] }],
-    ['object arg', { argv: ['plan', {}] }],
-    ['argv not an array', { argv: 'plan list' }],
-    ['--store flag', { argv: ['plan', 'list', '--store', '/tmp/x'] }],
-    ['--store=value flag', { argv: ['plan', 'list', '--store=/tmp/x'] }],
-    ['--backend flag', { argv: ['plan', 'list', '--backend', 'x'] }],
-    ['--env-file flag', { argv: ['plan', 'list', '--env-file', '/tmp/e'] }],
+    ['numeric arg', { argv: ['task', 'list', 42] }],
+    ['null arg', { argv: ['task', null] }],
+    ['object arg', { argv: ['task', {}] }],
+    ['argv not an array', { argv: 'task list' }],
+    ['--store flag', { argv: ['task', 'list', '--store', '/tmp/x'] }],
+    ['--store=value flag', { argv: ['task', 'list', '--store=/tmp/x'] }],
+    ['--backend flag', { argv: ['task', 'list', '--backend', 'x'] }],
+    ['--env-file flag', { argv: ['task', 'list', '--env-file', '/tmp/e'] }],
     ['missing uploaded file', { argv: ['import', '--path', '@file:missing.md'], files: {} }],
     [
       'path-traversal file name',
@@ -38,11 +38,11 @@ describe('checkCliRequest [new]', () => {
     }
   })
 
-  it('accepts plan list', () => {
-    const result = checkCliRequest({ argv: ['plan', 'list'] })
+  it('accepts task list', () => {
+    const result = checkCliRequest({ argv: ['task', 'list'] })
     expect(result.ok).toBe(true)
     if (result.ok) {
-      expect(result.argv).toEqual(['plan', 'list'])
+      expect(result.argv).toEqual(['task', 'list'])
     }
   })
 

@@ -4,7 +4,11 @@
  * that order so the workflow never points at a step version that does not exist.
  */
 import { fromStep, toStepYaml } from '../../domain/step-model'
-import type { RunOptions, Step, StepEntry } from '../../../../../../shared/planner/planner-types'
+import type {
+  RunOptions,
+  StepDefinition,
+  StepDefinitionEntry
+} from '../../../../../../shared/planner/planner-types'
 import { toYaml, type Draft } from './model'
 
 export type RunFn = <T>(args: string[], options?: RunOptions) => Promise<T>
@@ -14,7 +18,7 @@ export type PromptFields = { prompt: string; doneWhen: string[] }
 export async function fillPrompt(
   draft: Draft,
   nodeKey: string,
-  step: Step,
+  step: StepDefinition,
   fields: PromptFields,
   run: RunFn
 ): Promise<Draft> {
@@ -23,8 +27,8 @@ export async function fillPrompt(
     prompt: fields.prompt,
     doneWhen: step.kind === 'task' ? fields.doneWhen.map((d) => d.trim()).filter(Boolean) : []
   }
-  const saved = await run<StepEntry>(
-    ['step', 'edit', step.id, '--from', '@file:step.yaml', '--user', '--yes'],
+  const saved = await run<StepDefinitionEntry>(
+    ['step-definition', 'edit', step.id, '--from', '@file:step.yaml', '--user', '--yes'],
     {
       files: { 'step.yaml': toStepYaml(filled, null) }
     }

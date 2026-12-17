@@ -1,10 +1,10 @@
-/** Where each task and gate of a plan sits on the board, from `plan show --json` alone. Pure, no I/O. */
+/** Where each step and gate of a task sits on the board, from `task show --json` alone. Pure, no I/O. */
 import type {
   Attempt,
-  Definition,
+  StepSpec,
   Gate,
-  Plan,
   Task,
+  Step,
   Worker
 } from '../../../../../shared/planner/planner-types'
 import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
@@ -64,17 +64,17 @@ type CardBase = {
   skipped: boolean
   label: string
   waitsFor: string[]
-  /** The sub-workflow instance the task or gate comes from (`build`, `build.review`); '' is the top. */
+  /** The sub-workflow instance the step or gate comes from (`build`, `build.review`); '' is the top. */
   instance: string
 }
 export type Card =
-  | (CardBase & { type: 'task'; task: Task })
+  | (CardBase & { type: 'step'; step: Step })
   | (CardBase & { type: 'gate'; gate: Gate })
 
-/** The instance a task or gate belongs to: the longest instance path of the plan that prefixes its ID. */
-export function instanceOf(plan: Pick<Plan, 'instances'>, key: string): string {
+/** The instance a step or gate belongs to: the longest instance path of the task that prefixes its ID. */
+export function instanceOf(task: Pick<Task, 'instances'>, key: string): string {
   let found = ''
-  for (const path of Object.keys(plan.instances ?? {})) {
+  for (const path of Object.keys(task.instances ?? {})) {
     if (path && key.startsWith(`${path}.`) && path.length > found.length) {
       found = path
     }
@@ -94,10 +94,10 @@ export function inInstance(instance: string, path: string): boolean {
   return instance === path || (path !== '' && instance.startsWith(`${path}.`))
 }
 
-/** Every instance of the plan, top first then in tree order, with its tasks (nested ones included) counted. */
-export function instances(plan: Plan): Instance[] {
-  const all = cards(plan).filter((c) => c.type === 'task')
-  return Object.entries(plan.instances ?? {}).map(([path, ref]) => {
+/** Every instance of the task, top first then in tree order, with its steps (nested ones included) counted. */
+export function instances(task: Task): Instance[] {
+  const all = cards(task).filter((c) => c.type === 'step')
+  return Object.entries(task.instances ?? {}).map(([path, ref]) => {
     const mine = all.filter((c) => inInstance(c.instance, path))
     return {
       path,
@@ -128,20 +128,20 @@ export function groupByInstance(all: readonly Card[]): { instance: string; cards
   return [...groups].map(([instance, grouped]) => ({ instance, cards: grouped }))
 }
 
-function finished(plan: Plan, key: string): boolean {
-  const task = plan.tasks[key]
-  if (task) {
-    return task.status === 'completed' || task.status === 'skipped'
+function finished(task: Task, key: string): boolean {
+  const step = task.steps[key]
+  if (step) {
+    return step.status === 'completed' || step.status === 'skipped'
   }
-  const gate = plan.gates[key]
+  const gate = task.gates[key]
   return (
     !!gate &&
-    (gate.skipped || (gate.resolution !== null && gate.requires.every((r) => finished(plan, r))))
+    (gate.skipped || (gate.resolution !== null && gate.requires.every((r) => finished(task, r))))
   )
 }
 
-function taskColumn(plan: Plan, key: string, task: Task): Column {
-  switch (task.status) {
+function stepColumn(task: Task, key: string, step: Step): Column {
+  switch (step.status) {
     case 'completed':
     case 'skipped':
       return 'done'
@@ -151,28 +151,28 @@ function taskColumn(plan: Plan, key: string, task: Task): Column {
     case 'split':
       return 'running'
     case 'pending':
-      return plan.ready.includes(key) ? 'ready' : 'blocked'
+      return task.ready.includes(key) ? 'ready' : 'blocked'
   }
 }
 
-function gateColumn(plan: Plan, gate: Gate): Column {
+function gateColumn(task: Task, gate: Gate): Column {
   if (gate.skipped) {
     return 'done'
   }
-  const open = gate.requires.filter((r) => !finished(plan, r))
+  const open = gate.requires.filter((r) => !finished(task, r))
   if (gate.resolution !== null) {
     return open.length ? 'blocked' : 'done'
   }
   return open.length ? 'blocked' : 'waiting'
 }
 
-/** Tasks and gates in dependency order, so each column reads top to bottom like the workflow. */
-export function order(plan: Plan): string[] {
+/** Steps and gates in dependency order, so each column reads top to bottom like the workflow. */
+export function order(task: Task): string[] {
   const requires: Record<string, string[]> = {}
-  for (const [k, t] of Object.entries(plan.tasks)) {
-    requires[k] = t.definition.requires
+  for (const [k, t] of Object.entries(task.steps)) {
+    requires[k] = t.spec.requires
   }
-  for (const [k, g] of Object.entries(plan.gates)) {
+  for (const [k, g] of Object.entries(task.gates)) {
     requires[k] = g.requires
   }
   const seen = new Set<string>()
@@ -193,25 +193,25 @@ export function order(plan: Plan): string[] {
   return out
 }
 
-export function cards(plan: Plan): Card[] {
+export function cards(task: Task): Card[] {
   const out: Card[] = []
-  for (const key of order(plan)) {
-    const task = plan.tasks[key]
-    const instance = instanceOf(plan, key)
-    if (task) {
+  for (const key of order(task)) {
+    const step = task.steps[key]
+    const instance = instanceOf(task, key)
+    if (step) {
       out.push({
         key,
-        type: 'task',
-        task,
+        type: 'step',
+        step,
         instance,
         label: localKey(key, instance),
-        column: taskColumn(plan, key, task),
-        skipped: task.status === 'skipped',
-        waitsFor: task.blockers
+        column: stepColumn(task, key, step),
+        skipped: step.status === 'skipped',
+        waitsFor: step.blockers
       })
       continue
     }
-    const gate = plan.gates[key]
+    const gate = task.gates[key]
     if (!gate) {
       continue
     }
@@ -221,34 +221,34 @@ export function cards(plan: Plan): Card[] {
       gate,
       instance,
       label: gate.label || localKey(key, instance),
-      column: gateColumn(plan, gate),
+      column: gateColumn(task, gate),
       skipped: gate.skipped,
-      waitsFor: gate.requires.filter((r) => !finished(plan, r))
+      waitsFor: gate.requires.filter((r) => !finished(task, r))
     })
   }
   return out
 }
 
-/** The attempt a claimed task is running: the last one, with no evidence and no failure yet. */
-export function openAttempt(task: Task): Attempt | undefined {
-  const last = task.attempts.at(-1)
+/** The attempt a claimed step is running: the last one, with no evidence and no failure yet. */
+export function openAttempt(step: Step): Attempt | undefined {
+  const last = step.attempts.at(-1)
   return last && !last.evidence && !last.failure ? last : undefined
 }
 
-/** A fresh assignment ID for the next attempt: task-N, unique among earlier attempts. */
-export function nextAssignment(key: string, task: Task): string {
-  const used = new Set(task.attempts.map((a) => a.assignment))
-  let n = task.attempts.length + 1
+/** A fresh assignment ID for the next attempt: step-N, unique among earlier attempts. */
+export function nextAssignment(key: string, step: Step): string {
+  const used = new Set(step.attempts.map((a) => a.assignment))
+  let n = step.attempts.length + 1
   while (used.has(`${key}-${n}`)) {
     n++
   }
   return `${key}-${n}`
 }
 
-/** Finished tasks out of all tasks, as `plan list` counts them; gates are not work. */
-export function progress(plan: Plan): { done: number; total: number } {
-  const tasks = cards(plan).filter((c) => c.type === 'task')
-  return { done: tasks.filter((c) => c.column === 'done').length, total: tasks.length }
+/** Finished steps out of all steps, as `task list` counts them; gates are not work. */
+export function progress(task: Task): { done: number; total: number } {
+  const steps = cards(task).filter((c) => c.type === 'step')
+  return { done: steps.filter((c) => c.column === 'done').length, total: steps.length }
 }
 
 export type NextAction =
@@ -256,8 +256,8 @@ export type NextAction =
   | { kind: 'approve' | 'decide'; key: string; label: string }
 
 /** What a coordinator would do next, as data; the UI words it. */
-export function nextUp(plan: Plan): NextAction[] {
-  return cards(plan).flatMap((c): NextAction[] => {
+export function nextUp(task: Task): NextAction[] {
+  return cards(task).flatMap((c): NextAction[] => {
     if (c.column === 'ready') {
       return [{ kind: 'dispatch', key: c.key }]
     }
@@ -286,19 +286,21 @@ export function workerAgent(worker: Worker | null | undefined, models?: OrcaMode
   return worker?.model ? (agentOfModel(models, worker.model) ?? null) : null
 }
 
-/** The `orca dispatch` a coordinator would run for this task; only Orca knows the run and repository. */
+/** The `orca dispatch` a coordinator would run for this step; only Orca knows the run and repository. */
 export function dispatchCommand(options: {
-  plan: string
   task: string
+  step: string
   assignment: string
   worker: Worker | null | undefined
 }): string {
-  const { plan, task, assignment, worker } = options
+  const { task, step, assignment, worker } = options
   const effort = worker?.effort ? ` --effort ${worker.effort}` : ''
-  return `orca-planner orca dispatch ${plan} ${task} ${assignment} --run <run-id> --repo <repo> --model ${worker?.model || '<model>'}${effort} --yes`
+  return `orca-planner orca dispatch ${task} ${step} ${assignment} --run <run-id> --repo <repo> --model ${worker?.model || '<model>'}${effort} --yes`
 }
 
-/** For a late-bound task: the role, the variant chosen and the step it pinned. */
-export function roleLabel(def: Pick<Definition, 'role' | 'variant' | 'step'>): string | null {
-  return def.role ? `role:${def.role} variant:${def.variant} -> ${def.step}` : null
+/** For a late-bound step: the role, the variant chosen and the step it pinned. */
+export function roleLabel(
+  def: Pick<StepSpec, 'role' | 'variant' | 'step_definition'>
+): string | null {
+  return def.role ? `role:${def.role} variant:${def.variant} -> ${def.step_definition}` : null
 }

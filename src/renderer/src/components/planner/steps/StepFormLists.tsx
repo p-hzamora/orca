@@ -23,7 +23,7 @@ export function StepFormLists({
   catalogStatus
 }: StepFormListsProps): React.JSX.Element {
   const t = useTranslate()
-  const task = d.kind === 'task'
+  const step = d.kind === 'task'
   const unavailable = catalogStatus === 'unavailable'
   const listed = (kind: string): CatalogItem[] =>
     kind === 'agent' ? catalog.agents : kind === 'skill' ? catalog.skills : []
@@ -179,13 +179,13 @@ export function StepFormLists({
               />
             )}
           </Field>
-          {task ? (
+          {step ? (
             <>
               <Field
                 label={t('planner.steps.writes', 'May change')}
                 hint={t(
                   'planner.steps.writesHint',
-                  'Paths the step may write; tasks that share a path never run at once.'
+                  'Paths the step may write; steps that share a path never run at once.'
                 )}
               >
                 {({ id }) => (
@@ -307,7 +307,7 @@ export function StepFormLists({
         ))}
         {showDoneProblem ? (
           <p className="text-2xs text-destructive">
-            {t('planner.steps.problem.doneWhen', 'A task needs at least one “done when” check')}
+            {t('planner.steps.problem.doneWhen', 'A step needs at least one “done when” check')}
           </p>
         ) : null}
         <AddButton onClick={() => set({ doneWhen: [...d.doneWhen, ''] })}>

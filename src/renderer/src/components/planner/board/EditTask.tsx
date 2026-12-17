@@ -12,31 +12,31 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Plan, WorkflowShow } from '../../../../../shared/planner/planner-types'
+import type { Task, WorkflowShow } from '../../../../../shared/planner/planner-types'
 import { useCli } from '../lib/use-cli'
-import { toPlanSpec, type PlanSpec } from './edit'
+import { toTaskSpec, type TaskSpec } from './edit'
 import type { EditResult } from './edit-flow'
 import { ParamFields } from './ParamFields'
 
-/** Edits a plan before any task starts, by recreating it; the flow rolls back when the create fails. */
-export function EditPlan({
-  plan,
+/** Edits a task before any step starts, by recreating it; the flow rolls back when the create fails. */
+export function EditTask({
+  task,
   open,
   onOpenChange,
   onEdit,
   onSaved
 }: {
-  plan: Plan
+  task: Task
   open: boolean
   onOpenChange: (open: boolean) => void
-  onEdit: (original: PlanSpec, edited: PlanSpec) => Promise<EditResult>
+  onEdit: (original: TaskSpec, edited: TaskSpec) => Promise<EditResult>
   onSaved: () => void
 }): React.JSX.Element {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      {open && plan.workflow !== null ? (
+      {open && task.workflow !== null ? (
         <EditBody
-          plan={plan}
+          task={task}
           onClose={() => onOpenChange(false)}
           onEdit={onEdit}
           onSaved={onSaved}
@@ -47,21 +47,21 @@ export function EditPlan({
 }
 
 function EditBody({
-  plan,
+  task,
   onClose,
   onEdit,
   onSaved
 }: {
-  plan: Plan
+  task: Task
   onClose: () => void
-  onEdit: (original: PlanSpec, edited: PlanSpec) => Promise<EditResult>
+  onEdit: (original: TaskSpec, edited: TaskSpec) => Promise<EditResult>
   onSaved: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const hitlId = useId()
-  const original = toPlanSpec(plan)
-  const [hitl, setHitl] = useState(plan.hitl)
-  const [params, setParams] = useState<Record<string, string>>({ ...plan.params })
+  const original = toTaskSpec(task)
+  const [hitl, setHitl] = useState(task.hitl)
+  const [params, setParams] = useState<Record<string, string>>({ ...task.params })
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<Extract<EditResult, { status: 'failed' }> | null>(null)
   const definition = useCli<WorkflowShow>(['workflow', 'show', original.workflow])
@@ -73,7 +73,7 @@ function EditBody({
     setBusy(false)
     if (result.status === 'failed') {
       setFailure(result)
-      // The plan list shows what is there now; a removed plan stays on screen here for recovery.
+      // The task list shows what is there now; a removed task stays on screen here for recovery.
       if (result.rolledBack) {
         onSaved()
       }
@@ -96,12 +96,12 @@ function EditBody({
       >
         <DialogHeader>
           <DialogTitle>
-            {t('planner.edit.title', 'Edit {{value0}}', { value0: plan.id })}
+            {t('planner.edit.title', 'Edit {{value0}}', { value0: task.id })}
           </DialogTitle>
           <DialogDescription>
             {t(
               'planner.edit.description',
-              'The plan is recreated with the new values. This works only before any task starts.'
+              'The task is recreated with the new values. This works only before any step starts.'
             )}
           </DialogDescription>
         </DialogHeader>
@@ -125,7 +125,7 @@ function EditBody({
                 <p>
                   {t(
                     'planner.edit.rollbackFailed',
-                    'The original plan was removed and could not be restored. Create it again with:'
+                    'The original task was removed and could not be restored. Create it again with:'
                   )}
                 </p>
                 <pre className="text-xs break-words whitespace-pre-wrap text-foreground">

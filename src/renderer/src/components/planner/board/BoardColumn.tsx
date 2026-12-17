@@ -1,10 +1,10 @@
 import { useTranslate } from '@/i18n/use-translate'
 import type { Card, ColumnSpec } from './board'
-import { TaskCard } from './TaskCard'
+import { StepCard } from './StepCard'
 
 type Group = { instance: string; cards: readonly Card[] }
 
-/** One status column. `groups` is set when the board groups sub-workflow tasks by instance. */
+/** One status column. `groups` is set when the board groups sub-workflow steps by instance. */
 export function BoardColumn({
   column,
   cards,
@@ -23,7 +23,7 @@ export function BoardColumn({
   const t = useTranslate()
   const headingId = `planner-column-${column.id}`
   const renderCard = (card: Card): React.JSX.Element => (
-    <TaskCard
+    <StepCard
       key={card.key}
       card={card}
       column={column}
@@ -50,7 +50,7 @@ export function BoardColumn({
       <div className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto px-2 pb-2 [content-visibility:auto] [contain-intrinsic-size:auto_240px]">
         {cards.length === 0 ? (
           <p className="px-1 py-1 text-xs text-muted-foreground/80">
-            {t('planner.board.columnEmpty', 'No tasks')}
+            {t('planner.board.columnEmpty', 'No steps')}
           </p>
         ) : groups ? (
           <div className="flex flex-col gap-3">

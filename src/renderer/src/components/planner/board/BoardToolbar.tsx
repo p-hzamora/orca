@@ -13,16 +13,16 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import type { PlanSummary } from '../../../../../shared/planner/planner-types'
+import type { TaskSummary } from '../../../../../shared/planner/planner-types'
 import type { Instance } from './board'
-import { PlanPicker } from './PlanPicker'
+import { TaskPicker } from './TaskPicker'
 
 const ALL = '*'
 
 export function BoardToolbar({
-  plans,
+  tasks,
   selectedId,
-  onSelectPlan,
+  onSelectTask,
   search,
   onSearch,
   instances,
@@ -30,11 +30,11 @@ export function BoardToolbar({
   onInstancePath,
   grouped,
   onGrouped,
-  onNewPlan
+  onNewTask
 }: {
-  plans: readonly PlanSummary[]
+  tasks: readonly TaskSummary[]
   selectedId: string | null
-  onSelectPlan: (id: string) => void
+  onSelectTask: (id: string) => void
   search: string
   onSearch: (value: string) => void
   instances: readonly Instance[]
@@ -42,7 +42,7 @@ export function BoardToolbar({
   onInstancePath: (path: string | null) => void
   grouped: boolean
   onGrouped: (value: boolean) => void
-  onNewPlan: () => void
+  onNewTask: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -52,7 +52,7 @@ export function BoardToolbar({
     <RailPageToolbar
       start={
         <div className="flex items-center gap-1.5">
-          <PlanPicker plans={plans} selectedId={selectedId} onSelect={onSelectPlan} />
+          <TaskPicker tasks={tasks} selectedId={selectedId} onSelect={onSelectTask} />
           {instancePath !== null ? (
             <RailPageFilterPill
               label={t('planner.board.instance', 'Instance')}
@@ -123,7 +123,7 @@ export function BoardToolbar({
                 autoComplete="off"
                 data-rail-page-focus-target=""
                 value={search}
-                aria-label={t('planner.board.search', 'Search tasks')}
+                aria-label={t('planner.board.search', 'Search steps')}
                 placeholder={t('planner.board.searchPlaceholder', 'Search...')}
                 density="compact"
                 surface="background"
@@ -133,9 +133,9 @@ export function BoardToolbar({
               />
             </div>
           </RailPageSearch>
-          <Button type="button" size="toolbar" onClick={onNewPlan}>
+          <Button type="button" size="toolbar" onClick={onNewTask}>
             <Plus className="size-3.5" aria-hidden />
-            {t('planner.board.newPlan', 'New plan')}
+            {t('planner.board.newTask', 'New task')}
           </Button>
         </>
       }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { isProgramId, programIdFrom } from '@/components/planner'
+import { isPlanId, planIdFrom } from '@/components/planner'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { PlannerHandoff } from '@/lib/work-items/planner-handoff-prompt'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
@@ -11,12 +11,12 @@ export type PlannerHandoffControl = {
   checked: boolean
   disabledReason: string | null
   onChange: (next: boolean) => void
-  /** The program the workspace coordinates; shown while the switch is on. */
-  program: {
+  /** The plan the workspace coordinates; shown while the switch is on. */
+  plan: {
     id: string
     idProblem: string | null
     onIdChange: (id: string) => void
-    /** The selected project's folder: its plan store is the program's, and the board's. */
+    /** The selected project's folder: its plan store is the plan's, and the board's. */
     folder: string
     hitl: boolean
     onHitlChange: (hitl: boolean) => void
@@ -38,7 +38,7 @@ type HandoffTarget = Pick<
 > & { linkedWorkItem?: unknown }
 
 /**
- * "Set as Planner": the new workspace coordinates an orca-planner program. The program starts
+ * "Set as Planner": the new workspace coordinates an orca-planner plan. The plan starts
  * empty and is bound to the workspace; the agent turns the linked task, or the request typed in
  * the section, into its first plan.
  */
@@ -62,7 +62,7 @@ export function usePlannerHandoff(
     return { control: undefined, option: undefined }
   }
   const folder = repoPath ?? ''
-  const id = typedId ?? programIdFrom(target.name || target.note.split('\n')[0] || '')
+  const id = typedId ?? planIdFrom(target.name || target.note.split('\n')[0] || '')
   const hostId = target.selectedRepoExecutionHostId
   // The Planner store lives on this computer, so an agent on another host could not reach it.
   const local =
@@ -76,7 +76,7 @@ export function usePlannerHandoff(
           'Pick a project with a folder on this computer.'
         )
       : null
-  const idProblem = !isProgramId(id)
+  const idProblem = !isPlanId(id)
     ? t(
         'components.newWorkspace.plannerHandoff.badId',
         'Use lower-case letters, digits, dots, dashes or underscores.'
@@ -88,7 +88,7 @@ export function usePlannerHandoff(
       checked: checked && !disabledReason,
       disabledReason,
       onChange: setChecked,
-      program: {
+      plan: {
         id,
         idProblem,
         onIdChange: setTypedId,
@@ -100,6 +100,6 @@ export function usePlannerHandoff(
           : { value: target.note, onChange: target.onNoteChange }
       }
     },
-    option: ready ? { projectFolder: folder, programId: id, hitl } : undefined
+    option: ready ? { projectFolder: folder, planId: id, hitl } : undefined
   }
 }

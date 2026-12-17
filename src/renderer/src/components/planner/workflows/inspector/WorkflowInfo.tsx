@@ -80,7 +80,7 @@ export function WorkflowInfo({
   const t = useTranslate()
   const stats: [string, number][] = show
     ? [
-        [t('planner.workflows.inspector.started', 'Plans started'), show.stats.started],
+        [t('planner.workflows.inspector.started', 'Tasks started'), show.stats.started],
         [t('planner.workflows.inspector.finished', 'Finished'), show.stats.finished],
         [t('planner.workflows.inspector.passed', 'Passed verify'), show.stats.passed],
         [t('planner.workflows.inspector.failed', 'Failed attempts'), show.stats.failed_attempts]

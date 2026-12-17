@@ -105,10 +105,10 @@ params:
     values: ["fast", "safe"]
 diagram: |
   flowchart TD
-    plan[Plan] --> review[Review]
+    task[Task] --> review[Review]
     review --> report[Report]
 nodes:
-  plan: {uses: plan@1}
+  task: {uses: task@1}
   review: {uses: role:reviewer, variant: strict}
   report: {uses: report@1, worker: {agent: "claude", model: "sonnet"}}
 `
