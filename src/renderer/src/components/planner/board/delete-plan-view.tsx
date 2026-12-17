@@ -59,7 +59,18 @@ export function DeletePlanBody({
   const t = useTranslate()
   const busy = view.phase === 'loading' || view.phase === 'deleting'
   const forcing = (view.phase === 'confirm' || view.phase === 'deleting') && view.forced
-  const refusal = view.phase === 'refused' ? view.refusal : null
+  const action =
+    view.phase === 'confirm'
+      ? 'confirm'
+      : view.phase === 'refused' && view.refusal.kind === 'forceable'
+        ? 'force'
+        : null
+  const label =
+    action === 'force'
+      ? t('planner.board.deleteForceStart', 'Delete anyway…')
+      : forcing
+        ? t('planner.board.deleteForce', 'Delete plan and its work')
+        : t('planner.board.deletePlan', 'Delete plan')
   return (
     <>
       <DialogHeader>
@@ -77,14 +88,16 @@ export function DeletePlanBody({
       </DialogHeader>
       <div className="flex min-h-28 flex-col gap-3">
         {view.phase === 'confirm' ? <Counts counts={view.counts} /> : null}
-        {view.phase === 'loading' || view.phase === 'deleting' ? (
-          <p role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground">
-            <LoadingSpinner />
-            {view.phase === 'loading'
-              ? t('planner.board.deleteChecking', 'Checking what would be removed…')
-              : t('planner.board.deleting', 'Deleting…')}
-          </p>
-        ) : null}
+        <div role="status" className="text-[13px] text-muted-foreground">
+          {busy ? (
+            <p className="flex items-center gap-2">
+              <LoadingSpinner />
+              {view.phase === 'loading'
+                ? t('planner.board.deleteChecking', 'Checking what would be removed…')
+                : t('planner.board.deleting', 'Deleting…')}
+            </p>
+          ) : null}
+        </div>
         {view.phase === 'refused' ? <DialogError>{view.refusal.message}</DialogError> : null}
         {view.phase === 'failed' ? <DialogError>{view.error.message}</DialogError> : null}
         {forcing && view.phase === 'confirm' ? (
@@ -102,28 +115,30 @@ export function DeletePlanBody({
           variant="outline"
           size="sm"
           autoFocus
-          disabled={view.phase === 'deleting'}
-          onClick={onCancel}
+          aria-disabled={view.phase === 'deleting' || undefined}
+          onClick={() => {
+            if (view.phase !== 'deleting') {
+              onCancel()
+            }
+          }}
         >
           {t('planner.board.deleteCancel', 'Cancel')}
         </Button>
-        {view.phase === 'confirm' ? (
-          <Button type="button" variant="destructive" size="sm" onClick={onConfirm}>
-            {forcing
-              ? t('planner.board.deleteForce', 'Delete plan and its work')
-              : t('planner.board.deletePlan', 'Delete plan')}
-          </Button>
-        ) : null}
-        {refusal?.kind === 'forceable' ? (
-          <Button type="button" variant="destructive" size="sm" onClick={onForce}>
-            {t('planner.board.deleteForceStart', 'Delete anyway…')}
-          </Button>
-        ) : null}
-        {busy ? (
-          <Button type="button" variant="destructive" size="sm" aria-disabled>
-            {t('planner.board.deletePlan', 'Delete plan')}
-          </Button>
-        ) : null}
+        <Button
+          type="button"
+          variant="destructive"
+          size="sm"
+          aria-disabled={action === null || undefined}
+          onClick={() => {
+            if (action === 'confirm') {
+              onConfirm()
+            } else if (action === 'force') {
+              onForce()
+            }
+          }}
+        >
+          {label}
+        </Button>
       </DialogFooter>
     </>
   )

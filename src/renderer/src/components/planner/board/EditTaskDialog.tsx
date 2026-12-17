@@ -19,14 +19,7 @@ function EditTaskContent({
 }: Pick<EditTaskProps, 'task' | 'onSaved' | 'onRefused'>): React.JSX.Element {
   const { view, draft, setDraft, submit } = useEditTask(task, { onSaved, onRefused })
   return (
-    <DialogContent
-      className="sm:max-w-xl"
-      onInteractOutside={(event) => {
-        if (view.phase === 'saving') {
-          event.preventDefault()
-        }
-      }}
-    >
+    <DialogContent className="sm:max-w-xl" busy={view.phase === 'saving'}>
       <EditTaskBody
         taskId={task.id}
         draft={draft}

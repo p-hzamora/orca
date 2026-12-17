@@ -17,19 +17,7 @@ function DeletePlanContent({
   const { view, confirm, force, cancel } = useDeletePlan(planId, open, onDeleted)
   const busy = view.phase === 'loading' || view.phase === 'deleting'
   return (
-    <DialogContent
-      className="sm:max-w-md"
-      onInteractOutside={(event) => {
-        if (busy) {
-          event.preventDefault()
-        }
-      }}
-      onEscapeKeyDown={(event) => {
-        if (view.phase === 'deleting') {
-          event.preventDefault()
-        }
-      }}
-    >
+    <DialogContent className="sm:max-w-md" busy={busy}>
       <DeletePlanBody
         planId={planId}
         view={view}

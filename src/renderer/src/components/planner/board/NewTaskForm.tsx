@@ -33,7 +33,7 @@ export function NewTaskForm({
   open: boolean
   taken: readonly string[]
   onOpenChange: (open: boolean) => void
-  onCreated: (id: string) => void
+  onCreated: (task: Pick<Task, 'id' | 'plan_id'>) => void
 }): React.JSX.Element {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -51,7 +51,7 @@ function NewTaskBody({
 }: {
   taken: readonly string[]
   onClose: () => void
-  onCreated: (id: string) => void
+  onCreated: (task: Pick<Task, 'id' | 'plan_id'>) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const ids = useId()
@@ -100,7 +100,7 @@ function NewTaskBody({
     try {
       const task = await run<Task>([...args, '--yes'], { files: { 'request.md': request } })
       toastOk(t('planner.new.created', 'Created task {{value0}}', { value0: id }))
-      onCreated(task.id)
+      onCreated(task)
       onClose()
     } catch (error) {
       setFailure(toCliError(error).message)

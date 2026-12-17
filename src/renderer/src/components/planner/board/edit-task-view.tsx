@@ -75,19 +75,21 @@ export function EditTaskBody({
           ) : null}
         </div>
       </div>
-      {saving ? (
-        <p role="status" className="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <LoadingSpinner />
-          {t('planner.board.editSaving', 'Saving…')}
-        </p>
-      ) : null}
+      <div role="status" className="min-h-5 text-[13px] text-muted-foreground">
+        {saving ? (
+          <p className="flex items-center gap-2">
+            <LoadingSpinner />
+            {t('planner.board.editSaving', 'Saving…')}
+          </p>
+        ) : null}
+      </div>
       {view.phase === 'refused' ? (
         <div className="flex flex-col gap-1">
           <DialogError>{view.refusal.message}</DialogError>
           {view.refusal.kind === 'invalid' ? (
             <ul className="list-disc pl-5 text-xs text-destructive">
-              {view.refusal.errors.map((message) => (
-                <li key={message}>{message}</li>
+              {view.refusal.errors.map((message, index) => (
+                <li key={`${index}:${message}`}>{message}</li>
               ))}
             </ul>
           ) : null}
@@ -95,7 +97,7 @@ export function EditTaskBody({
       ) : null}
       {view.phase === 'failed' ? <DialogError>{view.error.message}</DialogError> : null}
       <DialogFooter>
-        <DialogCancel disabled={saving} />
+        <DialogCancel />
         <Button type="submit" size="sm" aria-disabled={saving || undefined}>
           {t('planner.board.editSave', 'Save')}
         </Button>

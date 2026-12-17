@@ -1,4 +1,5 @@
 import { ChevronDown } from 'lucide-react'
+import { useId, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,11 +27,13 @@ export function PlanPicker({
   onSelect: (planId: string | null) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const noPlansId = useId()
+  const [open, setOpen] = useState(false)
   const empty = plans.length === 0 && !hasOrphans
   const noPlan = t('planner.board.noPlan', 'No plan')
   return (
     <div className="flex items-center gap-1.5">
-      <DropdownMenu>
+      <DropdownMenu open={open && !empty} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
@@ -38,7 +41,7 @@ export function PlanPicker({
             size="toolbar"
             aria-label={t('planner.board.plans', 'Plans')}
             aria-disabled={empty || undefined}
-            disabled={empty}
+            aria-describedby={empty ? noPlansId : undefined}
           >
             <span className="max-w-48 truncate font-mono">{selectedPlanId ?? noPlan}</span>
             <ChevronDown className="size-3.5" aria-hidden />
@@ -71,7 +74,7 @@ export function PlanPicker({
         </DropdownMenuContent>
       </DropdownMenu>
       {empty ? (
-        <span className="text-xs text-muted-foreground">
+        <span id={noPlansId} className="text-xs text-muted-foreground">
           {t('planner.board.noPlans', 'No plans')}
         </span>
       ) : null}
