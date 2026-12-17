@@ -16,7 +16,7 @@ The command is a thin front door. `orca planner <args>` runs the bundled Python 
 ## Requirements
 
 - **[uv](https://docs.astral.sh/uv/)** on `PATH`. The engine is a Python project that `uv` installs and runs from its lockfile on first use, including a matching Python (3.12 or newer). Orca does not install `uv` for you.
-- A **bundled engine**: packaged Orca builds ship it as app resources, and a source checkout uses `src/cli/planner/engine`. If neither is found, Orca falls back to an `orca-planner` already on `PATH` (`uv tool install orca-planner`).
+- A **bundled engine**: packaged Orca builds ship it as app resources, and a source checkout uses `src/cli/planner/engine`. If neither is found, Orca falls back to an `orca-planner` already on `PATH` (for example one installed with `uv tool install --editable <engine checkout>`; the engine is not published on PyPI).
 
 When `uv` is missing, `orca planner` prints install instructions and exits with code `127`.
 
