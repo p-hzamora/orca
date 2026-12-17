@@ -252,8 +252,8 @@ export function PlannerBoardView({
         taken={tasks.map((p) => p.id)}
         onOpenChange={setCreating}
         onCreated={(created) => {
-          board.selectPlan(created.plan_id)
-          pick(created.id)
+          board.selectPlan(created.planId)
+          pick(created.taskId)
           void board.refetchAll()
         }}
       />

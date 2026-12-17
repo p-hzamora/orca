@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Task } from '../../../../../shared/planner/planner-types'
+import type { Plan } from '../../../../../shared/planner/planner-types'
 import { OptionSelect } from '../agents/OptionSelect'
 import { run, toCliError } from '../lib/planner-client'
 import { toastOk } from '../lib/toasts'
@@ -33,7 +33,7 @@ export function NewTaskForm({
   open: boolean
   taken: readonly string[]
   onOpenChange: (open: boolean) => void
-  onCreated: (task: Pick<Task, 'id' | 'plan_id'>) => void
+  onCreated: (created: { planId: string; taskId: string }) => void
 }): React.JSX.Element {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -51,7 +51,7 @@ function NewTaskBody({
 }: {
   taken: readonly string[]
   onClose: () => void
-  onCreated: (task: Pick<Task, 'id' | 'plan_id'>) => void
+  onCreated: (created: { planId: string; taskId: string }) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const ids = useId()
@@ -98,9 +98,11 @@ function NewTaskBody({
     setBusy(true)
     setFailure(null)
     try {
-      const task = await run<Task>([...args, '--yes'], { files: { 'request.md': request } })
+      const created = await run<Pick<Plan, 'order'>>([...args, '--yes'], {
+        files: { 'request.md': request }
+      })
       toastOk(t('planner.new.created', 'Created task {{value0}}', { value0: id }))
-      onCreated(task)
+      onCreated({ planId: id, taskId: created.order[0] ?? id })
       onClose()
     } catch (error) {
       setFailure(toCliError(error).message)
