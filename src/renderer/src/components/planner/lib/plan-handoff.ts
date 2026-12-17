@@ -39,13 +39,11 @@ export async function bindPlannerPlan(handoff: PlannerHandoff, worktreeId: strin
   await refreshPlanBindings()
 }
 
-/** A worktree-created callback that also binds the plan; a failed bind is a toast, not a failed create. */
+/** A worktree-created callback that binds the plan; a failed bind is a toast, not a failed create. */
 function bindPlannerPlanOnCreate(
-  handoff: PlannerHandoff,
-  onCreated: (creationId: string) => void
+  handoff: PlannerHandoff
 ): (creationId: string, worktreeId: string) => void {
-  return (creationId, worktreeId) => {
-    onCreated(creationId)
+  return (_creationId, worktreeId) => {
     bindPlannerPlan(handoff, worktreeId).catch((error: unknown) =>
       toast.error(
         translate(
@@ -60,15 +58,15 @@ function bindPlannerPlanOnCreate(
 
 /**
  * For a create with "Plan with Planner": creates the plan now and returns the callback that binds
- * it once the workspace exists. Without a handoff, returns `onCreated` unchanged.
+ * it once the workspace exists, so a refused ID stops the create with its error. Without a
+ * handoff, returns undefined.
  */
 export async function withPlannerPlan(
-  handoff: PlannerHandoff | null | undefined,
-  onCreated: (creationId: string) => void
-): Promise<(creationId: string, worktreeId: string) => void> {
+  handoff: PlannerHandoff | null | undefined
+): Promise<((creationId: string, worktreeId: string) => void) | undefined> {
   if (!handoff) {
-    return onCreated
+    return undefined
   }
   await preparePlannerPlan(handoff)
-  return bindPlannerPlanOnCreate(handoff, onCreated)
+  return bindPlannerPlanOnCreate(handoff)
 }

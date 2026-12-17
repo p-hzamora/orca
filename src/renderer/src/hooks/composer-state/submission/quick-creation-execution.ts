@@ -1,8 +1,7 @@
 import type { QuickCreationExecutionInput } from '../composer-model'
 
-import { resolveComposerAgentPrompt } from '@/lib/work-items/planner-handoff-prompt'
-import { withPlannerPlan } from '@/components/planner'
-import { useCallback, useState } from 'react'
+import { prepareQuickPlanner } from './quick-creation-planner'
+import { useCallback } from 'react'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
 import { useAppStore } from '@/store/index'
@@ -10,9 +9,8 @@ import { isWorkspaceStatusAllowedOnHost } from '@/store/workspaces/status/host-w
 import { settleComposerSubmit } from '@/lib/workspace/creation/composer-submit-cancellation'
 import { runBackgroundWorktreeCreation } from '@/lib/workspace/creation/worktree-creation-flow'
 import type { ComposerCreateHandoff } from '@/lib/workspace/creation/composer-create-handoff'
-import { createRepeatCreateTracker } from '@/lib/workspace/creation/create-more-telemetry'
 import { translate } from '@/i18n/i18n'
-import { prepareQuickComposerStartup } from './quick-startup-plan'
+import { loadChunkWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import {
   clearComposerMemberBaseBranches,
   getComposerMemberDraft
@@ -20,6 +18,13 @@ import {
 import { buildQuickCreationRequest, type QuickSubmitOptions } from './quick-creation-request'
 import type { PendingSmartGitHubSubmitResolution } from '../linked-work-items/source-selection-decisions'
 import { resolveAgentSessionLaunchRoute } from '@/lib/agent-session/launch/routing/agent-session-launch-plan'
+
+// Startup planning loads on Create; a failed load reports like any create error.
+const loadQuickStartupPlan = () =>
+  loadChunkWithRetry(() => import('./quick-startup-plan'), {
+    reloadKey: 'quick-startup-plan',
+    canRecover: () => false
+  })
 
 export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
   const {
@@ -52,8 +57,6 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
     taskSourceContext,
     telemetrySource
   } = input
-
-  const [onWorktreeCreated] = useState(createRepeatCreateTracker)
 
   const executeQuickCreation = useCallback(
     async (
@@ -106,10 +109,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         trimmedNote
       } = prepared
 
-      const linked = agent === null ? null : submitLinkedWorkItem
-      const agentPrompt = resolveComposerAgentPrompt(linked, trimmedNote, options?.planner)
-      // The plan exists before the workspace, so a refused ID stops the create with its error.
-      const onWorktreeReady = await withPlannerPlan(agent && options?.planner, onWorktreeCreated)
+      const quick = await prepareQuickPlanner(agent, submitLinkedWorkItem, trimmedNote, options)
 
       const startupPolicySettlement = await settleComposerSubmit(
         persistSetupAgentStartupPolicy(),
@@ -145,7 +145,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         }
       }
 
-      const promptDelivery = agentPrompt.draftPrompt ? 'draft' : 'auto-submit'
+      const promptDelivery = quick.draftPrompt ? 'draft' : 'auto-submit'
       // Why: the verdict is persisted on the request as data and re-entered once the worktree exists.
       const agentLaunchRoute = !agent
         ? 'terminal-tui'
@@ -159,11 +159,12 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
                 ? 'runtime:pending-ephemeral-vm'
                 : (workspaceRunContext?.hostId ?? selectedRepoExecutionHostId ?? undefined)
             },
-            prompt: agentPrompt.draftPrompt ?? agentPrompt.prompt,
+            prompt: quick.draftPrompt ?? quick.prompt,
             promptDelivery
           }))
       const structuredLaunch = agentLaunchRoute === 'structured-native-chat'
 
+      const { prepareQuickComposerStartup } = await loadQuickStartupPlan()
       const quickStartup = await prepareQuickComposerStartup({
         agent,
         linkedWorkItem: submitLinkedWorkItem,
@@ -252,8 +253,8 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
         pendingFirstAgentMessageRename,
         note: trimmedNote,
         startupPlan: quickStartup.startupPlan,
-        quickPrompt: agentPrompt.prompt,
-        launchDraftPrompt: agentPrompt.draftPrompt,
+        quickPrompt: quick.prompt,
+        launchDraftPrompt: quick.draftPrompt,
         promptDelivery,
         quickTelemetry: quickStartup.telemetry,
         suppressTerminalFocusOnCompletion: createMultiple,
@@ -269,7 +270,7 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
       }
       clearComposerMemberBaseBranches(activeProjectId)
 
-      request.onWorktreeCreated = onWorktreeReady
+      request.onWorktreeCreated = quick.onWorktreeCreated
       if (handoff) {
         handoff.start(request)
       } else {
@@ -298,7 +299,6 @@ export function useQuickCreationExecution(input: QuickCreationExecutionInput) {
       linkedGitLabMR,
       normalizedSparseDirectories,
       onCreated,
-      onWorktreeCreated,
       parentWorktreeId,
       persistDraft,
       persistSetupAgentStartupPolicy,
