@@ -4,7 +4,16 @@ import '@xyflow/react/dist/style.css'
 import type { LinkView } from './link-view'
 
 /** Decorative drawing of the links: no drag, no focus, hidden from assistive tech; the table carries the data. */
-export default function PlanGraph({ view }: { readonly view: LinkView }): React.JSX.Element {
+export default function PlanGraph({
+  view,
+  classOf,
+  heightClass = 'h-56'
+}: {
+  readonly view: LinkView
+  /** Extra class for a task's node, such as its status colour. */
+  readonly classOf?: (taskId: string) => string | undefined
+  readonly heightClass?: string
+}): React.JSX.Element {
   const nodes = useMemo<Node[]>(
     () =>
       view.nodes.map((node) => ({
@@ -12,9 +21,10 @@ export default function PlanGraph({ view }: { readonly view: LinkView }): React.
         position: { x: node.x, y: node.y },
         sourcePosition: Position.Right,
         targetPosition: Position.Left,
-        data: { label: node.id }
+        data: { label: node.id },
+        className: classOf?.(node.id)
       })),
-    [view]
+    [view, classOf]
   )
   const edges = useMemo<Edge[]>(
     () =>
@@ -27,7 +37,7 @@ export default function PlanGraph({ view }: { readonly view: LinkView }): React.
     [view]
   )
   return (
-    <div aria-hidden="true" className="h-56 w-full rounded-md border border-border">
+    <div aria-hidden="true" className={`${heightClass} w-full rounded-md border border-border`}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
