@@ -217,7 +217,7 @@ function QuickTabBody({
   const quickAgentSurface = quickAgentPick.agent === quickAgent ? quickAgentPick.surface : undefined
   const launchSelection = observation.selectionFor(quickAgent, quickAgentSurface)
   const plannerHandoff = usePlannerHandoff(quickAgent, cardProps)
-  // An unfinished program section blocks Create rather than silently creating a plain workspace.
+  // An unfinished plan section blocks Create rather than silently creating a plain workspace.
   const plannerIncomplete = plannerHandoff.control?.checked === true && !plannerHandoff.option
   const createDisabled = formDisabled || !launchSelection.ready || plannerIncomplete
 
