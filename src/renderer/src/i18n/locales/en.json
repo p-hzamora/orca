@@ -36760,7 +36760,7 @@
     },
     "openShortcut": "Open the Planner",
     "planView": {
-      "open": "Plan view",
+      "open": "Links and plan files",
       "planId": "Plan ID",
       "show": "Show plan",
       "planFilePath": "Plan file path",
@@ -36790,7 +36790,28 @@
       "graphFailed": "The graph could not load; the links table lists every link",
       "sealedReason": "Plan is sealed"
     },
-    "preparing": "Preparing the planner engine. The first start can take a few minutes."
+    "preparing": "Preparing the planner engine. The first start can take a few minutes.",
+    "planBoard": {
+      "title": "Plan board",
+      "loading": "Loading plan",
+      "emptyBody": "Create a task or a plan to see it here.",
+      "columnEmpty": "No tasks",
+      "viewLabel": "Plan view",
+      "viewBoard": "Board",
+      "viewGraph": "Graph",
+      "search": "Search tasks",
+      "waitsFor": "Waits for {{value0}}",
+      "needsYou": "Needs you: {{value0}}",
+      "finished": "Finished",
+      "nextStep": "Next: {{value0}}",
+      "openTask": "Open task {{value0}}",
+      "graphFailed": "The graph could not load; use the board view",
+      "tasks": "Tasks",
+      "noPlanTitle": "Tasks outside any plan",
+      "progress": "Tasks finished",
+      "counts": "Ready: {{value0}} · Needs you: {{value1}}",
+      "back": "Back to the plan"
+    }
   },
   "rightSidebar": {
     "loadingNamedPanel": "Loading {{panel}}…",
