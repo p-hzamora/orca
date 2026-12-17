@@ -5,6 +5,7 @@ import { checkCliRequest } from './cli-allow-list'
 describe('checkCliRequest [new]', () => {
   const refused: [string, unknown][] = [
     ['unknown command group', { argv: ['shell', 'rm'] }],
+    ['removed program group [new]', { argv: ['program', 'list'] }],
     ['empty argv', { argv: [] }],
     ['numeric arg', { argv: ['plan', 'list', 42] }],
     ['null arg', { argv: ['plan', null] }],
@@ -42,6 +43,15 @@ describe('checkCliRequest [new]', () => {
     expect(result.ok).toBe(true)
     if (result.ok) {
       expect(result.argv).toEqual(['plan', 'list'])
+    }
+  })
+
+  it.each([['task list'], ['step-definition list'], ['plan show']])('accepts %s [new]', (cmd) => {
+    const argv = cmd.split(' ')
+    const result = checkCliRequest({ argv })
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.argv).toEqual(argv)
     }
   })
 
