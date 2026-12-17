@@ -3353,6 +3353,12 @@
           "bots": "bots",
           "items": "items"
         }
+      },
+      "planner": {
+        "title": "Planner",
+        "description": "Plan work as tasks and gates, and hand a plan to a workspace.",
+        "keyword": "planner",
+        "plan": "plan"
       }
     },
     "recoverServer": {
