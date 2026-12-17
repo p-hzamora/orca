@@ -35604,15 +35604,6 @@
     "cliVersion": "orca-planner {{value0}}",
     "close": "Close planner",
     "closeTooltip": "Close · Esc",
-    "delete": {
-      "checking": "Checking what would be removed…",
-      "confirm": "Delete",
-      "deleted": "Deleted task {{value0}}",
-      "removes": "Removes the task, its event log, {{value0}} evidence file(s), {{value1}} pin(s) and {{value2}} run record(s). This cannot be undone.",
-      "removesPlain": "Removes the task and its event log. This cannot be undone.",
-      "title": "Delete {{value0}}?",
-      "unfinished": "Delete unfinished work"
-    },
     "devLog": {
       "clear": "Clear",
       "command": "Command",
@@ -35683,15 +35674,6 @@
       "retry": "Retry",
       "skipped": "Skipped",
       "waitingFor": "Waiting for: {{value0}}"
-    },
-    "edit": {
-      "description": "The task is recreated with the new values. This works only before any step starts.",
-      "manualReason": "Manual tasks cannot be recreated",
-      "recoveryDetails": "ID: {{value0}}\nWorkflow: {{value1}}\nHuman in the loop: {{value2}}\nParameters: {{value3}}\nRequest:\n{{value4}}",
-      "rollbackFailed": "The original task was removed and could not be restored. Create it again with:",
-      "save": "Save",
-      "startedReason": "A step has started; a task can be edited only before any step starts.",
-      "title": "Edit {{value0}}"
     },
     "execute": {
       "blocked": {

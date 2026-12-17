@@ -106,7 +106,6 @@ export function usePlanView(source: PlanViewSource): {
   }, [kind, ref])
 
   useEffect(() => {
-    setState({ status: 'loading' })
     void load()
     return () => {
       issued.current += 1
@@ -123,26 +122,31 @@ export function useLinkModeEdit(args: {
   readonly planFile: string | null
   readonly sealed: boolean
   readonly onChanged: () => Promise<void>
-}): { readonly edit: ModeEdit; setMode(from: string, to: string, mode: LinkMode): Promise<void> } {
+}): {
+  readonly edit: ModeEdit
+  setMode(from: string, to: string, mode: LinkMode): Promise<boolean>
+} {
   const { planFile, sealed, onChanged } = args
   const [edit, setEdit] = useState<ModeEdit>({ pending: false, error: null })
 
   const setMode = useCallback(
-    async (from: string, to: string, mode: LinkMode): Promise<void> => {
+    async (from: string, to: string, mode: LinkMode): Promise<boolean> => {
       if (sealed || planFile === null) {
-        return
+        return false
       }
       setEdit({ pending: true, error: null })
       try {
         const reply = await setLinkMode({ planFile, from, to, mode })
         if (!reply.ok) {
           setEdit({ pending: false, error: reply.message })
-          return
+          return false
         }
         await onChanged()
         setEdit({ pending: false, error: null })
+        return true
       } catch (error) {
         setEdit({ pending: false, error: toCliError(error).message })
+        return false
       }
     },
     [planFile, sealed, onChanged]

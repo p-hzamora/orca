@@ -18,16 +18,12 @@ export function PlanLinksTable(props: Props): React.JSX.Element {
   const { links, editable, pending, error, sealedReason, saved, onModeChange } = props
   const t = useTranslate()
   const reasonId = useId()
+  const captionId = useId()
   return (
     <div className="flex flex-col gap-1.5">
-      <div
-        className="overflow-x-auto"
-        tabIndex={0}
-        role="region"
-        aria-label={t('planner.planView.linksCaption', 'Links between tasks')}
-      >
+      <div className="overflow-x-auto" tabIndex={0} role="region" aria-labelledby={captionId}>
         <table className="w-full text-left text-xs">
-          <caption className="sr-only">
+          <caption id={captionId} className="sr-only">
             {t('planner.planView.linksCaption', 'Links between tasks')}
           </caption>
           <thead className="text-muted-foreground">

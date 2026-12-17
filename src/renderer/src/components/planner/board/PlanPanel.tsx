@@ -16,6 +16,7 @@ export function PlanPanel({
   const t = useTranslate()
   const idField = useId()
   const fileField = useId()
+  const remoteReasonId = useId()
   const { info } = usePlannerInfo()
   const [planId, setPlanId] = useState(defaultPlanId)
   const [filePath, setFilePath] = useState('')
@@ -41,7 +42,13 @@ export function PlanPanel({
             <Label htmlFor={idField} className="text-xs">
               {t('planner.planView.planId', 'Plan ID')}
             </Label>
-            <Input id={idField} value={planId} onChange={(e) => setPlanId(e.target.value)} />
+            <Input
+              id={idField}
+              value={planId}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setPlanId(e.target.value)}
+            />
           </div>
           <Button
             size="sm"
@@ -57,12 +64,20 @@ export function PlanPanel({
             <Label htmlFor={fileField} className="text-xs">
               {t('planner.planView.planFilePath', 'Plan file path')}
             </Label>
-            <Input id={fileField} value={filePath} onChange={(e) => setFilePath(e.target.value)} />
+            <Input
+              id={fileField}
+              value={filePath}
+              disabled={!local}
+              aria-describedby={local ? undefined : remoteReasonId}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setFilePath(e.target.value)}
+            />
           </div>
           <Button
             size="sm"
             variant="outline"
-            disabled={filePath.trim() === ''}
+            disabled={!local || filePath.trim() === ''}
             onClick={() => setSource({ kind: 'file', planFile: filePath.trim() })}
           >
             {t('planner.planView.openFile', 'Open plan file')}
@@ -73,7 +88,20 @@ export function PlanPanel({
             </Button>
           ) : null}
         </div>
-        {source ? <PlanView source={source} /> : null}
+        {local ? null : (
+          <p id={remoteReasonId} className="text-xs text-muted-foreground">
+            {t(
+              'planner.planView.remoteFile',
+              'Plan files and link modes can only be opened and edited on this machine, not on a remote host.'
+            )}
+          </p>
+        )}
+        {source ? (
+          <PlanView
+            key={source.kind === 'sealed' ? `sealed:${source.planId}` : `file:${source.planFile}`}
+            source={source}
+          />
+        ) : null}
       </div>
     </details>
   )

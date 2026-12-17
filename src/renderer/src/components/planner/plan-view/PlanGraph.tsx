@@ -34,6 +34,9 @@ export default function PlanGraph({ view }: { readonly view: LinkView }): React.
         nodesConnectable={false}
         elementsSelectable={false}
         nodesFocusable={false}
+        disableKeyboardA11y
+        panOnDrag={false}
+        zoomOnScroll={false}
         edgesFocusable={false}
         proOptions={{ hideAttribution: true }}
       />

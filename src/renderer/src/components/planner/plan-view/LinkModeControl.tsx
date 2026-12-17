@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useTranslate } from '@/i18n/use-translate'
@@ -16,14 +17,15 @@ type Props = {
 export function LinkModeControl(props: Props): React.JSX.Element {
   const { from, to, mode, disabled, describedBy, onChange } = props
   const t = useTranslate()
-  const base = `link-mode-${from}-${to}`
+  const base = useId()
+  const legendId = `${base}-legend`
   const labels: Record<LinkMode, string> = {
     'after-output': t('planner.planView.modeAfterOutput', 'After output'),
     'after-task': t('planner.planView.modeAfterTask', 'After task')
   }
   return (
-    <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled} aria-busy={disabled}>
-      <legend className="sr-only">
+    <fieldset className="m-0 min-w-0 border-0 p-0" disabled={disabled}>
+      <legend id={legendId} className="sr-only">
         {t('planner.planView.modeLegend', 'Mode of link {{value0}} to {{value1}}', {
           value0: from,
           value1: to
@@ -32,6 +34,7 @@ export function LinkModeControl(props: Props): React.JSX.Element {
       <RadioGroup
         layout="inline"
         value={mode}
+        aria-labelledby={legendId}
         aria-describedby={describedBy ?? undefined}
         onValueChange={(value) => {
           if (isLinkMode(value)) {

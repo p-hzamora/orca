@@ -1,5 +1,5 @@
 /** Outbound ports of the planner flows, type-only. The renderer adapters in `components/planner/lib` implement them. */
-import type { FileEntry, TaskEvent } from './planner-types'
+import type { FileEntry } from './planner-types'
 
 /** `model` is the worker model; the coordinator model travels on its own. `run` is empty until the coordinator creates its own Run. */
 export type OrcaTarget = {
@@ -41,5 +41,3 @@ export type ExecutePorts = {
 } & OrcaOrchestrationPort &
   OrcaConfigPort &
   TargetPrompterPort
-
-export type EditPorts = { run: Run; loadEvents(id: string): Promise<TaskEvent[]> }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { LinkMode } from '../../../../../shared/planner/plan-link-mode'
+import { PlanGraphBoundary } from './PlanGraphBoundary'
 import { PlanLinksTable } from './PlanLinksTable'
 import { PlanTaskList } from './PlanTaskList'
 import { useLinkModeEdit, usePlanView, type PlanViewSource } from './use-plan-view'
@@ -39,13 +40,16 @@ export function PlanView({ source }: { readonly source: PlanViewSource }): React
   const [saved, setSaved] = useState<string | null>(null)
 
   const change = (from: string, to: string, mode: LinkMode): void => {
-    void setMode(from, to, mode).then(() =>
+    setSaved(null)
+    void setMode(from, to, mode).then((ok) =>
       setSaved(
-        t('planner.planView.modeSaved', 'Mode of link {{value0}} to {{value1}} set to {{value2}}', {
-          value0: from,
-          value1: to,
-          value2: mode
-        })
+        ok
+          ? t(
+              'planner.planView.modeSaved',
+              'Mode of link {{value0}} to {{value1}} set to {{value2}}',
+              { value0: from, value1: to, value2: mode }
+            )
+          : null
       )
     )
   }
@@ -60,11 +64,9 @@ export function PlanView({ source }: { readonly source: PlanViewSource }): React
         id={headingId}
         planId={ready?.planId ?? (source.kind === 'sealed' ? source.planId : null)}
       />
-      {state.status === 'loading' ? (
-        <p role="status" className="text-xs text-muted-foreground">
-          {t('planner.planView.loading', 'Loading plan')}
-        </p>
-      ) : null}
+      <p role="status" className="text-xs text-muted-foreground empty:hidden">
+        {state.status === 'loading' ? t('planner.planView.loading', 'Loading plan') : ''}
+      </p>
       {state.status === 'error' ? (
         <div role="alert" className="flex flex-col gap-1 text-xs">
           <p className="text-destructive">{state.error.message}</p>
@@ -83,13 +85,24 @@ export function PlanView({ source }: { readonly source: PlanViewSource }): React
       ) : null}
       {ready ? (
         <div className="grid gap-3 @2xl:grid-cols-2">
-          <Suspense
+          <PlanGraphBoundary
             fallback={
-              <div aria-hidden="true" className="h-56 w-full animate-pulse rounded-md bg-muted" />
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  'planner.planView.graphFailed',
+                  'The graph could not load; the links table lists every link'
+                )}
+              </p>
             }
           >
-            <PlanGraph view={ready.view} />
-          </Suspense>
+            <Suspense
+              fallback={
+                <div aria-hidden="true" className="h-56 w-full animate-pulse rounded-md bg-muted" />
+              }
+            >
+              <PlanGraph view={ready.view} />
+            </Suspense>
+          </PlanGraphBoundary>
           <PlanTaskList tasks={ready.tasks} />
           <div className="@2xl:col-span-2">
             <PlanLinksTable

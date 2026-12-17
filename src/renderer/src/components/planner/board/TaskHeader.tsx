@@ -1,7 +1,4 @@
-import { useId } from 'react'
-import { Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Task } from '../../../../../shared/planner/planner-types'
 
@@ -18,23 +15,10 @@ export function TaskHeader({
 }): React.JSX.Element {
   const t = useTranslate()
   const { done, total } = progress
-  const reasonId = useId()
-  const editButton = (
-    <Button
-      type="button"
-      variant="outline"
-      size="toolbar"
-      aria-disabled
-      aria-describedby={reasonId}
-    >
-      <Pencil className="size-3.5" aria-hidden />
-      {t('planner.board.edit', 'Edit task')}
-    </Button>
-  )
   return (
     <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-(--rail-page-gutter) py-2.5">
       <div
-        role="toolbar"
+        role="group"
         aria-label={t('planner.board.taskActions', 'Task actions')}
         className="flex flex-wrap items-center gap-x-3 gap-y-2"
       >
@@ -60,22 +44,9 @@ export function TaskHeader({
             {done}/{total}
           </span>
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
-          {editButton}
-          {execute}
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-toolbar"
-            aria-label={t('planner.board.delete', 'Delete task')}
-            aria-disabled
-            aria-describedby={reasonId}
-          >
-            <Trash2 className="size-3.5" aria-hidden />
-          </Button>
-        </div>
+        <div className="ml-auto flex items-center gap-1.5">{execute}</div>
       </div>
-      <p id={reasonId} className="text-xs text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         {t(
           'planner.board.inPlanReason',
           'This task belongs to a plan: the CLI cannot edit or delete it, and has no command to delete a plan.'
