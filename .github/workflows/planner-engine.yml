@@ -1,0 +1,40 @@
+name: Planner engine
+
+on:
+  pull_request:
+    paths:
+      - 'src/cli/planner/engine/**'
+      - 'config/scripts/planner/**'
+      - '.github/workflows/planner-engine.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/cli/planner/engine/**'
+      - 'config/scripts/planner/**'
+      - '.github/workflows/planner-engine.yml'
+
+concurrency:
+  group: planner-engine-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  planner_engine:
+    name: ruff, mypy, import contracts and pytest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: src/cli/planner/engine/uv.lock
+
+      # Why node, not pnpm: the gate needs no JS dependencies, so skip the install.
+      - name: Planner engine gate
+        run: node config/scripts/planner/run-planner-check.mjs
