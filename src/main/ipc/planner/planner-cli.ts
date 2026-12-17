@@ -1,15 +1,18 @@
 /** Runs the external `orca-planner` CLI with an argument array (never a shell) and returns its JSON envelope. */
 import { runProcess } from '@orca/process-host'
+import { app } from 'electron'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { buildPlannerLaunch, findPlannerEngineDir } from '../../../cli/planner/planner'
 import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
 import { parseCliEnvelope, type CliEnvelope } from '../../../shared/planner/cli-envelope'
-import type {
-  PlannerInfo,
-  PlannerRunReply,
-  PlannerRunRequest,
-  PlannerSettings
+import {
+  DEFAULT_PLANNER_CLI_PATH,
+  type PlannerInfo,
+  type PlannerRunReply,
+  type PlannerRunRequest,
+  type PlannerSettings
 } from '../../../shared/planner/planner-channels'
 import type { CliError } from '../../../shared/planner/planner-types'
 
@@ -23,16 +26,43 @@ function bridgeError(message: string): CliError {
   return { code: 'bridge_error', message }
 }
 
+type Launch = { command: string; args: string[]; env: Record<string, string> }
+
+const UV_GUIDANCE = [
+  'The bundled planner engine needs `uv` (https://docs.astral.sh/uv/), which was not found on PATH.',
+  'Install it, then try again:',
+  '  macOS/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh',
+  '  Windows:     powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"',
+  '  Or:          brew install uv   /   pipx install uv',
+  'Orca does not install uv for you.'
+].join('\n')
+
+/** An explicit cliPath wins; otherwise the engine bundled with `orca planner`, then `orca-planner` on PATH. */
+function resolveLaunch(settings: PlannerSettings, argv: string[]): Launch {
+  const override = settings.cliPath.trim()
+  if (override !== '' && override !== DEFAULT_PLANNER_CLI_PATH) {
+    return { command: override, args: argv, env: {} }
+  }
+  const launch = buildPlannerLaunch(argv, findPlannerEngineDir(), app.isPackaged)
+  return { command: launch.command, args: launch.args, env: launch.env }
+}
+
+function missingMessage(launch: Launch, settings: PlannerSettings): string {
+  return launch.command === 'uv'
+    ? UV_GUIDANCE
+    : `Cannot find ${settings.cliPath}. Install orca-planner or set its path.`
+}
+
 async function exec(
-  cliPath: string,
-  argv: string[],
+  launch: Launch,
   cwd: string | undefined,
   signal: AbortSignal | undefined
 ): Promise<SpawnResult> {
   try {
     const result = await runProcess({
-      program: cliPath,
-      args: argv,
+      program: launch.command,
+      args: launch.args,
+      env: { ...process.env, ...launch.env },
       cwd,
       timeoutMs: DEFAULT_TIMEOUT_MS,
       maxOutputBytes: MAX_OUTPUT_BYTES,
@@ -84,16 +114,16 @@ export async function runPlannerCli(
       const match = FILE_TOKEN.exec(arg)
       return match && dir ? path.join(dir, match[1]) : arg
     })
+    const launch = resolveLaunch(settings, [...args, '--json'])
     const { stdout, stderr, failure } = await exec(
-      settings.cliPath,
-      [...args, '--json'],
+      launch,
       settings.projectFolder ?? undefined,
       signal
     )
     if (failure && stdout === '') {
       const message = isMissing(failure)
-        ? `Cannot find ${settings.cliPath}. Install orca-planner or set its path.`
-        : `Cannot run ${settings.cliPath}: ${failure}`
+        ? missingMessage(launch, settings)
+        : `Cannot run ${launch.command}: ${failure}`
       return { ok: false, error: bridgeError(message), ms: ms() }
     }
     const envelope = parseCliEnvelope(stdout, stderr)
@@ -110,12 +140,8 @@ export async function runPlannerCli(
 /** The CLI version and project store, or why neither can be read. */
 export async function readPlannerInfo(settings: PlannerSettings): Promise<PlannerInfo> {
   const base = { cliPath: settings.cliPath, projectFolder: settings.projectFolder }
-  const { stdout, failure } = await exec(
-    settings.cliPath,
-    ['--version'],
-    settings.projectFolder ?? undefined,
-    undefined
-  )
+  const launch = resolveLaunch(settings, ['--version'])
+  const { stdout, failure } = await exec(launch, settings.projectFolder ?? undefined, undefined)
   const version = /\d+\.\d+\.\d+\S*/.exec(stdout)?.[0] ?? null
   if (failure || version === null) {
     return {
@@ -123,7 +149,8 @@ export async function readPlannerInfo(settings: PlannerSettings): Promise<Planne
       available: false,
       version: null,
       storePath: null,
-      reason: isMissing(failure) ? 'missing' : 'failed'
+      reason: isMissing(failure) ? 'missing' : 'failed',
+      ...(isMissing(failure) ? { guidance: missingMessage(launch, settings) } : {})
     }
   }
   return {

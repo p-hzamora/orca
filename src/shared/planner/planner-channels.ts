@@ -32,6 +32,8 @@ export type PlannerInfo = {
   version: string | null
   storePath: string | null
   reason?: 'missing' | 'failed' | 'remote'
+  /** How to fix a missing launcher, shown as-is. */
+  guidance?: string
   cliPath: string
   projectFolder: string | null
 }

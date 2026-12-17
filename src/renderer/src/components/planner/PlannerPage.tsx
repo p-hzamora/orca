@@ -106,6 +106,7 @@ export default function PlannerPage(): React.JSX.Element {
         <InstallEmptyState
           key={`${info.cliPath}|${info.projectFolder ?? ''}`}
           reason={info.reason === 'failed' ? 'failed' : 'missing'}
+          guidance={info.guidance}
           cliPath={info.cliPath}
           projectFolder={info.projectFolder}
           onRetry={refetch}

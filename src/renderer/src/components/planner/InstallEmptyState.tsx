@@ -11,12 +11,14 @@ export type PlannerPathsDraft = { cliPath: string; projectFolder: string }
 /** Shown when `orca-planner` cannot run: how to install it, and where to point Orca at it and at the project folder. */
 export function InstallEmptyState({
   reason,
+  guidance,
   cliPath,
   projectFolder,
   onRetry,
   onSave
 }: {
   reason: 'missing' | 'failed'
+  guidance?: string
   cliPath: string
   projectFolder: string | null
   onRetry: () => void
@@ -56,9 +58,15 @@ export function InstallEmptyState({
             'The Planner drives the orca-planner command-line tool. Install it so it is on your PATH, or enter where it lives, then try again.'
           )}
         </p>
-        <code className="w-fit rounded-md bg-muted px-2 py-1 font-mono text-xs">
-          {INSTALL_COMMAND}
-        </code>
+        {guidance ? (
+          <pre className="whitespace-pre-wrap rounded-md bg-muted px-2 py-1 font-mono text-xs">
+            {guidance}
+          </pre>
+        ) : (
+          <code className="w-fit rounded-md bg-muted px-2 py-1 font-mono text-xs">
+            {INSTALL_COMMAND}
+          </code>
+        )}
       </div>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">
