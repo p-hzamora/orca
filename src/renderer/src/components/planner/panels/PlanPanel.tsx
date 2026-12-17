@@ -34,7 +34,7 @@ export function PlanPanel({
   return (
     <details className="border-b border-border px-(--rail-page-gutter) py-2">
       <summary className="cursor-pointer text-xs font-medium">
-        {t('planner.planView.open', 'Plan view')}
+        {t('planner.planView.open', 'Links and plan files')}
       </summary>
       <div className="flex flex-col gap-3 pt-2">
         <div className="flex flex-wrap items-end gap-2">

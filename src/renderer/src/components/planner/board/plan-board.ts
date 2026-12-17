@@ -1,0 +1,102 @@
+/** Where each task of a plan sits on the plan board, from `plan show` and `task list`. Pure, no I/O. */
+import type {
+  Plan,
+  PlanTask,
+  StepStatus,
+  TaskSummary
+} from '../../../../../shared/planner/planner-types'
+import type { Column } from './board'
+
+export type PlanCard = {
+  readonly id: string
+  readonly column: Column
+  readonly request: string
+  readonly workflow: string | null
+  readonly done: number
+  readonly total: number
+  readonly nextStep: string
+  /** Other tasks of the plan a pending step of this one still waits on, in plan order. */
+  readonly waitsFor: readonly string[]
+  readonly needsYou: number
+}
+
+function statusCounts(
+  summary: TaskSummary | undefined,
+  planTask: PlanTask | undefined
+): Partial<Record<StepStatus, number>> {
+  if (!planTask) {
+    return summary?.statuses ?? {}
+  }
+  const counts: Partial<Record<StepStatus, number>> = {}
+  for (const step of Object.values(planTask.steps)) {
+    counts[step.status] = (counts[step.status] ?? 0) + 1
+  }
+  return counts
+}
+
+/**
+ * The column of one task. Readiness comes from `plan show` when the task is in a plan, because
+ * `task list` ignores cross-task links and would call a task held by its producer ready.
+ */
+export function taskColumn(
+  summary: TaskSummary | undefined,
+  planTask: PlanTask | undefined
+): Column {
+  const finished = planTask ? planTask.finished : summary?.next_step === 'review'
+  if (finished) {
+    return 'done'
+  }
+  const counts = statusCounts(summary, planTask)
+  if ((counts.failed ?? 0) > 0) {
+    return 'failed'
+  }
+  if ((summary?.waiting.length ?? 0) > 0) {
+    return 'waiting'
+  }
+  if ((counts.claimed ?? 0) + (counts.split ?? 0) > 0) {
+    return 'running'
+  }
+  const ready = planTask ? planTask.ready : (summary?.ready ?? [])
+  return ready.length > 0 ? 'ready' : 'blocked'
+}
+
+/** The tasks a task's held steps wait on, from the plan's `TASK:STEP` blockers. */
+export function waitsFor(plan: Pick<Plan, 'blocked' | 'order'>, taskId: string): string[] {
+  const found = new Set<string>()
+  for (const [ref, blockers] of Object.entries(plan.blocked)) {
+    if (!ref.startsWith(`${taskId}:`)) {
+      continue
+    }
+    for (const blocker of blockers) {
+      const other = blocker.split(':')[0]
+      if (other && other !== taskId) {
+        found.add(other)
+      }
+    }
+  }
+  return plan.order.filter((id) => found.has(id))
+}
+
+/** One card per task: the plan's tasks in plan order, then any listed task the plan does not name. */
+export function planCards(plan: Plan | undefined, summaries: readonly TaskSummary[]): PlanCard[] {
+  const byId = new Map(summaries.map((s) => [s.id, s]))
+  const planIds = plan ? (plan.order.length > 0 ? plan.order : Object.keys(plan.tasks)) : []
+  const ids = [...new Set([...planIds, ...summaries.map((s) => s.id)])]
+  return ids.map((id): PlanCard => {
+    const summary = byId.get(id)
+    const planTask = plan?.tasks[id]
+    const counts = statusCounts(summary, planTask)
+    const total = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0)
+    return {
+      id,
+      column: taskColumn(summary, planTask),
+      request: summary?.request ?? '',
+      workflow: planTask?.workflow ?? summary?.workflow ?? null,
+      done: (counts.completed ?? 0) + (counts.skipped ?? 0),
+      total,
+      nextStep: planTask?.next_step ?? summary?.next_step ?? '',
+      waitsFor: plan ? waitsFor(plan, id) : [],
+      needsYou: summary?.waiting.length ?? 0
+    }
+  })
+}
