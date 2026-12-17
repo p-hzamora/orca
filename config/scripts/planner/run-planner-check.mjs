@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import process from 'node:process'
 
-const engine = path.resolve(import.meta.dirname, '../../../src/cli/planner/engine')
+const engine = path.resolve(import.meta.dirname, '../../..', 'src', 'cli', 'planner', 'engine')
 const STEPS = [
   ['ruff', 'check', '.'],
   ['ruff', 'format', '--check', '.'],
