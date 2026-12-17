@@ -45,7 +45,7 @@ export function LinkModeControl(props: Props): React.JSX.Element {
         {LINK_MODES.map((option) => (
           <div key={option} className="flex items-center gap-1.5">
             <RadioGroupItem value={option} id={`${base}-${option}`} disabled={disabled} />
-            <Label htmlFor={`${base}-${option}`} className="text-xs font-normal">
+            <Label htmlFor={`${base}-${option}`} variant="control">
               {labels[option]}
             </Label>
           </div>

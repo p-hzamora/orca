@@ -35554,8 +35554,6 @@
       },
       "columnEmpty": "No steps",
       "decision": "decision",
-      "delete": "Delete task",
-      "edit": "Edit task",
       "emptyBody": "Create a task to see its board.",
       "emptyTitle": "No tasks yet",
       "filterInstance": "Filter by instance",
@@ -36284,6 +36282,37 @@
       "title": "This workspace is still running plan {{value0}}",
       "body": "Finish or delete its tasks on the Planner board, then delete the workspace."
     },
-    "openShortcut": "Open the Planner"
+    "openShortcut": "Open the Planner",
+    "planView": {
+      "open": "Plan view",
+      "planId": "Plan ID",
+      "show": "Show plan",
+      "planFilePath": "Plan file path",
+      "openFile": "Open plan file",
+      "chooseFile": "Choose file",
+      "remoteFile": "Plan files and link modes can only be opened and edited on this machine, not on a remote host.",
+      "modeAfterOutput": "After output",
+      "modeAfterTask": "After task",
+      "modeLegend": "Mode of link {{value0}} to {{value1}}",
+      "linksCaption": "Links between tasks",
+      "from": "From",
+      "to": "To",
+      "outputs": "Outputs",
+      "mode": "Mode",
+      "statusPending": "Pending",
+      "statusClaimed": "Running",
+      "statusCompleted": "Completed",
+      "statusFailed": "Failed",
+      "statusSkipped": "Skipped",
+      "statusSplit": "Split",
+      "title": "Plan",
+      "titleWithId": "Plan {{value0}}",
+      "modeSaved": "Mode of link {{value0}} to {{value1}} set to {{value2}}",
+      "loading": "Loading plan",
+      "retry": "Try again",
+      "empty": "This plan has no tasks yet",
+      "graphFailed": "The graph could not load; the links table lists every link",
+      "sealedReason": "Plan is sealed"
+    }
   }
 }

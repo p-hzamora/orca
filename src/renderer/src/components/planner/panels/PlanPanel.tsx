@@ -39,7 +39,7 @@ export function PlanPanel({
       <div className="flex flex-col gap-3 pt-2">
         <div className="flex flex-wrap items-end gap-2">
           <div className="flex flex-col gap-1">
-            <Label htmlFor={idField} className="text-xs">
+            <Label htmlFor={idField} variant="settings">
               {t('planner.planView.planId', 'Plan ID')}
             </Label>
             <Input
@@ -61,7 +61,7 @@ export function PlanPanel({
         </div>
         <div className="flex flex-wrap items-end gap-2">
           <div className="flex flex-col gap-1">
-            <Label htmlFor={fileField} className="text-xs">
+            <Label htmlFor={fileField} variant="settings">
               {t('planner.planView.planFilePath', 'Plan file path')}
             </Label>
             <Input

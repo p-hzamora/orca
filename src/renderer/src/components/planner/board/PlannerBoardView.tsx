@@ -10,7 +10,6 @@ import { ExecuteTask } from './ExecuteTask'
 import { instructionsForTask, toInstructions, type Instructions } from './execute'
 import { plannerFlows } from './flows'
 import { NewTaskForm } from './NewTaskForm'
-import { PlanPanel } from './PlanPanel'
 import { TaskHeader } from './TaskHeader'
 import { StepDrawer } from './StepDrawer'
 import { useBoard } from './use-board'
@@ -40,7 +39,11 @@ function nextText(actions: readonly NextAction[], finished: boolean, t: Translat
     .join(' · ')
 }
 
-export function PlannerBoardView(): React.JSX.Element {
+export function PlannerBoardView({
+  renderPlanPanel
+}: {
+  renderPlanPanel(taskId: string): React.ReactNode
+}): React.JSX.Element {
   const t = useTranslate()
   const board = useBoard()
   const { list, task: taskQuery, events, instructions: rawInstructions, selectedId } = board
@@ -152,7 +155,7 @@ export function PlannerBoardView(): React.JSX.Element {
               />
             }
           />
-          <PlanPanel key={task.id} defaultPlanId={task.id} />
+          {renderPlanPanel(task.id)}
           <div className="min-h-0 flex-1 scrollbar-sleek overflow-auto p-(--rail-page-gutter)">
             <div className="grid min-h-0 min-w-[1000px] grid-cols-6 gap-2.5">
               {COLUMNS.map((column) => {

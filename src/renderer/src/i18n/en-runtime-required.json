@@ -3479,17 +3479,14 @@
       }
     },
     "brief": {
-      "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the plan's request, inputs, parameters and checks."
-    },
-    "edit": {
-      "manualReason": "Manual plans cannot be recreated",
-      "startedReason": "A task has started; a plan can be edited only before any task starts."
+      "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
     },
     "execute": {
       "blocked": {
-        "done": "This plan is done: nothing is left to execute.",
-        "nothingReady": "Nothing is ready: no task can be dispatched right now.",
-        "outsideOrca": "Execute plan runs only inside Orca."
+        "done": "This task is done: nothing is left to execute.",
+        "noPlan": "The plan of this task was not found in the project plan store.",
+        "nothingReady": "Nothing is ready: no step can be dispatched right now.",
+        "outsideOrca": "Execute task runs only inside Orca."
       }
     },
     "tabs": {
