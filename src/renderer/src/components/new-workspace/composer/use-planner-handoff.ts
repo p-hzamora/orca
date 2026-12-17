@@ -57,8 +57,9 @@ export function usePlannerHandoff(
     (repos) => repos.find((r) => r.id === target.repoId)?.path
   )
   const selected = target.projectOptions?.find((option) => option.id === target.selectedProjectId)
+  const plannerEnabled = useAppStoreKey('settings', (s) => s?.experimentalPlanner === true)
   // Why: /orca-planner is a Claude Code skill, and folder workspaces take another submit path.
-  if (agent !== 'claude' || selected?.kind === 'project-group') {
+  if (!plannerEnabled || agent !== 'claude' || selected?.kind === 'project-group') {
     return { control: undefined, option: undefined }
   }
   const folder = repoPath ?? ''

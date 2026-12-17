@@ -87,6 +87,10 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
     'settings',
     (settings) => settings?.defaultTaskSource ?? 'github'
   )
+  const plannerEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalPlanner === true
+  )
   const preflightStatus = useAppStoreKey('preflightStatus')
   const preflightStatusChecked = useAppStoreKey('preflightStatusChecked')
   const preflightStatusContextKey = useAppStoreKey('preflightStatusContextKey')
@@ -228,7 +232,7 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
               </TaskProviderShortcut>
             ) : null}
             {/* Web clients have no planner bridge. */}
-            {window.api?.planner ? (
+            {plannerEnabled && window.api?.planner ? (
               <TaskProviderShortcut
                 label={t('planner.openShortcut', 'Open the Planner')}
                 onOpen={appStoreActions.openPlannerPage}

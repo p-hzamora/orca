@@ -71,6 +71,8 @@ export function ExperimentalPane({
   const showActivityCenter = matchesSettingsSearch(searchQuery, [
     getExperimentalSearchEntry().activityCenter
   ])
+  const showPlanner = matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().planner])
+  const plannerEntry = getExperimentalSearchEntry().planner
   const showSlackQuestionCards = matchesSettingsSearch(searchQuery, [
     getExperimentalSearchEntry().slackQuestionCards
   ])
@@ -279,6 +281,28 @@ export function ExperimentalPane({
 
         {optInOnlyExperimentRows.bunAotRuntime ? (
           <BunAotRuntimeExperimentalSetting settings={settings} updateSettings={updateSettings} />
+        ) : null}
+
+        {showPlanner ? (
+          <SearchableSetting
+            title={plannerEntry.title}
+            description={plannerEntry.description}
+            keywords={plannerEntry.keywords}
+            className="space-y-3 py-3"
+            id="experimental-planner"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0 shrink space-y-0.5">
+                <Label>{plannerEntry.title}</Label>
+                <p className="text-xs text-muted-foreground">{plannerEntry.description}</p>
+              </div>
+              <Switch
+                aria-label={plannerEntry.title}
+                checked={settings.experimentalPlanner === true}
+                onCheckedChange={(checked) => updateSettings({ experimentalPlanner: checked })}
+              />
+            </div>
+          </SearchableSetting>
         ) : null}
 
         {showSlackQuestionCards ? (

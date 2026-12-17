@@ -103,6 +103,7 @@ function PendingCreationSurface(props: {
 
 function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
   const { activeView, hasActiveWorktree, activePendingCreationId, creationLayoutActive } = layout
+  const plannerEnabled = useAppStoreKey('settings', (s) => s?.experimentalPlanner === true)
   return (
     <>
       {activeView === 'settings' ? <Settings /> : null}
@@ -113,7 +114,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
       {activeView === 'mobile' ? <MobilePage /> : null}
-      {activeView === 'planner' ? <PlannerPage /> : null}
+      {activeView === 'planner' && plannerEnabled ? <PlannerPage /> : null}
       {activeView === 'plugins' ? <PluginsPage /> : null}
       <BotDialogMounts />
       {activeView === 'terminal' && creationLayoutActive && activePendingCreationId ? (
