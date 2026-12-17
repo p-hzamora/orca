@@ -63,3 +63,57 @@ describe('checkCliRequest [new]', () => {
     expect(result.ok).toBe(true)
   })
 })
+
+// Kind per row in the name: [guard] passes on the current group check, [new] needs the contract's @file rule for task edit.
+describe('checkCliRequest plan list, plan delete, task edit', () => {
+  const accepted: [string, unknown][] = [
+    ['plan list [guard]', { argv: ['plan', 'list'] }],
+    ['plan list --json [guard]', { argv: ['plan', 'list', '--json'] }],
+    ['plan delete [guard]', { argv: ['plan', 'delete', 'demo'] }],
+    ['plan delete --force [guard]', { argv: ['plan', 'delete', 'demo', '--force'] }],
+    ['plan delete --yes --force [guard]', { argv: ['plan', 'delete', 'demo', '--yes', '--force'] }],
+    [
+      'task edit with an uploaded request [new]',
+      {
+        argv: ['task', 'edit', 't-abc', '--request', '@file:request.md', '--yes'],
+        files: { 'request.md': 'x' }
+      }
+    ]
+  ]
+
+  it.each(accepted)('accepts %s', (_name, req) => {
+    const result = checkCliRequest(req)
+    expect(result.ok).toBe(true)
+    if (result.ok) {
+      expect(result.argv).toEqual((req as { argv: string[] }).argv)
+    }
+  })
+
+  const refusedNew: [string, unknown][] = [
+    ['plan list --store [guard]', { argv: ['plan', 'list', '--store', '/tmp/x'] }],
+    [
+      'plan delete --backend [guard]',
+      { argv: ['plan', 'delete', 'demo', '--yes', '--backend', 'sqlite'] }
+    ],
+    ['task edit --env-file [guard]', { argv: ['task', 'edit', 't-abc', '--env-file', '/tmp/e'] }],
+    [
+      'task edit with a missing uploaded file [new]',
+      { argv: ['task', 'edit', 't-abc', '--request', '@file:missing.md', '--yes'], files: {} }
+    ],
+    [
+      'task edit with a path-traversal file name [new]',
+      {
+        argv: ['task', 'edit', 't-abc', '--request', '@file:../evil', '--yes'],
+        files: { '../evil': 'x' }
+      }
+    ]
+  ]
+
+  it.each(refusedNew)('refuses %s', (_name, req) => {
+    const result = checkCliRequest(req)
+    expect(result.ok).toBe(false)
+    if (!result.ok) {
+      expect(result.error.code).toBe('bridge_error')
+    }
+  })
+})
