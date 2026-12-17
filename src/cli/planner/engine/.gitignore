@@ -9,3 +9,10 @@ dist/
 .orca-planner/pins/
 .orca-planner/runs/
 .orca-planner/memory/
+.orca-planner/config.toml
+.orca-planner/tasks/
+.orca-planner/plan-files/
+.orca-planner/workspaces/
+.orca-planner/*.lock
+.orca-planner/.*.lock
+.orca-planner.old-*/
