@@ -4,6 +4,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
 import { useCli } from '../lib/use-cli'
 import { guardPlannerLeave } from '../lib/unsaved-changes'
+import { SidePanel } from '../ui/SidePanel'
 import { DeleteStepDialog } from './DeleteStepDialog'
 import { loadScope, saveScope, stepKey, type Scope } from '../domain/scope'
 import { PruneDialog } from './PruneDialog'
@@ -38,7 +39,12 @@ export function StepsManager(): React.JSX.Element {
 
   return (
     <div className="@container/steps flex min-h-0 flex-1 flex-col @3xl/rail-page:flex-row">
-      <aside className="flex min-h-0 min-w-0 flex-col border-b border-border @3xl/rail-page:w-80 @3xl/rail-page:shrink-0 @3xl/rail-page:border-r @3xl/rail-page:border-b-0">
+      <SidePanel
+        side="left"
+        storageKey="steps"
+        label={t('planner.steps.list', 'Step list')}
+        defaultWidth={320}
+      >
         <StepList
           entries={entries}
           loading={steps.loading}
@@ -52,7 +58,7 @@ export function StepsManager(): React.JSX.Element {
           onDelete={setDeleteTarget}
           onPrune={() => setPruneOpen(true)}
         />
-      </aside>
+      </SidePanel>
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {creating || selected ? (
           <StepEditor

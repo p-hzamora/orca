@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
+import { SubmitButton } from '../../ui/SubmitButton'
 import { OptionSelect } from '../../agents/OptionSelect'
 import type { Scope } from '../model/workflow-actions'
 
@@ -49,9 +50,9 @@ export function NewWorkflow({ taken, onCreate, onCancel }: NewWorkflowProps): Re
           emptyLabel=""
         />
       </div>
-      <Button size="toolbar" type="submit" disabled={bad}>
+      <SubmitButton size="toolbar" type="submit" disabled={bad}>
         <Plus /> {t('planner.workflows.new.create', 'Create')}
-      </Button>
+      </SubmitButton>
       <Button size="toolbar" type="button" variant="ghost-muted" onClick={onCancel}>
         {t('planner.workflows.new.cancel', 'Cancel')}
       </Button>

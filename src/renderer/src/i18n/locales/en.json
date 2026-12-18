@@ -35973,8 +35973,8 @@
     "agents": {
       "defaultEffort": "Default effort",
       "defaultWorker": "Default worker",
-      "loading": "Loading models…",
-      "none": "No models"
+      "none": "No models",
+      "search": "Search…"
     },
     "board": {
       "agentDecides": "agent decides",
@@ -36034,15 +36034,12 @@
       "unassigned": "unassigned",
       "plans": "Plans",
       "badReply": "The planner returned a reply the UI cannot read.",
-      "noPlans": "No plans",
       "noPlan": "No plan",
       "planOpen": "open",
       "planSealed": "sealed",
       "editTask": "Edit task",
       "deletePlan": "Delete plan",
       "deleteTask": "Delete task",
-      "deleteTaskInPlan": "Delete the plan instead: use Delete plan.",
-      "noPlanToDelete": "This task has no plan.",
       "taskEditActions": "Task edit actions",
       "editTitle": "Edit task {{value0}}",
       "editBody": "Changes the request in place. The CLI refuses once work started or the plan is compiled.",
@@ -36070,12 +36067,18 @@
         "links": "Links",
         "receipt": "Workspace receipt",
         "receiptRemoved": "removed"
-      }
+      },
+      "deleteTaskTitle": "Delete task {{value0}}",
+      "deleteTaskBody": "Removes the task, its events and its evidence.",
+      "deleteTaskForce": "Delete anyway",
+      "searchPlans": "Search plans",
+      "deleteTaskDone": "Task deleted",
+      "deleteTaskInPlanRefused": "orca-planner cannot delete a task that belongs to a plan. Delete the plan from its plan view.",
+      "searchTasks": "Search tasks"
     },
     "brief": {
       "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
     },
-    "cliVersion": "orca-planner {{value0}}",
     "close": "Close planner",
     "closeTooltip": "Close · Esc",
     "devLog": {
@@ -36151,19 +36154,13 @@
     },
     "execute": {
       "blocked": {
-        "done": "This task is done: nothing is left to execute.",
-        "nothingReady": "Nothing is ready: no step can be dispatched right now.",
-        "outsideOrca": "Execute task runs only inside Orca.",
-        "noPlan": "This task has no plan: Execute needs one."
+        "nothingReady": "Nothing is ready: no step can be dispatched right now."
       },
-      "button": "Execute task",
       "cancelTargets": "Cancel",
       "close": "Close",
       "continue": "Continue",
       "coordinatorModel": "Coordinator model",
       "coordinatorStarted": "Coordinator started.",
-      "description": "Opens a coordinator agent terminal that runs the task on the worker model.",
-      "effort": "Worker effort",
       "instructionsError": "Cannot read instructions: {{value0}}",
       "nothingToRun": "Nothing is ready to execute.",
       "prompt": "Prompt",
@@ -36175,7 +36172,9 @@
       "targets": "Missing settings",
       "targetsMissing": "These values are missing from the config.",
       "title": "Execute {{value0}}",
-      "workerModel": "Worker model"
+      "workerModel": "Worker model",
+      "planButton": "Execute plan",
+      "planDescription": "Opens a coordinator agent terminal that runs the plan’s tasks on the worker model."
     },
     "import": {
       "checkWorker": "Check the worker in the Orca workspace.",
@@ -36201,7 +36200,6 @@
     },
     "loading": "Loading planner",
     "new": {
-      "create": "Create task",
       "created": "Created task {{value0}}",
       "description": "Pick a workflow and describe what the task should deliver.",
       "hitl": "Human in the loop",
@@ -36214,11 +36212,12 @@
       "params": "Parameters",
       "request": "Request, with acceptance criteria and paths",
       "requestRequired": "Describe the request.",
-      "title": "New task",
       "version": "Version",
       "versionLatest": "v{{value0}} (latest)",
       "versionN": "v{{value0}}",
-      "workflow": "Workflow"
+      "workflow": "Workflow",
+      "titleInPlan": "New task in {{value0}}",
+      "submit": "Create"
     },
     "open": "Planner",
     "orca": {
@@ -36231,7 +36230,6 @@
     },
     "remoteOnly": "Planner works on local repositories only.",
     "retry": "Retry",
-    "statusLine": "orca-planner {{value0}} · Store: {{value1}}",
     "steps": {
       "addCheck": "Add a check",
       "addOptional": "Add an optional skill, agent or tool",
@@ -36383,7 +36381,8 @@
       "searchAgents": "Search agents…",
       "searchSkills": "Search skills…",
       "notInstalled": "Not installed",
-      "unsaved": "unsaved"
+      "unsaved": "unsaved",
+      "list": "Step list"
     },
     "tabs": {
       "label": "Planner sections",
@@ -36794,7 +36793,6 @@
     "planBoard": {
       "title": "Plan board",
       "loading": "Loading plan",
-      "emptyBody": "Create a task or a plan to see it here.",
       "columnEmpty": "No tasks",
       "viewLabel": "Plan view",
       "viewBoard": "Board",
@@ -36810,7 +36808,30 @@
       "noPlanTitle": "Tasks outside any plan",
       "progress": "Tasks finished",
       "counts": "Ready: {{value0}} · Needs you: {{value1}}",
-      "back": "Back to the plan"
+      "back": "Back to the plan",
+      "noPlansTitle": "No plans yet",
+      "emptyPlanBody": "Add the first task of this plan.",
+      "noPlansBody": "Create a plan, then add its tasks.",
+      "graphLegend": "Tasks in the same column can run in parallel. A dashed line means the task waits because both write the same files.",
+      "waitEdge": "waits"
+    },
+    "request": {
+      "removeImage": "Remove image {{value0}}",
+      "addImage": "Add image",
+      "pasteHint": "or paste or drop one"
+    },
+    "panel": {
+      "expand": "Show {{value0}}",
+      "collapse": "Hide {{value0}}",
+      "resize": "Resize {{value0}}"
+    },
+    "newPlan": {
+      "idTaken": "A plan with this name already exists.",
+      "created": "Created plan {{value0}}",
+      "title": "New plan",
+      "description": "Name the plan, then add its tasks.",
+      "name": "Plan name",
+      "submit": "Create"
     }
   },
   "rightSidebar": {

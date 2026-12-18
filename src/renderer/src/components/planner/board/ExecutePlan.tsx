@@ -13,25 +13,16 @@ import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { SubmitButton } from '../ui/SubmitButton'
 import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
 import type {
   ExecuteModels,
   TargetKey,
   TargetPrompterPort
 } from '../../../../../shared/planner/planner-ports'
-import type { Task } from '../../../../../shared/planner/planner-types'
-import { EffortSelect } from '../agents/selects'
+import { WorkerPicker, type WorkerChoice } from '../agents'
 import { loadModels, saveModels } from '../lib/execute-models'
 import { toastOk } from '../lib/toasts'
 import { agentOfModel, withCatalogModels } from '../agents/agent-models'
@@ -48,61 +39,20 @@ import type { PlannerFlows } from './flows'
 type Answer = Awaited<ReturnType<TargetPrompterPort['askTargets']>>
 type Asking = { missing: TargetKey[]; resolve: (answer: Answer) => void }
 
-/** Every model Orca lists, grouped by the agent that runs it. */
-function ModelMenu({
-  id,
-  value,
-  models,
-  disabled,
-  onChange
-}: {
-  id: string
-  value: string
-  models: OrcaModels | undefined
-  disabled: boolean
-  onChange: (model: string) => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const known = models?.agents.some((a) => a.models.some((m) => m.id === value)) ?? false
-  return (
-    <Select value={value} onValueChange={onChange} disabled={disabled || models === undefined}>
-      <SelectTrigger id={id} size="xs" className="w-full">
-        <SelectValue placeholder={t('planner.agents.loading', 'Loading models…')} />
-      </SelectTrigger>
-      <SelectContent>
-        {known || models !== undefined ? null : <SelectItem value={value}>{value}</SelectItem>}
-        {(models?.agents ?? []).map((agent) => (
-          <SelectGroup key={agent.id}>
-            <SelectLabel>{agent.id}</SelectLabel>
-            {agent.models.map((m) => (
-              <SelectItem key={m.id} value={m.id}>
-                {m.label} ({m.id})
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        ))}
-      </SelectContent>
-    </Select>
-  )
-}
-
-export function ExecuteTask({
-  task,
+export function ExecutePlan({
   planId,
   instructions,
   instructionsError,
   flows,
   onFinished
 }: {
-  task: Task
-  planId: string | null
+  planId: string
   instructions: Instructions | undefined
   instructionsError: string | undefined
   flows: PlannerFlows
   onFinished: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const ids = useId()
   const [open, setOpen] = useState(false)
   const [running, setRunning] = useState(false)
   const [asking, setAsking] = useState<Asking | null>(null)
@@ -140,12 +90,15 @@ export function ExecuteTask({
     }
   }, [open, flows])
 
-  const block = executeBlockReason({ inOrca, instructions, planFound: planId !== null })
+  const block = executeBlockReason({ inOrca, instructions })
   const disabled = instructions === undefined || block !== null
-  const workerAgent = agentOfModel(orcaModels, models.worker)
+  const choiceOf = (model: string): WorkerChoice => ({
+    worker: agentOfModel(orcaModels, model) ?? null,
+    model,
+    effort: null
+  })
   const prompt = buildCoordinatorPrompt({
-    task: task.id,
-    plan: planId ?? '',
+    plan: planId,
     models,
     steps: instructions ? dispatchSteps(instructions) : []
   })
@@ -160,12 +113,7 @@ export function ExecuteTask({
     setResult(null)
     const askTargets: TargetPrompterPort['askTargets'] = (missing) =>
       new Promise((resolve) => setAsking({ missing, resolve }))
-    if (planId === null) {
-      setRunning(false)
-      return
-    }
     const reply = await flows.execute({
-      id: task.id,
       planId,
       models,
       askTargets
@@ -178,7 +126,7 @@ export function ExecuteTask({
     setResult(reply)
     if (reply.status === 'started') {
       toastOk(
-        t('planner.execute.started', 'Coordinator started for {{value0}}', { value0: task.id })
+        t('planner.execute.started', 'Coordinator started for {{value0}}', { value0: planId })
       )
       onFinished()
     }
@@ -188,7 +136,6 @@ export function ExecuteTask({
     <Button
       type="button"
       size="toolbar"
-      variant="outline"
       aria-disabled={disabled || undefined}
       onClick={() => {
         if (disabled) {
@@ -199,7 +146,7 @@ export function ExecuteTask({
       }}
     >
       <Play className="size-3.5" aria-hidden />
-      {t('planner.execute.button', 'Execute task')}
+      {t('planner.execute.planButton', 'Execute plan')}
     </Button>
   )
   const reason = block
@@ -225,57 +172,42 @@ export function ExecuteTask({
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
               <DialogTitle>
-                {t('planner.execute.title', 'Execute {{value0}}', { value0: task.id })}
+                {t('planner.execute.title', 'Execute {{value0}}', { value0: planId })}
               </DialogTitle>
               <DialogDescription>
                 {t(
-                  'planner.execute.description',
-                  'Opens a coordinator agent terminal that runs the task on the worker model.'
+                  'planner.execute.planDescription',
+                  'Opens a coordinator agent terminal that runs the plan’s tasks on the worker model.'
                 )}
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor={`${ids}-coordinator`}>
+                <span className="text-sm font-medium">
                   {t('planner.execute.coordinatorModel', 'Coordinator model')}
-                </Label>
-                <ModelMenu
-                  id={`${ids}-coordinator`}
-                  value={models.coordinator}
-                  models={orcaModels}
-                  disabled={running}
-                  onChange={(coordinator) => choose({ ...models, coordinator })}
+                </span>
+                <WorkerPicker
+                  required
+                  emptyLabel={models.coordinator}
+                  value={choiceOf(models.coordinator)}
+                  onChange={({ model }) => model && choose({ ...models, coordinator: model })}
                 />
               </div>
               <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor={`${ids}-worker`}>
+                <span className="text-sm font-medium">
                   {t('planner.execute.workerModel', 'Worker model')}
-                </Label>
-                <ModelMenu
-                  id={`${ids}-worker`}
-                  value={models.worker}
-                  models={orcaModels}
-                  disabled={running}
-                  onChange={(worker) => choose({ coordinator: models.coordinator, worker })}
-                />
-              </div>
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor={`${ids}-effort`}>
-                  {t('planner.execute.effort', 'Worker effort')}
-                </Label>
-                <EffortSelect
-                  id={`${ids}-effort`}
-                  models={orcaModels}
-                  worker={workerAgent}
-                  model={models.worker}
-                  disabled={running}
-                  value={models.effort ?? null}
-                  onChange={(effort) =>
-                    setModels(
-                      effort === null
-                        ? { coordinator: models.coordinator, worker: models.worker }
-                        : { ...models, effort }
-                    )
+                </span>
+                <WorkerPicker
+                  required
+                  emptyLabel={models.worker}
+                  value={{ ...choiceOf(models.worker), effort: models.effort ?? null }}
+                  onChange={({ model, effort }) =>
+                    model &&
+                    choose({
+                      coordinator: models.coordinator,
+                      worker: model,
+                      ...(effort ? { effort } : {})
+                    })
                   }
                 />
               </div>
@@ -303,14 +235,14 @@ export function ExecuteTask({
             {result?.status === 'failed' ? <DialogError>{result.message}</DialogError> : null}
             <DialogFooter>
               <DialogCancel disabled={running}>{t('planner.execute.close', 'Close')}</DialogCancel>
-              <Button
+              <SubmitButton
                 type="button"
                 size="sm"
                 disabled={running || result?.status === 'started' || orcaModels === undefined}
                 onClick={() => void send()}
               >
                 {t('planner.execute.send', 'Send')}
-              </Button>
+              </SubmitButton>
             </DialogFooter>
           </DialogContent>
         ) : null}

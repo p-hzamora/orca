@@ -15,6 +15,7 @@ import {
   isAutomationsHistoryEntry,
   type AutomationsPageLocation
 } from './automations-page-location'
+import { plannerHistoryKey, type PlannerHistoryEntry } from './planner-page-location'
 import type { WindowOwnershipSnapshot as OwnershipSnap } from '../../../../../shared/window-ownership/window-claims'
 import { isLiveWorkspaceHistoryEntry } from './workspace-navigation-live-entry'
 
@@ -64,6 +65,7 @@ export type WorktreeNavHistoryViewEntry =
   | WorktreeNavHistorySimpleViewEntry
   | WorktreeNavHistoryTaskDetailEntry
   | WorktreeNavHistoryAutomationsPageEntry
+  | PlannerHistoryEntry
 export type WorktreeNavHistoryEntry = (string & {}) | WorktreeNavHistoryViewEntry
 
 export type WorktreeNavHistorySlice = {
@@ -117,6 +119,9 @@ function isTaskStackEntry(entry: WorktreeNavHistoryEntry): boolean {
 export function getHistoryEntryKey(entry: WorktreeNavHistoryEntry): string {
   if (typeof entry === 'string') {
     return isSimpleViewEntry(entry) ? `view:${entry}` : `worktree:${entry}`
+  }
+  if (entry.kind === 'planner-page') {
+    return plannerHistoryKey(entry.location)
   }
   if (entry.kind === 'automations-page') {
     return `view:automations-page:${automationsPageLocationKey(entry.location)}`

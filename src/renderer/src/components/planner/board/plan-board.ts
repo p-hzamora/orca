@@ -77,6 +77,27 @@ export function waitsFor(plan: Pick<Plan, 'blocked' | 'order'>, taskId: string):
   return plan.order.filter((id) => found.has(id))
 }
 
+/**
+ * The waits the plan has that no link records (tasks writing the same files run one at a time).
+ * A wait already implied through another one is left out, so the graph shows only the chain.
+ */
+export function unlinkedWaits(
+  cards: readonly Pick<PlanCard, 'id' | 'waitsFor'>[],
+  links: readonly { readonly fromTask: string; readonly toTask: string }[]
+): { from: string; to: string }[] {
+  const waitsOf = new Map(cards.map((c) => [c.id, c.waitsFor]))
+  return cards.flatMap((card) =>
+    card.waitsFor
+      .filter(
+        (from) =>
+          waitsOf.has(from) &&
+          !links.some((l) => l.fromTask === from && l.toTask === card.id) &&
+          !card.waitsFor.some((via) => waitsOf.get(via)?.includes(from))
+      )
+      .map((from) => ({ from, to: card.id }))
+  )
+}
+
 /** One card per task: the plan's tasks in plan order, then any listed task the plan does not name. */
 export function planCards(plan: Plan | undefined, summaries: readonly TaskSummary[]): PlanCard[] {
   const byId = new Map(summaries.map((s) => [s.id, s]))

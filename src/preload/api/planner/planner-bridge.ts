@@ -12,6 +12,8 @@ export const plannerApi: PlannerApi = {
   pickPlanFile: () => ipcRenderer.invoke(C.pickPlanFile),
   readPlanFile: (planFile) => ipcRenderer.invoke(C.readPlanFile, planFile),
   setLinkMode: (req) => ipcRenderer.invoke(C.setLinkMode, req),
+  saveAttachment: (bytes) => ipcRenderer.invoke(C.saveAttachment, bytes),
+  readAttachment: (path) => ipcRenderer.invoke(C.readAttachment, path),
   orca: {
     models: () => ipcRenderer.invoke(C.orcaModels),
     startCoordinator: (prompt, target, model) =>

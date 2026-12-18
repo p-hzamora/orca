@@ -7,15 +7,13 @@ export function TaskHeader({
   progress,
   next,
   actions,
-  reasons,
-  execute
+  reasons
 }: {
   task: Task
   progress: { done: number; total: number }
   next: string
   actions: React.ReactNode
   reasons: React.ReactNode
-  execute: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const { done, total } = progress
@@ -48,10 +46,7 @@ export function TaskHeader({
             {done}/{total}
           </span>
         </div>
-        <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          {actions}
-          {execute}
-        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-1.5">{actions}</div>
       </div>
       {reasons}
       <p className="text-xs text-muted-foreground">

@@ -1,4 +1,6 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { PlanSummary } from '../../../../../shared/planner/plan-list'
 import type {
   Plan,
@@ -43,9 +45,10 @@ const TASK_POLL_MS = 3000
 export function useBoard(): BoardState {
   const list = useCli<{ tasks: TaskSummary[] }>(['task', 'list'], LIST_POLL_MS)
   const { plans, query: plansQuery } = usePlans()
-  const [pickedPlan, setPickedPlan] = useState<string | null | undefined>(undefined)
-  const [picked, setPicked] = useState<string | null>(null)
-  const [opened, setOpened] = useState(false)
+  const location = useAppStoreKey('plannerLocation')
+  const pickedPlan = location.planId
+  const picked = location.taskId ?? null
+  const opened = picked !== null
   const tasks = list.data?.tasks ?? []
   const hasOrphans = tasks.some((p) => p.plan_id === null)
   const planKnown =
@@ -64,7 +67,7 @@ export function useBoard(): BoardState {
   )
   const planId = task.data?.plan_id ?? null
   const instructions = useCli<unknown>(
-    planId ? ['instructions', planId, '--json'] : null,
+    !opened && selectedPlanId ? ['instructions', selectedPlanId, '--json'] : null,
     TASK_POLL_MS
   )
   const plan = useCli<Plan>(
@@ -72,15 +75,14 @@ export function useBoard(): BoardState {
     TASK_POLL_MS
   )
   const selectPlan = useCallback((id: string | null): void => {
-    setPickedPlan(id)
-    setOpened(false)
+    appStoreActions.visitPlanner({ planId: id, taskId: null })
   }, [])
-  const openTask = useCallback((id: string | null): void => {
-    if (id !== null) {
-      setPicked(id)
-    }
-    setOpened(id !== null)
-  }, [])
+  const openTask = useCallback(
+    (id: string | null): void => {
+      appStoreActions.visitPlanner({ planId: selectedPlanId, taskId: id })
+    },
+    [selectedPlanId]
+  )
   const refetchAll = useCallback(async (): Promise<void> => {
     await Promise.all([
       list.refetch(),
@@ -106,7 +108,7 @@ export function useBoard(): BoardState {
     selectedId,
     planId,
     selectPlan,
-    select: setPicked,
+    select: openTask,
     openTask,
     refetchAll
   }

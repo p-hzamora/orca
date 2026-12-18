@@ -1,7 +1,5 @@
 import { useId, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -13,24 +11,26 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Plan } from '../../../../../shared/planner/planner-types'
+import { SubmitButton } from '../ui/SubmitButton'
+import { RequestEditor } from '../ui/RequestEditor'
 import { OptionSelect } from '../agents/OptionSelect'
 import { run, toCliError } from '../lib/planner-client'
 import { toastOk } from '../lib/toasts'
 import { ParamFields } from './ParamFields'
+import { PLANNER_ID_PATTERN } from './plan-id'
 import { useWorkflowCatalog } from './use-workflow-catalog'
-
-const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/
 
 export function NewTaskForm({
   open,
+  planId,
   taken,
   onOpenChange,
   onCreated
 }: {
   open: boolean
+  /** The open plan the task is added to; it also sets whether a person is in the loop. */
+  planId: string
   taken: readonly string[]
   onOpenChange: (open: boolean) => void
   onCreated: (created: { planId: string; taskId: string }) => void
@@ -38,17 +38,24 @@ export function NewTaskForm({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open ? (
-        <NewTaskBody taken={taken} onClose={() => onOpenChange(false)} onCreated={onCreated} />
+        <NewTaskBody
+          planId={planId}
+          taken={taken}
+          onClose={() => onOpenChange(false)}
+          onCreated={onCreated}
+        />
       ) : null}
     </Dialog>
   )
 }
 
 function NewTaskBody({
+  planId,
   taken,
   onClose,
   onCreated
 }: {
+  planId: string
   taken: readonly string[]
   onClose: () => void
   onCreated: (created: { planId: string; taskId: string }) => void
@@ -59,7 +66,6 @@ function NewTaskBody({
   const [request, setRequest] = useState('')
   const [workflowId, setWorkflowId] = useState<string | null>(null)
   const [version, setVersion] = useState<number | null>(null)
-  const [hitl, setHitl] = useState(true)
   const [params, setParams] = useState<Record<string, string>>({})
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -67,7 +73,7 @@ function NewTaskBody({
   const { list, entry, chosen, versionLoading } = useWorkflowCatalog({ workflowId, version })
   const workflows = list.data?.workflows ?? []
 
-  const idProblem = !ID_PATTERN.test(id)
+  const idProblem = !PLANNER_ID_PATTERN.test(id)
     ? t('planner.new.idInvalid', 'Use lowercase letters, digits, dots, dashes and underscores.')
     : taken.includes(id)
       ? t('planner.new.idTaken', 'A task with this ID already exists.')
@@ -82,13 +88,14 @@ function NewTaskBody({
       return
     }
     const args = [
-      'plan',
+      'task',
       'create',
       id,
       '@file:request.md',
+      '--plan',
+      planId,
       '--workflow',
-      `${chosen.id}@${chosen.version}`,
-      hitl ? '--hitl' : '--no-hitl'
+      `${chosen.id}@${chosen.version}`
     ]
     for (const [k, v] of Object.entries(params)) {
       if (v !== '') {
@@ -98,11 +105,11 @@ function NewTaskBody({
     setBusy(true)
     setFailure(null)
     try {
-      const created = await run<Pick<Plan, 'order'>>([...args, '--yes'], {
+      await run([...args, '--yes'], {
         files: { 'request.md': request }
       })
       toastOk(t('planner.new.created', 'Created task {{value0}}', { value0: id }))
-      onCreated({ planId: id, taskId: created.order[0] ?? id })
+      onCreated({ planId, taskId: id })
       onClose()
     } catch (error) {
       setFailure(toCliError(error).message)
@@ -121,7 +128,9 @@ function NewTaskBody({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{t('planner.new.title', 'New task')}</DialogTitle>
+          <DialogTitle>
+            {t('planner.new.titleInPlan', 'New task in {{value0}}', { value0: planId })}
+          </DialogTitle>
           <DialogDescription>
             {t(
               'planner.new.description',
@@ -152,7 +161,7 @@ function NewTaskBody({
           <Label htmlFor={`${ids}-request`}>
             {t('planner.new.request', 'Request, with acceptance criteria and paths')}
           </Label>
-          <Textarea
+          <RequestEditor
             id={`${ids}-request`}
             rows={4}
             value={request}
@@ -160,7 +169,7 @@ function NewTaskBody({
             aria-invalid={showProblems && requestProblem !== null ? true : undefined}
             aria-describedby={showProblems && requestProblem ? `${ids}-request-error` : undefined}
             onBlur={() => setTouched(true)}
-            onChange={(e) => setRequest(e.target.value)}
+            onChange={setRequest}
           />
           {showProblems && requestProblem ? (
             <p id={`${ids}-request-error`} className="text-xs text-destructive">
@@ -215,22 +224,12 @@ function NewTaskBody({
         <div aria-busy={versionLoading}>
           <ParamFields params={chosen?.params ?? {}} values={params} onChange={setParams} />
         </div>
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id={`${ids}-hitl`}
-            checked={hitl}
-            onCheckedChange={(v) => setHitl(v === true)}
-          />
-          <Label htmlFor={`${ids}-hitl`} variant="control">
-            {t('planner.new.hitl', 'Human in the loop')}
-          </Label>
-        </div>
         {failure ? <DialogError>{failure}</DialogError> : null}
         <DialogFooter>
           <DialogCancel />
-          <Button type="submit" size="sm" disabled={busy || !chosen}>
-            {t('planner.new.create', 'Create task')}
-          </Button>
+          <SubmitButton type="submit" size="sm" disabled={busy || !chosen}>
+            {t('planner.new.submit', 'Create')}
+          </SubmitButton>
         </DialogFooter>
       </form>
     </DialogContent>

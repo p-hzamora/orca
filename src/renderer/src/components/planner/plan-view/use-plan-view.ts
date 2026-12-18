@@ -6,7 +6,7 @@ import type {
 } from '../../../../../shared/planner/plan-link-mode'
 import type { CliError, StepStatus } from '../../../../../shared/planner/planner-types'
 import { readPlanFile, setLinkMode, showPlan, toCliError } from '../lib/planner-client'
-import { buildLinkView, planLinksFromJson, type LinkView } from './link-view'
+import { buildLinkView, planLinksFromJson, type LinkView } from '../domain/link-view'
 
 export type PlanViewSource =
   | { readonly kind: 'sealed'; readonly planId: string }

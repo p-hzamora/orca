@@ -44,7 +44,8 @@ export function BoardToolbar({
   onInstancePath: (path: string | null) => void
   grouped: boolean
   onGrouped: (value: boolean) => void
-  onNewTask: () => void
+  /** Absent when the shown plan takes no more tasks. */
+  onNewTask?: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -136,7 +137,7 @@ export function BoardToolbar({
               />
             </div>
           </RailPageSearch>
-          <Button type="button" size="toolbar" onClick={onNewTask}>
+          <Button type="button" size="toolbar" disabled={!onNewTask} onClick={onNewTask}>
             <Plus className="size-3.5" aria-hidden />
             {t('planner.board.newTask', 'New task')}
           </Button>

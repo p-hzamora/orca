@@ -17,6 +17,8 @@ export const PLANNER_CHANNELS = {
   readPlanFile: 'planner:read-plan-file',
   setLinkMode: 'planner:set-link-mode',
   pickPlanFile: 'planner:pick-plan-file',
+  saveAttachment: 'planner:save-attachment',
+  readAttachment: 'planner:read-attachment',
   settingsGet: 'planner:settings-get',
   settingsSet: 'planner:settings-set'
 } as const
@@ -61,6 +63,8 @@ export type PlannerApiShape = {
   saveLayout(id: string, layout: unknown): Promise<void>
   planBindings(): Promise<PlanBinding[]>
   pickPlanFile(): Promise<string | null>
+  saveAttachment(bytes: Uint8Array): Promise<string>
+  readAttachment(path: string): Promise<string | null>
   readPlanFile(planFile: string): Promise<ReadPlanFileReply>
   setLinkMode(req: SetLinkModeRequest): Promise<SetLinkModeReply>
   orca: {

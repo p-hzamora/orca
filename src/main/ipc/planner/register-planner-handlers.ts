@@ -11,6 +11,7 @@ import type { Catalog } from '../../../shared/planner/planner-types'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
 import { isRecord, parseExecuteModels } from '../../../shared/planner/planner-guards'
+import { readPlannerAttachment, savePlannerAttachment } from './planner-attachments'
 import { readCatalog } from './planner-catalog'
 import { runPlannerCli, readPlannerInfo } from './planner-cli'
 import {
@@ -135,6 +136,8 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
   registerPlannerLinkModeHandler({
     getProjectFolder: async () => (await readPlannerSettings()).projectFolder
   })
+  handle(C.saveAttachment, (bytes) => savePlannerAttachment(bytes))
+  handle(C.readAttachment, (file) => readPlannerAttachment(file))
   handle(C.settingsGet, () => readPlannerSettings())
   handle(C.settingsSet, (patch) => writePlannerSettings(parseSettingsPatch(patch)))
 }

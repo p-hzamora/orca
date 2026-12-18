@@ -4,11 +4,10 @@ import type { ExecuteModels, TargetPrompterPort } from '../../../../../shared/pl
 import { insideOrca, listOrcaModels, OrcaAdapter } from '../lib/orca'
 import { OrcaConfigAdapter } from '../lib/orca-config'
 import { run } from '../lib/planner-client'
-import { executeTask, type ExecuteResult } from './execute-flow'
+import { executePlan, type ExecuteResult } from './execute-flow'
 
 export type PlannerFlows = {
   execute(options: {
-    id: string
     planId: string
     models: ExecuteModels
     askTargets: TargetPrompterPort['askTargets']
@@ -17,7 +16,7 @@ export type PlannerFlows = {
 }
 
 export const plannerFlows: PlannerFlows = {
-  execute: ({ id, planId, models, askTargets }) =>
-    executeTask(id, { run, askTargets, ...OrcaAdapter, ...OrcaConfigAdapter }, models, planId),
+  execute: ({ planId, models, askTargets }) =>
+    executePlan(planId, { run, askTargets, ...OrcaAdapter, ...OrcaConfigAdapter }, models),
   orca: { inside: insideOrca, models: listOrcaModels }
 }
