@@ -1,4 +1,4 @@
-"""The coordinator prompt `coordinator_prompt@2` (contract 2.8): AC7, AC12.
+"""The coordinator prompt `coordinator_prompt@3` (contract 2.8): AC7, AC12.
 
 The snapshots were written by hand from the contract's frozen template and are never
 regenerated from the renderer. `PromptSubject` is gone: the prompt is always for a plan.
@@ -23,8 +23,8 @@ def render(*args: str) -> str:
 @pytest.mark.parametrize(
     ("args", "snapshot"),
     [
-        pytest.param(FILE, "coordinator_prompt@2.plan.txt", id="file"),
-        pytest.param(SQLITE, "coordinator_prompt@2.plan.sqlite.txt", id="sqlite"),
+        pytest.param(FILE, "coordinator_prompt@3.plan.txt", id="file"),
+        pytest.param(SQLITE, "coordinator_prompt@3.plan.sqlite.txt", id="sqlite"),
     ],
 )
 def test_prompt_matches_the_frozen_snapshot_and_is_deterministic(
@@ -40,8 +40,8 @@ def test_prompt_matches_the_frozen_snapshot_and_is_deterministic(
 def test_template_version_and_header() -> None:
     """Kind: new. AC12. Version bumped to @2; the header and the preamble marker carry it."""
     module = importlib.import_module(MODULE)
-    assert module.TEMPLATE_VERSION == "coordinator_prompt@2"
-    assert module.PREAMBLE_MARKER == "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@2) ==="
+    assert module.TEMPLATE_VERSION == "coordinator_prompt@3"
+    assert module.PREAMBLE_MARKER == "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@3) ==="
     assert render(*FILE).splitlines()[0] == module.PREAMBLE_MARKER
 
 

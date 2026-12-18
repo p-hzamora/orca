@@ -56,9 +56,9 @@ def test_readme_has_a_short_old_name_new_name_note() -> None:
 
 
 def test_orca_guide_carries_the_v2_preamble_marker() -> None:
-    """Kind: new. AC12. The Orca skill guide quotes `coordinator_prompt@2`, not `@1`."""
+    """Kind: new. AC12. The Orca skill guide quotes `coordinator_prompt@3`, not `@1`."""
     guide = (ROOT / "../../skills/guides/orca-planner/references/orca.md").read_text()
-    assert "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@2) ===" in guide
+    assert "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@3) ===" in guide
     assert "coordinator_prompt@1" not in guide
 
 

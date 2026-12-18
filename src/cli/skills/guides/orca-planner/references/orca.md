@@ -46,7 +46,7 @@ is `workspace_bound`.
 An agent whose prompt starts with the coordinator preamble
 
 ```text
-=== ORCA-PLANNER COORDINATOR (coordinator_prompt@2) ===
+=== ORCA-PLANNER COORDINATOR (coordinator_prompt@3) ===
 ```
 
 is the coordinator that `orca start` launched. Follow that coordinator prompt, not the

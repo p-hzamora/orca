@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 GUIDE = ROOT / "../../skills/guides/orca-planner/references/orca.md"
-MARKER = "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@2) ==="
+MARKER = "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@3) ==="
 
 
 def flat(path: Path) -> str:

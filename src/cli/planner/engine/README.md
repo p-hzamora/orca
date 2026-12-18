@@ -100,7 +100,7 @@ uv run orca-planner orca start csv-import --yes
 
 `orca start PLAN_ID` always starts a plan. It creates one top-level Orca worktree named
 `plan-<id>`, launches the coordinator agent in it with a fixed, versioned prompt
-(`coordinator_prompt@2`), and saves a
+(`coordinator_prompt@3`), and saves a
 receipt under `<store>/workspaces/`. Running it again returns the same receipt and never
 launches a second coordinator. The coordinator gets the plan store and the project root as
 absolute paths, so it reads the same plan from its own worktree, and loops: `instructions`,

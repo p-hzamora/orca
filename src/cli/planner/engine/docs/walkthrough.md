@@ -474,13 +474,13 @@ Coordinator workspace plan-issue-42 (plan issue-42)
   launched: yes
   store: /home/me/project/.orca-planner
   project: /home/me/project
-  template: coordinator_prompt@2
+  template: coordinator_prompt@3
   started: 2026-12-14T20:20:06+00:00
 ```
 
 `orca start` needs `repo` (and a model) under `[orca]` in `.orca-planner/config.toml`. It
 opens one top-level Orca worktree named `plan-issue-42`, starts the coordinator agent in it
-with the fixed `coordinator_prompt@2` prompt, and saves the receipt as
+with the fixed `coordinator_prompt@3` prompt, and saves the receipt as
 `.orca-planner/workspaces/plan-issue-42.json`. Running it again prints the same receipt and
 calls nothing in Orca. The prompt gives the coordinator the absolute plan store and project
 root: its own worktree has no `.orca-planner`, so it runs every command as

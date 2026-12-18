@@ -1,4 +1,4 @@
-"""Coordinator prompt ``coordinator_prompt@2``: a pure renderer, no I/O, clock or environment.
+"""Coordinator prompt ``coordinator_prompt@3``: a pure renderer, no I/O, clock or environment.
 
 The prompt starts the coordinator agent of one plan workspace (``orca start``). Its text is
 domain data: tests compare the rendered output byte for byte against snapshots, so any change
@@ -10,7 +10,7 @@ from typing import Final, Literal
 
 type PromptBackend = Literal["file", "sqlite"]
 
-TEMPLATE_VERSION: Final = "coordinator_prompt@2"
+TEMPLATE_VERSION: Final = "coordinator_prompt@3"
 
 PREAMBLE_MARKER: Final = f"=== ORCA-PLANNER COORDINATOR ({TEMPLATE_VERSION}) ==="
 
@@ -18,7 +18,7 @@ PREAMBLE_MARKER: Final = f"=== ORCA-PLANNER COORDINATOR ({TEMPLATE_VERSION}) ===
 # other braces. Each element is a piece of one line of the template.
 _TEMPLATE: Final = "".join(
     (
-        "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@2) ===\n",
+        "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@3) ===\n",
         "You are the coordinator of plan {plan_id}. Run it to the end yourself: no human is",
         " in the loop, and you do not hand the work back to the session that started you.\n",
         "\n",
@@ -29,6 +29,8 @@ _TEMPLATE: Final = "".join(
         "This workspace has no plan store of its own. Run every orca-planner command with",
         ' these global options right after "orca-planner": {globals}. Never run orca-planner',
         " without them.\n",
+        "Orca runs the planner as `orca planner`: wherever this prompt or a command's output\n",
+        "says `orca-planner`, run `orca planner` with the same arguments.\n",
         "\n",
         "Every task of this plan is yours: the instructions list the ready steps of every",
         " task, each naming its task. Drive all of them from here and never start another",
@@ -86,7 +88,7 @@ def _global_options(*, store: str, project: str, backend: PromptBackend) -> str:
 def render_coordinator_prompt(
     plan_id: str, store: str, project: str, backend: PromptBackend
 ) -> str:
-    """Render the coordinator prompt ``coordinator_prompt@2``.
+    """Render the coordinator prompt ``coordinator_prompt@3``.
 
     The output is deterministic: the same inputs always give byte-identical text. Its first
     line is the preamble marker, every orca-planner command line carries the global
