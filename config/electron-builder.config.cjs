@@ -281,7 +281,8 @@ const commonExtraResources = [
   ...agentBrowserSkillResources,
   nativeChatVisualsResource,
   emojiShortcodeDatasetResource,
-  plannerEngineResource
+  plannerEngineResource,
+  { from: 'resources/licenses/uv', to: 'licenses/uv' }
 ]
 // electron-builder replaces these defaults when `depends` is configured; retain
 // Electron's loader requirements alongside Orca's headless-host dependencies.
@@ -449,6 +450,7 @@ module.exports = {
     '!resources/darwin{,/**/*}',
     '!resources/linux{,/**/*}',
     '!resources/licenses/ripgrep{,/**/*}',
+    '!resources/licenses/uv{,/**/*}',
     // Renderer-only assets bundled into out/renderer/assets by Vite (?url) and icon source scripts.
     '!resources/{gremlin,opencode,claude}.webp',
     '!resources/ghostty.svg',
@@ -536,7 +538,9 @@ module.exports = {
     mobileWebBundleDir = MOBILE_WEB_BUNDLE_DIR,
     ensureWaylandClipboard = ensureBundledWaylandClipboard,
     orcadTemplateDir = join(__dirname, '..', orcadTemplateExtraResource.from),
-    ensureProviderExec = ensureBundledProviderExec
+    ensureProviderExec = ensureBundledProviderExec,
+    ensureUv = async (platform, arch) =>
+      (await import('./scripts/planner/bundled-uv.mjs')).ensureBundledUv(platform, arch)
   ) => {
     // The template is the server every SSH host gets, so a dark test template must never ship.
     assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
@@ -552,6 +556,8 @@ module.exports = {
       ensureProviderExec(context.electronPlatformName, context.arch)
     }
     return Promise.all([
+      // The planner engine's uv, so a first run needs no tool installed by the user.
+      ensureUv(context.electronPlatformName, normalizeElectronArchitecture(context.arch)),
       import('./scripts/native-build/build-journal-file-lock.mjs').then(
         ({ buildJournalFileLock }) => {
           const lockName =
@@ -897,6 +903,10 @@ module.exports = {
       ...createPlatformRustHelperResources('win32'),
       ...windowsRuntimeResources,
       {
+        from: 'out/uv/win32-${arch}/uv.exe',
+        to: 'bin/uv.exe'
+      },
+      {
         from: 'resources/win32/bin/orca.cmd',
         to: 'bin/orca.cmd'
       },
@@ -982,6 +992,10 @@ module.exports = {
       ...commonExtraResources,
       ...createPlatformRustHelperResources('darwin'),
       ...createPackagedRuntimeNodeModuleResources('darwin'),
+      {
+        from: 'out/uv/darwin-${arch}/uv',
+        to: 'bin/uv'
+      },
       {
         from: 'resources/darwin/bin/orca',
         to: 'bin/orca'
@@ -1072,6 +1086,10 @@ module.exports = {
       {
         from: 'native/provider-exec/.build/linux-${arch}/orca-provider-exec',
         to: 'bin/orca-provider-exec'
+      },
+      {
+        from: 'out/uv/linux-${arch}/uv',
+        to: 'bin/uv'
       },
       {
         from: 'resources/linux/bin/orca-ide',
