@@ -3,22 +3,14 @@ import { useTranslate } from '@/i18n/use-translate'
 import type { PlanLink } from '../../../../../shared/planner/plan-link-mode'
 import { buildLinkView } from '../domain/link-view'
 import { PlanGraphBoundary } from '../ui/PlanGraphBoundary'
-import { COLUMNS, type Column, type ColumnSpec } from './board'
+import { COLUMNS, type ColumnSpec } from './board'
+import { GraphTaskCard } from './GraphTaskCard'
 import { unlinkedWaits, type PlanCard } from './plan-board'
 import { TaskCard } from './TaskCard'
 
 const PlanGraph = lazy(() => import('../ui/PlanGraph'))
 
 export type PlanBoardMode = 'board' | 'graph'
-
-const NODE_BORDER: Record<Column, string> = {
-  blocked: '!border-muted-foreground',
-  ready: '!border-callout-note',
-  running: '!border-status-warning',
-  waiting: '!border-agent-question',
-  failed: '!border-destructive',
-  done: '!border-status-success'
-}
 
 function PlanColumn({
   column,
@@ -93,13 +85,12 @@ export function PlanBoard({
       waitIds: new Set(waits.map((w) => `${w.fromTask}->${w.toTask}`))
     }
   }, [cards, links])
-  const columnOf = useMemo(() => new Map(cards.map((c) => [c.id, c.column])), [cards])
-  const classOf = useCallback(
-    (id: string): string | undefined => {
-      const column = columnOf.get(id)
-      return column ? `!border-2 ${NODE_BORDER[column]}` : undefined
+  const cardOf = useCallback(
+    (id: string): React.ReactNode => {
+      const card = cards.find((c) => c.id === id)
+      return card ? <GraphTaskCard card={card} /> : null
     },
-    [columnOf]
+    [cards]
   )
   if (mode === 'graph') {
     return (
@@ -113,41 +104,24 @@ export function PlanBoard({
         >
           <Suspense
             fallback={
-              <div aria-hidden="true" className="h-96 w-full animate-pulse rounded-md bg-muted" />
+              <div aria-hidden="true" className="flex-1 animate-pulse rounded-md bg-muted" />
             }
           >
-            <PlanGraph view={view} waitIds={waitIds} classOf={classOf} heightClass="h-96" />
+            <PlanGraph
+              view={view}
+              waitIds={waitIds}
+              cardOf={cardOf}
+              onOpen={onOpen}
+              heightClass="min-h-0 flex-1"
+            />
           </Suspense>
         </PlanGraphBoundary>
         <p className="text-xs text-muted-foreground">
           {t(
-            'planner.planBoard.graphLegend',
-            'Tasks in the same column can run in parallel. A dashed line means the task waits because both write the same files.'
+            'planner.planBoard.graphHint',
+            'Double-click a task to open it. Tasks in the same column can run in parallel; a dashed line means both write the same files.'
           )}
         </p>
-        <ul
-          aria-label={t('planner.planBoard.tasks', 'Tasks')}
-          className="m-0 flex list-none flex-wrap gap-1.5 p-0"
-        >
-          {cards.map((card) => {
-            const column = COLUMNS.find((c) => c.id === card.column)
-            return (
-              <li key={card.id}>
-                <button
-                  type="button"
-                  onClick={() => onOpen(card.id)}
-                  className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1 text-xs outline-none hover:bg-muted/70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                >
-                  <span aria-hidden className={`size-2 rounded-full ${column?.dotClass ?? ''}`} />
-                  <span className="font-mono">{card.id}</span>
-                  <span className="text-muted-foreground">
-                    {column ? t(column.labelKey, column.labelDefault) : ''}
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
       </div>
     )
   }

@@ -56,7 +56,7 @@ export const board = defineFixture({
 export const graph = defineFixture({
   width: 1280,
   render: () => (
-    <div className="flex flex-col">
+    <div className="flex h-[640px] flex-col">
       <PlanHeader plan={PLAN} cards={CARDS} onDeletePlan={noop} />
       <PlanBoard mode="graph" cards={CARDS} links={LINKS} onOpen={noop} />
     </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
+import { useAppStore } from '@/store/index'
 import type {
   StepDefinitionEntry,
   WorkflowShow
@@ -16,8 +17,10 @@ export function WorkflowsPage(): React.JSX.Element {
   const t = useTranslate()
   const list = useCli<Listing>(['workflow', 'list'])
   const steps = useCli<{ steps: StepDefinitionEntry[] }>(['step-definition', 'list'])
-  const [picked, setPicked] = useState<string | null>(null)
-  const [version, setVersion] = useState<number | null>(null)
+  // Set when a task sent the reader here to see its workflow.
+  const [asked] = useState(() => useAppStore.getState().plannerLocation.workflow?.split('@'))
+  const [picked, setPicked] = useState<string | null>(asked?.[0] ?? null)
+  const [version, setVersion] = useState<number | null>(asked?.[1] ? Number(asked[1]) : null)
   const [fresh, setFresh] = useState<Fresh | null>(null)
   const [naming, setNaming] = useState(false)
   const allWorkflows = list.data?.workflows ?? []

@@ -31,7 +31,7 @@ import { useHistory } from '../model/use-history'
 import { useUndoShortcuts } from '../model/use-undo-shortcuts'
 import { useWorkflowIo } from '../model/use-workflow-io'
 import type { Issue, Scope } from '../model/workflow-actions'
-import './workflow-canvas.css'
+import '../../ui/flow-canvas.css'
 
 const DIRECTION_KEY = 'orca-planner:direction'
 const TEXT_KEY = 'orca-planner:terminal-text'

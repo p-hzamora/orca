@@ -28,12 +28,25 @@ export function PlanHeader({
       </h2>
       {plan ? (
         <>
-          <Badge variant="outline">
+          <Badge
+            variant="outline"
+            title={
+              plan.open
+                ? t('planner.board.planOpenHelp', 'You can still add and edit tasks.')
+                : t(
+                    'planner.board.planSealedHelp',
+                    'Built from a plan file: its tasks and links are fixed.'
+                  )
+            }
+          >
             {plan.open
               ? t('planner.board.planOpen', 'open')
               : t('planner.board.planSealed', 'sealed')}
           </Badge>
-          <Badge variant="outline">
+          <Badge
+            variant="outline"
+            title={t('planner.board.hitlFixed', 'Chosen when the plan is created.')}
+          >
             {plan.hitl
               ? t('planner.board.hitl', 'human in the loop')
               : t('planner.board.noHitl', 'no human in the loop')}

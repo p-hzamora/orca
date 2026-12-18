@@ -53,3 +53,7 @@
     transition: none;
   }
 }
+/* The plan graph is read-only: nothing to connect. */
+[data-plan-graph] .react-flow__handle {
+  opacity: 0;
+}

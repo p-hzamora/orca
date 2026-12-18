@@ -151,6 +151,12 @@ export function PlannerBoardView({
         <>
           <TaskHeader
             task={task}
+            onOpenWorkflow={() =>
+              appStoreActions.visitPlanner({
+                tab: 'workflows',
+                workflow: task.workflow ?? undefined
+              })
+            }
             progress={progress(task)}
             next={nextText(nextUp(task), task.next_step === 'review', t)}
             actions={
