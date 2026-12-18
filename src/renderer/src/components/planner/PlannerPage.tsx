@@ -64,7 +64,9 @@ export default function PlannerPage(): React.JSX.Element {
         value={activeTab}
         onValueChange={(next) => {
           if (isTabId(next)) {
-            guardPlannerLeave(() => appStoreActions.visitPlanner({ tab: next }))
+            guardPlannerLeave(() =>
+              appStoreActions.visitPlanner({ tab: next, workflow: undefined })
+            )
           }
         }}
         className="min-h-0 flex-1"

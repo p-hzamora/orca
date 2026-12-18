@@ -36074,7 +36074,11 @@
       "searchPlans": "Search plans",
       "deleteTaskDone": "Task deleted",
       "deleteTaskInPlanRefused": "orca-planner cannot delete a task that belongs to a plan. Delete the plan from its plan view.",
-      "searchTasks": "Search tasks"
+      "searchTasks": "Search tasks",
+      "openWorkflow": "Open this workflow",
+      "planOpenHelp": "You can still add and edit tasks.",
+      "planSealedHelp": "Built from a plan file: its tasks and links are fixed.",
+      "hitlFixed": "Chosen when the plan is created."
     },
     "brief": {
       "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
@@ -36725,13 +36729,17 @@
         "copiedPng": "Diagram copied as PNG",
         "button": "Share",
         "vector": "SVG vector",
-        "saveSvg": "Save SVG",
         "copySvg": "Copy SVG",
         "image": "PNG image",
-        "savePng": "Save PNG",
         "copyPng": "Copy PNG",
-        "scale": "PNG size {{value0}}×",
-        "print": "Print / save as PDF"
+        "title": "Share diagram",
+        "description": "The diagram as it is laid out now",
+        "downloadAs": "Download as",
+        "imageHint": "A picture, for chats and documents",
+        "pngSize": "PNG size",
+        "vectorHint": "Sharp at any size; opens in design tools",
+        "pdf": "PDF document",
+        "pdfHint": "One page of the chosen size, from the print dialog"
       }
     },
     "mentions": {
@@ -36759,13 +36767,6 @@
     },
     "openShortcut": "Open the Planner",
     "planView": {
-      "open": "Links and plan files",
-      "planId": "Plan ID",
-      "show": "Show plan",
-      "planFilePath": "Plan file path",
-      "openFile": "Open plan file",
-      "chooseFile": "Choose file",
-      "remoteFile": "Plan files and link modes can only be opened and edited on this machine, not on a remote host.",
       "modeAfterOutput": "After output",
       "modeAfterTask": "After task",
       "modeLegend": "Mode of link {{value0}} to {{value1}}",
@@ -36804,7 +36805,6 @@
       "nextStep": "Next: {{value0}}",
       "openTask": "Open task {{value0}}",
       "graphFailed": "The graph could not load; use the board view",
-      "tasks": "Tasks",
       "noPlanTitle": "Tasks outside any plan",
       "progress": "Tasks finished",
       "counts": "Ready: {{value0}} · Needs you: {{value1}}",
@@ -36812,8 +36812,18 @@
       "noPlansTitle": "No plans yet",
       "emptyPlanBody": "Add the first task of this plan.",
       "noPlansBody": "Create a plan, then add its tasks.",
-      "graphLegend": "Tasks in the same column can run in parallel. A dashed line means the task waits because both write the same files.",
-      "waitEdge": "waits"
+      "waitEdge": "waits",
+      "graphHint": "Double-click a task to open it. Tasks in the same column can run in parallel; a dashed line means both write the same files.",
+      "graphRegion": "Task graph",
+      "toggleGraph": "Toggle graph",
+      "next": "Next: {{value0}}",
+      "handTool": "Move view",
+      "selectTool": "Select and move tasks",
+      "undoMove": "Undo move",
+      "redoMove": "Redo move",
+      "graphTools": "Graph tools",
+      "handToolShort": "Move",
+      "selectToolShort": "Select"
     },
     "request": {
       "removeImage": "Remove image {{value0}}",

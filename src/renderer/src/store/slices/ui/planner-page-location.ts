@@ -5,6 +5,8 @@ export type PlannerPageLocation = {
   planId?: string | null
   /** The opened task; absent while the plan's tasks are shown. */
   taskId?: string | null
+  /** The `id@version` to show on the Workflows tab. */
+  workflow?: string
 }
 
 export function plannerHistoryKey(location: PlannerPageLocation): string {

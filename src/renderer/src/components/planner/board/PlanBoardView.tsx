@@ -1,11 +1,16 @@
-import { useMemo, useRef, useState, useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { Columns3, FolderPlus, GitFork, Plus, Search } from 'lucide-react'
 import { RailPageSearch } from '@/components/rail-page/RailPageSearch'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
 import { Button } from '@/components/ui/button'
+import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import { Input } from '@/components/ui/input'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { useAppStore } from '@/store/index'
+import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { hasVisibleOverlay } from '@/lib/overlay-interaction/visible-overlay'
 import { toastOk } from '../lib/toasts'
 import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { planLinksFromJson } from '../domain/link-view'
@@ -21,17 +26,39 @@ import { PlanHeader } from './PlanHeader'
 import { PlanPicker } from './PlanPicker'
 import type { BoardState } from './use-board'
 
+// Outlives the view, so coming back from a task returns to where it was opened.
+let lastMode: PlanBoardMode = 'board'
+
 /** The shown plan as its tasks; opening a task shows its steps. */
-export function PlanBoardView({
-  board,
-  renderPlanPanel
-}: {
-  board: BoardState
-  renderPlanPanel(planId: string): React.ReactNode
-}): React.JSX.Element {
+export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Element {
   const t = useTranslate()
   const inputRef = useRef<HTMLInputElement>(null)
-  const [mode, setMode] = useState<PlanBoardMode>('board')
+  const [mode, setMode] = useState<PlanBoardMode>(() => lastMode)
+  useEffect(() => {
+    lastMode = mode
+  }, [mode])
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const mod = navigator.userAgent.includes('Mac') ? event.metaKey : event.ctrlKey
+      if (!mod || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'g') {
+        return
+      }
+      // Terminals and editors keep their own Ctrl+G, as do open dialogs and menus.
+      const elsewhere =
+        event.target instanceof Element &&
+        event.target.closest('[data-terminal-tab-id], .monaco-editor, [data-right-sidebar-open]')
+      if (event.defaultPrevented || event.repeat || event.isComposing || elsewhere) {
+        return
+      }
+      if (useAppStore.getState().activeModal !== 'none' || hasVisibleOverlay()) {
+        return
+      }
+      event.preventDefault()
+      setMode((shown) => (shown === 'graph' ? 'board' : 'graph'))
+    }
+    addAppKeyListener('keydown', onKeyDown)
+    return () => removeAppKeyListener('keydown', onKeyDown)
+  }, [])
   const [searchInput, setSearchInput] = useState('')
   const [search, setSearch] = useState('')
   const [, startTransition] = useTransition()
@@ -102,16 +129,29 @@ export function PlanBoardView({
                 <Columns3 className="size-3.5" aria-hidden />
                 {t('planner.planBoard.viewBoard', 'Board')}
               </Button>
-              <Button
-                type="button"
-                variant={mode === 'graph' ? 'secondary' : 'outline'}
-                size="toolbar"
-                aria-pressed={mode === 'graph'}
-                onClick={() => setMode('graph')}
-              >
-                <GitFork className="size-3.5" aria-hidden />
-                {t('planner.planBoard.viewGraph', 'Graph')}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant={mode === 'graph' ? 'secondary' : 'outline'}
+                    size="toolbar"
+                    aria-pressed={mode === 'graph'}
+                    onClick={() => setMode('graph')}
+                  >
+                    <GitFork className="size-3.5" aria-hidden />
+                    {t('planner.planBoard.viewGraph', 'Graph')}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  <span className="flex items-center gap-2">
+                    {t('planner.planBoard.toggleGraph', 'Toggle graph')}
+                    <ShortcutKeyCombo
+                      keys={[navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl', 'G']}
+                      size="compact"
+                    />
+                  </span>
+                </TooltipContent>
+              </Tooltip>
             </div>
             <RailPageSearch inputRef={inputRef} hasValue={searchInput !== ''} focusTarget="page">
               <div className="relative w-full">
@@ -199,7 +239,6 @@ export function PlanBoardView({
               ) : null
             }
           />
-          {selectedPlanId ? renderPlanPanel(selectedPlanId) : null}
           {cards.length > 0 ? (
             <PlanBoard mode={mode} cards={visible} links={links} onOpen={board.openTask} />
           ) : null}

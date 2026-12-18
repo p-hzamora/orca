@@ -1,4 +1,7 @@
+import { ArrowUpRight, Workflow } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Task } from '../../../../../shared/planner/planner-types'
 
@@ -7,13 +10,15 @@ export function TaskHeader({
   progress,
   next,
   actions,
-  reasons
+  reasons,
+  onOpenWorkflow
 }: {
   task: Task
   progress: { done: number; total: number }
   next: string
   actions: React.ReactNode
   reasons: React.ReactNode
+  onOpenWorkflow: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const { done, total } = progress
@@ -27,9 +32,24 @@ export function TaskHeader({
         <h2 className="min-w-0 truncate font-mono text-sm font-semibold" title={task.request}>
           {task.id}
         </h2>
-        <Badge variant="outline">
-          <span className="font-mono">{task.workflow ?? t('planner.board.manual', 'manual')}</span>
-        </Badge>
+        {task.workflow ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button type="button" variant="outline" size="xs" onClick={onOpenWorkflow}>
+                <Workflow aria-hidden />
+                <span className="font-mono">{task.workflow}</span>
+                <ArrowUpRight aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {t('planner.board.openWorkflow', 'Open this workflow')}
+            </TooltipContent>
+          </Tooltip>
+        ) : (
+          <Badge variant="outline">
+            <span className="font-mono">{t('planner.board.manual', 'manual')}</span>
+          </Badge>
+        )}
         <Badge variant="outline">
           {task.hitl
             ? t('planner.board.hitl', 'human in the loop')
