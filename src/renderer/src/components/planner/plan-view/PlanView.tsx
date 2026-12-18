@@ -2,12 +2,12 @@ import { lazy, Suspense, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { LinkMode } from '../../../../../shared/planner/plan-link-mode'
-import { PlanGraphBoundary } from './PlanGraphBoundary'
+import { PlanGraphBoundary } from '../ui/PlanGraphBoundary'
 import { PlanLinksTable } from './PlanLinksTable'
 import { PlanTaskList } from './PlanTaskList'
 import { useLinkModeEdit, usePlanView, type PlanViewSource } from './use-plan-view'
 
-const PlanGraph = lazy(() => import('./PlanGraph'))
+const PlanGraph = lazy(() => import('../ui/PlanGraph'))
 
 function Heading({
   id,

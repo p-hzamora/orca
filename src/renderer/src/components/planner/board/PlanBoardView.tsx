@@ -1,14 +1,19 @@
 import { useMemo, useRef, useState, useTransition } from 'react'
-import { Columns3, GitFork, Plus, Search } from 'lucide-react'
+import { Columns3, FolderPlus, GitFork, Plus, Search } from 'lucide-react'
 import { RailPageSearch } from '@/components/rail-page/RailPageSearch'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
+import { appStoreActions } from '@/store/actions'
 import { toastOk } from '../lib/toasts'
 import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
-import { planLinksFromJson } from '../plan-view/link-view'
+import { planLinksFromJson } from '../domain/link-view'
 import { DeletePlanDialog } from './DeletePlanDialog'
+import { toInstructions } from './execute'
+import { ExecutePlan } from './ExecutePlan'
+import { plannerFlows } from './flows'
+import { NewPlanForm } from './NewPlanForm'
 import { NewTaskForm } from './NewTaskForm'
 import { PlanBoard, type PlanBoardMode } from './PlanBoard'
 import { planCards } from './plan-board'
@@ -31,10 +36,12 @@ export function PlanBoardView({
   const [search, setSearch] = useState('')
   const [, startTransition] = useTransition()
   const [creating, setCreating] = useState(false)
+  const [creatingPlan, setCreatingPlan] = useState(false)
   const [deletingPlan, setDeletingPlan] = useState(false)
   const { list, selectedPlanId, tasksInPlan } = board
   const plan = selectedPlanId ? board.plan.data : undefined
   const summary = board.plans.find((p) => p.plan_id === selectedPlanId) ?? null
+  const openPlanId = summary?.open ? summary.plan_id : null
 
   const cards = useMemo(() => planCards(plan, tasksInPlan), [plan, tasksInPlan])
   const links = useMemo(() => planLinksFromJson(plan?.links ?? []), [plan])
@@ -44,6 +51,18 @@ export function PlanBoardView({
       ? cards
       : cards.filter((c) => `${c.id} ${c.request}`.toLowerCase().includes(needle))
   }, [cards, search])
+
+  const rawInstructions = board.instructions
+  const parsed = useMemo(() => {
+    if (rawInstructions.data === undefined) {
+      return {}
+    }
+    try {
+      return { instructions: toInstructions(rawInstructions.data) }
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : String(error) }
+    }
+  }, [rawInstructions.data])
 
   const loadError = list.error ?? (selectedPlanId ? board.plan.error : undefined)
   const firstLoad =
@@ -120,7 +139,21 @@ export function PlanBoardView({
                 />
               </div>
             </RailPageSearch>
-            <Button type="button" size="toolbar" onClick={() => setCreating(true)}>
+            <Button
+              type="button"
+              variant="outline"
+              size="toolbar"
+              onClick={() => setCreatingPlan(true)}
+            >
+              <FolderPlus className="size-3.5" aria-hidden />
+              {t('planner.newPlan.title', 'New plan')}
+            </Button>
+            <Button
+              type="button"
+              size="toolbar"
+              disabled={openPlanId === null}
+              onClick={() => setCreating(true)}
+            >
               <Plus className="size-3.5" aria-hidden />
               {t('planner.board.newTask', 'New task')}
             </Button>
@@ -147,24 +180,57 @@ export function PlanBoardView({
           <span className="sr-only">{t('planner.planBoard.loading', 'Loading plan')}</span>
         </div>
       ) : null}
+      {!firstLoad && (summary || cards.length > 0) ? (
+        <>
+          <PlanHeader
+            plan={summary}
+            cards={cards}
+            onDeletePlan={() => setDeletingPlan(true)}
+            execute={
+              selectedPlanId ? (
+                <ExecutePlan
+                  key={selectedPlanId}
+                  planId={selectedPlanId}
+                  instructions={parsed.instructions}
+                  instructionsError={parsed.error ?? rawInstructions.error?.message}
+                  flows={plannerFlows}
+                  onFinished={() => void board.refetchAll()}
+                />
+              ) : null
+            }
+          />
+          {selectedPlanId ? renderPlanPanel(selectedPlanId) : null}
+          {cards.length > 0 ? (
+            <PlanBoard mode={mode} cards={visible} links={links} onOpen={board.openTask} />
+          ) : null}
+        </>
+      ) : null}
       {empty ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3">
           <PlannerPanelEmpty
-            title={t('planner.board.emptyTitle', 'No tasks yet')}
-            body={t('planner.planBoard.emptyBody', 'Create a task or a plan to see it here.')}
+            title={
+              summary
+                ? t('planner.board.emptyTitle', 'No tasks yet')
+                : t('planner.planBoard.noPlansTitle', 'No plans yet')
+            }
+            body={
+              summary
+                ? t('planner.planBoard.emptyPlanBody', 'Add the first task of this plan.')
+                : t('planner.planBoard.noPlansBody', 'Create a plan, then add its tasks.')
+            }
           />
-          <Button type="button" size="sm" onClick={() => setCreating(true)}>
-            <Plus aria-hidden />
-            {t('planner.board.newTask', 'New task')}
-          </Button>
+          {openPlanId !== null ? (
+            <Button type="button" size="sm" onClick={() => setCreating(true)}>
+              <Plus aria-hidden />
+              {t('planner.board.newTask', 'New task')}
+            </Button>
+          ) : (
+            <Button type="button" size="sm" onClick={() => setCreatingPlan(true)}>
+              <FolderPlus aria-hidden />
+              {t('planner.newPlan.title', 'New plan')}
+            </Button>
+          )}
         </div>
-      ) : null}
-      {!firstLoad && cards.length > 0 ? (
-        <>
-          <PlanHeader plan={summary} cards={cards} onDeletePlan={() => setDeletingPlan(true)} />
-          {selectedPlanId ? renderPlanPanel(selectedPlanId) : null}
-          <PlanBoard mode={mode} cards={visible} links={links} onOpen={board.openTask} />
-        </>
       ) : null}
       {selectedPlanId ? (
         <DeletePlanDialog
@@ -183,16 +249,27 @@ export function PlanBoardView({
           }}
         />
       ) : null}
-      <NewTaskForm
-        open={creating}
-        taken={(list.data?.tasks ?? []).map((p) => p.id)}
-        onOpenChange={setCreating}
-        onCreated={(created) => {
-          board.selectPlan(created.planId)
-          board.openTask(created.taskId)
+      <NewPlanForm
+        open={creatingPlan}
+        taken={board.plans.map((p) => p.plan_id)}
+        onOpenChange={setCreatingPlan}
+        onCreated={(planId) => {
+          board.selectPlan(planId)
           void board.refetchAll()
         }}
       />
+      {openPlanId !== null ? (
+        <NewTaskForm
+          open={creating}
+          planId={openPlanId}
+          taken={(list.data?.tasks ?? []).map((p) => p.id)}
+          onOpenChange={setCreating}
+          onCreated={(created) => {
+            appStoreActions.visitPlanner({ planId: created.planId, taskId: created.taskId })
+            void board.refetchAll()
+          }}
+        />
+      ) : null}
     </section>
   )
 }

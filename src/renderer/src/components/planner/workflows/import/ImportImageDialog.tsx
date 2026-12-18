@@ -13,6 +13,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
+import { SubmitButton } from '../../ui/SubmitButton'
 import { importImagePreview, importImageSave, toCliError } from '../../lib/planner-client'
 import { WORKFLOW_ID } from '../group/domain/group'
 import {
@@ -317,13 +318,13 @@ export function ImportImageDialog(props: ImportImageDialogProps): React.JSX.Elem
               </Button>
             )}
             {state.kind === 'done' ? (
-              <Button type="submit" disabled={idBad || saving} aria-busy={saving}>
+              <SubmitButton type="submit" disabled={idBad || saving} aria-busy={saving}>
                 {t('planner.workflows.import.create', 'Create draft')}
-              </Button>
+              </SubmitButton>
             ) : (
-              <Button type="submit" disabled={!picked || state.kind === 'running'}>
+              <SubmitButton type="submit" disabled={!picked || state.kind === 'running'}>
                 {t('planner.workflows.import.convert', 'Convert')}
-              </Button>
+              </SubmitButton>
             )}
           </DialogFooter>
         </form>

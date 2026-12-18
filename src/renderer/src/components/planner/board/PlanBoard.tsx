@@ -1,13 +1,13 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PlanLink } from '../../../../../shared/planner/plan-link-mode'
-import { buildLinkView } from '../plan-view/link-view'
-import { PlanGraphBoundary } from '../plan-view/PlanGraphBoundary'
+import { buildLinkView } from '../domain/link-view'
+import { PlanGraphBoundary } from '../ui/PlanGraphBoundary'
 import { COLUMNS, type Column, type ColumnSpec } from './board'
-import type { PlanCard } from './plan-board'
+import { unlinkedWaits, type PlanCard } from './plan-board'
 import { TaskCard } from './TaskCard'
 
-const PlanGraph = lazy(() => import('../plan-view/PlanGraph'))
+const PlanGraph = lazy(() => import('../ui/PlanGraph'))
 
 export type PlanBoardMode = 'board' | 'graph'
 
@@ -76,13 +76,22 @@ export function PlanBoard({
   onOpen: (taskId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const view = useMemo(() => {
+  const { view, waitIds } = useMemo(() => {
     const taskIds = cards.map((c) => c.id)
     const shown = new Set(taskIds)
-    return buildLinkView({
-      taskIds,
-      links: links.filter((l) => shown.has(l.fromTask) && shown.has(l.toTask))
-    })
+    const real = links.filter((l) => shown.has(l.fromTask) && shown.has(l.toTask))
+    // Drawn as links so that tasks sharing a column are the ones that can run in parallel.
+    const waits = unlinkedWaits(cards, real).map((w): PlanLink => ({
+      fromTask: w.from,
+      toTask: w.to,
+      outputs: [],
+      mode: 'after-task',
+      metadata: {}
+    }))
+    return {
+      view: buildLinkView({ taskIds, links: [...real, ...waits] }),
+      waitIds: new Set(waits.map((w) => `${w.fromTask}->${w.toTask}`))
+    }
   }, [cards, links])
   const columnOf = useMemo(() => new Map(cards.map((c) => [c.id, c.column])), [cards])
   const classOf = useCallback(
@@ -107,9 +116,15 @@ export function PlanBoard({
               <div aria-hidden="true" className="h-96 w-full animate-pulse rounded-md bg-muted" />
             }
           >
-            <PlanGraph view={view} classOf={classOf} heightClass="h-96" />
+            <PlanGraph view={view} waitIds={waitIds} classOf={classOf} heightClass="h-96" />
           </Suspense>
         </PlanGraphBoundary>
+        <p className="text-xs text-muted-foreground">
+          {t(
+            'planner.planBoard.graphLegend',
+            'Tasks in the same column can run in parallel. A dashed line means the task waits because both write the same files.'
+          )}
+        </p>
         <ul
           aria-label={t('planner.planBoard.tasks', 'Tasks')}
           className="m-0 flex list-none flex-wrap gap-1.5 p-0"

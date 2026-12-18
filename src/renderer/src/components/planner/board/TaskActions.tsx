@@ -12,7 +12,6 @@ type Reason = { id: string; text: string }
 
 type ActionState = {
   editReason: Reason | null
-  deletePlanReason: Reason | null
   deleteTaskReason: Reason | null
 }
 
@@ -20,34 +19,34 @@ function useActionState(task: Task, gate: EditGate, ids: string): ActionState {
   const t = useTranslate()
   return {
     editReason: gate.state === 'refused' ? { id: `${ids}-edit`, text: gate.message } : null,
-    deletePlanReason: hasNoPlan(task)
-      ? { id: `${ids}-plan`, text: t('planner.board.noPlanToDelete', 'This task has no plan.') }
-      : null,
-    deleteTaskReason: !hasNoPlan(task)
-      ? {
+    deleteTaskReason: hasNoPlan(task)
+      ? null
+      : {
           id: `${ids}-task`,
-          text: t('planner.board.deleteTaskInPlan', 'Delete the plan instead: use Delete plan.')
+          text: t(
+            'planner.board.deleteTaskInPlanRefused',
+            'orca-planner cannot delete a task that belongs to a plan. Delete the plan from its plan view.'
+          )
         }
-      : null
   }
 }
 
-/** Edit task, Delete plan and Delete task; a blocked control stays focusable and points at its reason. */
+/** Edit task and Delete task; a blocked control stays focusable and points at its reason. */
 export function TaskActions({
   task,
   editGate,
   ids,
   onEdit,
-  onDeletePlan
+  onDeleteTask
 }: {
   task: Task
   editGate: EditGate
   ids: string
   onEdit: () => void
-  onDeletePlan: () => void
+  onDeleteTask: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const { editReason, deletePlanReason, deleteTaskReason } = useActionState(task, editGate, ids)
+  const { editReason, deleteTaskReason } = useActionState(task, editGate, ids)
   return (
     <div
       role="group"
@@ -73,29 +72,17 @@ export function TaskActions({
         type="button"
         variant="outline"
         size="toolbar"
-        aria-disabled={deletePlanReason !== null || undefined}
-        aria-describedby={deletePlanReason?.id}
+        aria-disabled={deleteTaskReason !== null || undefined}
+        aria-describedby={deleteTaskReason?.id}
         onClick={() => {
-          if (deletePlanReason === null) {
-            onDeletePlan()
+          if (deleteTaskReason === null) {
+            onDeleteTask()
           }
         }}
       >
         <Trash2 className="size-3.5" aria-hidden />
-        {t('planner.board.deletePlan', 'Delete plan')}
+        {t('planner.board.deleteTask', 'Delete task')}
       </Button>
-      {!hasNoPlan(task) ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="toolbar"
-          aria-disabled
-          aria-describedby={deleteTaskReason?.id}
-        >
-          <Trash2 className="size-3.5" aria-hidden />
-          {t('planner.board.deleteTask', 'Delete task')}
-        </Button>
-      ) : null}
     </div>
   )
 }
@@ -110,8 +97,8 @@ export function TaskActionReasons({
   editGate: EditGate
   ids: string
 }): React.JSX.Element | null {
-  const { editReason, deletePlanReason, deleteTaskReason } = useActionState(task, editGate, ids)
-  const reasons = [editReason, deletePlanReason, deleteTaskReason].filter(
+  const { editReason, deleteTaskReason } = useActionState(task, editGate, ids)
+  const reasons = [editReason, deleteTaskReason].filter(
     (reason): reason is Reason => reason !== null
   )
   if (reasons.length === 0) {

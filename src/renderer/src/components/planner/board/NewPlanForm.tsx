@@ -1,0 +1,136 @@
+import { useId, useState } from 'react'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@/components/ui/dialog'
+import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { useTranslate } from '@/i18n/use-translate'
+import { SubmitButton } from '../ui/SubmitButton'
+import { run, toCliError } from '../lib/planner-client'
+import { toastOk } from '../lib/toasts'
+import { PLANNER_ID_PATTERN } from './plan-id'
+
+/** Creates an empty open plan; its tasks are added afterwards. */
+export function NewPlanForm({
+  open,
+  taken,
+  onOpenChange,
+  onCreated
+}: {
+  open: boolean
+  taken: readonly string[]
+  onOpenChange: (open: boolean) => void
+  onCreated: (planId: string) => void
+}): React.JSX.Element {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {open ? (
+        <NewPlanBody taken={taken} onClose={() => onOpenChange(false)} onCreated={onCreated} />
+      ) : null}
+    </Dialog>
+  )
+}
+
+function NewPlanBody({
+  taken,
+  onClose,
+  onCreated
+}: {
+  taken: readonly string[]
+  onClose: () => void
+  onCreated: (planId: string) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const ids = useId()
+  const [id, setId] = useState('')
+  const [hitl, setHitl] = useState(true)
+  const [touched, setTouched] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const problem = !PLANNER_ID_PATTERN.test(id)
+    ? t('planner.new.idInvalid', 'Use lowercase letters, digits, dots, dashes and underscores.')
+    : taken.includes(id)
+      ? t('planner.newPlan.idTaken', 'A plan with this name already exists.')
+      : null
+  const shown = touched ? problem : null
+
+  const submit = async (): Promise<void> => {
+    setTouched(true)
+    if (problem) {
+      return
+    }
+    setBusy(true)
+    setFailure(null)
+    try {
+      await run(['plan', 'create', id, hitl ? '--hitl' : '--no-hitl', '--yes'])
+      toastOk(t('planner.newPlan.created', 'Created plan {{value0}}', { value0: id }))
+      onCreated(id)
+      onClose()
+    } catch (error) {
+      setFailure(toCliError(error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <DialogContent className="sm:max-w-md">
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          void submit()
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle>{t('planner.newPlan.title', 'New plan')}</DialogTitle>
+          <DialogDescription>
+            {t('planner.newPlan.description', 'Name the plan, then add its tasks.')}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${ids}-id`}>{t('planner.newPlan.name', 'Plan name')}</Label>
+          <Input
+            id={`${ids}-id`}
+            autoComplete="off"
+            spellCheck={false}
+            required
+            value={id}
+            aria-invalid={shown ? true : undefined}
+            aria-describedby={shown ? `${ids}-error` : undefined}
+            onChange={(event) => setId(event.target.value.toLowerCase())}
+          />
+          {shown ? (
+            <p id={`${ids}-error`} className="text-xs text-destructive">
+              {shown}
+            </p>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id={`${ids}-hitl`}
+            checked={hitl}
+            onCheckedChange={(v) => setHitl(v === true)}
+          />
+          <Label htmlFor={`${ids}-hitl`} variant="control">
+            {t('planner.new.hitl', 'Human in the loop')}
+          </Label>
+        </div>
+        {failure ? <DialogError>{failure}</DialogError> : null}
+        <DialogFooter>
+          <DialogCancel />
+          <SubmitButton type="submit" size="sm" disabled={busy}>
+            {t('planner.newPlan.submit', 'Create')}
+          </SubmitButton>
+        </DialogFooter>
+      </form>
+    </DialogContent>
+  )
+}

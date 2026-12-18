@@ -56,6 +56,8 @@ export type SettingsSearchableSelectAction = {
 
 type SettingsSearchableSelectProps = {
   ariaLabel: string
+  /** For a `<label htmlFor>`. */
+  id?: string
   value: string
   groups: readonly SettingsSearchableSelectGroup[]
   onValueChange: (value: string) => void
@@ -87,6 +89,7 @@ function actionCommandValue(key: string): string {
 /** A searchable settings dropdown that matches the New Worktree dialog pickers. */
 export function SettingsSearchableSelect({
   ariaLabel,
+  id,
   value,
   groups,
   onValueChange,
@@ -195,6 +198,7 @@ export function SettingsSearchableSelect({
           variant={compact ? 'ghost' : 'outline'}
           size="sm"
           role="combobox"
+          id={id}
           aria-expanded={open && !disabled}
           aria-label={ariaLabel}
           disabled={disabled}

@@ -1,14 +1,7 @@
-import { useId } from 'react'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
+import { SettingsSearchableSelect } from '@/components/settings/form-controls/SettingsSearchableSelect'
 import { useTranslate } from '@/i18n/use-translate'
 
-/** Radix Select cannot hold an empty value, so "nothing chosen" travels as this marker. */
+/** Option values cannot be empty, so "nothing chosen" travels as this marker. */
 const NONE = '__none__'
 
 export type SelectChoice = { value: string; label: string }
@@ -35,42 +28,23 @@ export function OptionSelect({
   loading?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
-  const fallbackId = useId()
   const known = value === null || choices.some((c) => c.value === value)
   const noChoices = choices.length === 0 && !loading
+  const options = [
+    { value: NONE, label: noChoices ? t('planner.agents.none', 'No models') : emptyLabel },
+    ...(value !== null && !known ? [{ value, label: value }] : []),
+    ...choices
+  ]
   return (
-    <Select
+    <SettingsSearchableSelect
+      fitValue
+      ariaLabel={props['aria-label'] ?? emptyLabel}
+      id={props.id}
       value={value ?? NONE}
-      onValueChange={(next) => {
-        // Radix emits '' while its option list catches up with a late-loaded catalog; that is not a choice.
-        if (next !== NONE && next !== value && !choices.some((c) => c.value === next)) {
-          return
-        }
-        onChange(next === NONE ? null : next)
-      }}
       disabled={props.disabled || loading || noChoices}
-    >
-      <SelectTrigger
-        size="xs"
-        id={props.id ?? fallbackId}
-        aria-label={props['aria-label']}
-        className="min-w-0 max-w-full"
-      >
-        <SelectValue
-          placeholder={loading ? t('planner.agents.loading', 'Loading models…') : emptyLabel}
-        />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={NONE}>
-          {noChoices ? t('planner.agents.none', 'No models') : emptyLabel}
-        </SelectItem>
-        {value !== null && !known ? <SelectItem value={value}>{value}</SelectItem> : null}
-        {choices.map((c) => (
-          <SelectItem key={c.value} value={c.value}>
-            {c.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      searchPlaceholder={t('planner.agents.search', 'Search…')}
+      groups={[{ key: 'choices', options }]}
+      onValueChange={(next) => onChange(next === NONE ? null : next)}
+    />
   )
 }

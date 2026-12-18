@@ -22,7 +22,7 @@ export type Instructions = {
   readonly actions: readonly InstructionStep[]
   readonly blocked: readonly unknown[]
 }
-export type ExecuteBlock = 'outside-orca' | 'done' | 'nothing-ready' | 'no-plan'
+export type ExecuteBlock = 'outside-orca' | 'done' | 'nothing-ready'
 
 export class InvalidInstructions extends Error {
   readonly code = 'invalid_instructions'
@@ -30,16 +30,12 @@ export class InvalidInstructions extends Error {
 
 const BLOCK_TEXT: Record<ExecuteBlock, { key: string; text: string }> = {
   'outside-orca': {
-    key: 'planner.execute.blocked.outsideOrca',
-    text: 'Execute task runs only inside Orca.'
+    key: 'planner.execute.blocked.planOutsideOrca',
+    text: 'Execute plan runs only inside Orca.'
   },
   done: {
-    key: 'planner.execute.blocked.done',
-    text: 'This task is done: nothing is left to execute.'
-  },
-  'no-plan': {
-    key: 'planner.execute.blocked.noPlan',
-    text: 'This task has no plan: Execute needs one.'
+    key: 'planner.execute.blocked.planDone',
+    text: 'This plan is done: nothing is left to execute.'
   },
   'nothing-ready': {
     key: 'planner.execute.blocked.nothingReady',
@@ -118,11 +114,6 @@ export function toInstructions(raw: unknown): Instructions {
   }
 }
 
-/** A plan's instructions narrowed to one task: plan-level actions (no task) stay. */
-export function instructionsForTask(i: Instructions, taskId: string): Instructions {
-  return { ...i, actions: i.actions.filter((a) => a.task === undefined || a.task === taskId) }
-}
-
 export function dispatchSteps(i: Instructions): InstructionStep[] {
   return i.actions.filter((s) => s.kind === 'dispatch')
 }
@@ -133,21 +124,20 @@ export function coordinatorSteps(i: Instructions): InstructionStep[] {
 
 /** The message the coordinator terminal starts with: it creates the Run and dispatches on the worker model. */
 export function buildCoordinatorPrompt(options: {
-  task: string
-  plan?: string
+  plan: string
   models: ExecuteModels
   steps: readonly InstructionStep[]
 }): string {
-  const { task, plan = task, models, steps } = options
+  const { plan, models, steps } = options
   const effort = models.effort
     ? ` Pass --effort ${models.effort} with every dispatch.`
     : steps.some((s) => s.worker?.effort)
       ? ' Pass --effort when a step declares one.'
       : ''
   return (
-    `/orca-planner run task ${task} of plan ${plan} to the end. First create your own Orca run, ` +
+    `/orca-planner run plan ${plan} to the end. First create your own Orca run, ` +
     `then dispatch every ready step to Orca workers with --model ${models.worker}.${effort} ` +
-    'Record each outcome, resolve decisions, and repeat instructions until the task is done.'
+    'Record each outcome, resolve decisions, and repeat instructions until every task is done.'
   )
 }
 
@@ -168,9 +158,8 @@ export function executeBlockReason(options: {
   inOrca: boolean
   instructions: Instructions | undefined
   orcaReason?: string
-  planFound?: boolean
 }): { block: ExecuteBlock; tooltipKey: string; tooltipDefault: string } | null {
-  const { inOrca, instructions, orcaReason, planFound = true } = options
+  const { inOrca, instructions, orcaReason } = options
   const reason = (
     block: ExecuteBlock
   ): { block: ExecuteBlock; tooltipKey: string; tooltipDefault: string } => ({
@@ -180,9 +169,6 @@ export function executeBlockReason(options: {
   })
   if (!inOrca) {
     return reason('outside-orca')
-  }
-  if (!planFound) {
-    return reason('no-plan')
   }
   if (instructions === undefined) {
     return null

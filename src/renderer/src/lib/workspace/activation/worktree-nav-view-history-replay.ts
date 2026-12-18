@@ -20,6 +20,10 @@ export function applyWorktreeNavViewEntry(entry: WorktreeNavHistoryViewEntry): v
     })
     return
   }
+  if (typeof entry === 'object' && entry.kind === 'planner-page') {
+    useAppStore.setState({ activeView: 'planner', plannerLocation: entry.location })
+    return
+  }
   if (entry === 'tasks') {
     useAppStore.setState((state) => ({
       activeView: 'tasks',

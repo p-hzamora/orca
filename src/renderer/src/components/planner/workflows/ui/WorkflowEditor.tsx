@@ -6,6 +6,7 @@ import type {
   StepDefinitionEntry,
   WorkflowShow
 } from '../../../../../../shared/planner/planner-types'
+import { SidePanel } from '../../ui/SidePanel'
 import { ProblemsPanel } from './ProblemsPanel'
 import { WorkflowsToolbar } from './WorkflowsToolbar'
 import { DeleteWorkflowDialog } from './DeleteWorkflowDialog'
@@ -354,39 +355,41 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           )}
         </div>
         {draft ? (
-          <aside
-            aria-label={t('planner.workflows.inspector.label2', 'Inspector')}
-            className={cn(
-              'max-h-[45vh] shrink-0 overflow-y-auto scrollbar-sleek border-t border-border p-4 @3xl/rail-page:max-h-none @3xl/rail-page:w-80 @3xl/rail-page:border-t-0 @3xl/rail-page:border-l',
-              (node ?? edge) && 'bg-card'
-            )}
+          <SidePanel
+            side="right"
+            storageKey="inspector"
+            label={t('planner.workflows.inspector.label2', 'Inspector')}
+            defaultWidth={320}
+            className={cn('max-h-[45vh] @3xl/rail-page:max-h-none', (node ?? edge) && 'bg-card')}
           >
-            <Inspector
-              draft={draft}
-              node={node}
-              edge={edge}
-              route={edgeKey ? routes[edgeKey] : undefined}
-              onRoute={(r) => {
-                if (edgeKey) {
-                  beforeRoute()
-                  route(edgeKey, r)
+            <div className="min-h-0 flex-1 scrollbar-sleek overflow-y-auto p-4 pt-0">
+              <Inspector
+                draft={draft}
+                node={node}
+                edge={edge}
+                route={edgeKey ? routes[edgeKey] : undefined}
+                onRoute={(r) => {
+                  if (edgeKey) {
+                    beforeRoute()
+                    route(edgeKey, r)
+                  }
+                }}
+                steps={allSteps}
+                workflows={allWorkflows}
+                expanded={!!node && expanded.has(node.id)}
+                onToggle={layout.toggleGroup}
+                show={fresh ? undefined : shown}
+                onDraft={edit}
+                onClose={() => setSelected(null)}
+                incomplete={incomplete}
+                onFillPrompt={
+                  incomplete && node
+                    ? (fields) => io.fillNodePrompt(node.id, incomplete.step, fields)
+                    : undefined
                 }
-              }}
-              steps={allSteps}
-              workflows={allWorkflows}
-              expanded={!!node && expanded.has(node.id)}
-              onToggle={layout.toggleGroup}
-              show={fresh ? undefined : shown}
-              onDraft={edit}
-              onClose={() => setSelected(null)}
-              incomplete={incomplete}
-              onFillPrompt={
-                incomplete && node
-                  ? (fields) => io.fillNodePrompt(node.id, incomplete.step, fields)
-                  : undefined
-              }
-            />
-          </aside>
+              />
+            </div>
+          </SidePanel>
         ) : null}
       </div>
       <ExtraDialogs x={x} sourceId={draft?.id ?? ''} />

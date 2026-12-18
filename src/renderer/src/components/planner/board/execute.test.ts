@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ExecutePorts, Run } from '../../../../../shared/planner/planner-ports'
 import { withCatalogModels } from '../agents/agent-models'
 import { buildCoordinatorPrompt, type InstructionStep } from './execute'
-import { executeTask } from './execute-flow'
+import { executePlan } from './execute-flow'
 
 const step = (node: string): InstructionStep => ({
   kind: 'dispatch',
@@ -33,11 +33,11 @@ function ports(steps: InstructionStep[]) {
   return { p, argvs, started }
 }
 
-describe('[new] executeTask', () => {
+describe('[new] executePlan', () => {
   const models = { coordinator: 'claude-opus-5-5', worker: 'claude-haiku-5-5' }
   it('runs no dispatch itself and starts the coordinator with the worker model in its prompt', async () => {
     const { p, argvs, started } = ports([step('intake'), step('contract')])
-    expect(await executeTask('demo', p, models, 'demo')).toEqual({ status: 'started' })
+    expect(await executePlan('demo', p, models)).toEqual({ status: 'started' })
     expect(argvs.every((a) => a[0] === 'instructions')).toBe(true)
     expect(started).toHaveLength(1)
     expect(started[0]?.model).toBe('claude-opus-5-5')
@@ -46,7 +46,7 @@ describe('[new] executeTask', () => {
   it('cancel from the repository prompt launches nothing', async () => {
     const { p, started } = ports([step('a')])
     const noRepo: ExecutePorts = { ...p, readConfig: async () => ({}) }
-    expect(await executeTask('demo', noRepo, models, 'demo')).toEqual({ status: 'cancelled' })
+    expect(await executePlan('demo', noRepo, models)).toEqual({ status: 'cancelled' })
     expect(started).toEqual([])
   })
   it('coordinator launch failure is returned, not thrown', async () => {
@@ -57,14 +57,14 @@ describe('[new] executeTask', () => {
         throw new Error('no terminal')
       }
     }
-    expect(await executeTask('demo', bad, models, 'demo')).toEqual({
+    expect(await executePlan('demo', bad, models)).toEqual({
       status: 'failed',
       message: 'no terminal'
     })
   })
   it('names an effort in the prompt only when one is chosen', () => {
     const prompt = buildCoordinatorPrompt({
-      task: 'demo',
+      plan: 'demo',
       models: { ...models, effort: 'high' },
       steps: []
     })

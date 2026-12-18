@@ -1,11 +1,11 @@
 import { useId } from 'react'
-import { Button } from '@/components/ui/button'
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
-import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
+import { SubmitButton } from '../ui/SubmitButton'
+import { RequestEditor } from '../ui/RequestEditor'
 import type { CliError } from '../../../../../shared/planner/planner-types'
 import type { TaskEditRefusal } from '../../../../../shared/planner/task-edit'
 
@@ -57,7 +57,7 @@ export function EditTaskBody({
       </DialogHeader>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${ids}-request`}>{t('planner.board.editRequest', 'Request')}</Label>
-        <Textarea
+        <RequestEditor
           id={`${ids}-request`}
           rows={8}
           required
@@ -65,7 +65,7 @@ export function EditTaskBody({
           aria-invalid={Boolean(invalid)}
           aria-describedby={invalid ? `${ids}-error` : undefined}
           readOnly={saving}
-          onChange={(event) => onDraft(event.target.value)}
+          onChange={onDraft}
         />
         <div className="min-h-5" aria-live="polite">
           {invalid ? (
@@ -98,9 +98,9 @@ export function EditTaskBody({
       {view.phase === 'failed' ? <DialogError>{view.error.message}</DialogError> : null}
       <DialogFooter>
         <DialogCancel />
-        <Button type="submit" size="sm" aria-disabled={saving || undefined}>
+        <SubmitButton type="submit" size="sm" aria-disabled={saving || undefined}>
           {t('planner.board.editSave', 'Save')}
-        </Button>
+        </SubmitButton>
       </DialogFooter>
     </form>
   )

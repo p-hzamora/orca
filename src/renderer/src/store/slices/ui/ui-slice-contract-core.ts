@@ -1,3 +1,4 @@
+import type { PlannerPageLocation } from './planner-page-location'
 import type {
   AgentSubjectRead,
   AgentSubjectReadIntent
@@ -237,6 +238,9 @@ export type UISliceCore = {
   closeSpacePage: () => void
   openPlannerPage: () => void
   closePlannerPage: () => void
+  plannerLocation: PlannerPageLocation
+  /** Moves the Planner page and records the step, so app Back/Forward retrace it. */
+  visitPlanner: (patch: Partial<PlannerPageLocation>) => void
   openSkillsPage: () => void
   closeSkillsPage: () => void
   /** The template Bot templates last showed; it reopens on it. Null shows the first. */

@@ -1,12 +1,4 @@
-import { ChevronDown } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger
-} from '@/components/ui/dropdown-menu'
+import { SettingsSearchableSelect } from '@/components/settings/form-controls/SettingsSearchableSelect'
 import { useTranslate } from '@/i18n/use-translate'
 import type { TaskSummary } from '../../../../../shared/planner/planner-types'
 
@@ -43,33 +35,19 @@ export function TaskPicker({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="toolbar"
-          aria-label={t('planner.board.tasks', 'Tasks')}
-          disabled={tasks.length === 0}
-        >
-          <span className="max-w-48 truncate font-mono">
-            {selectedId ?? t('planner.board.noTasks', 'No tasks')}
-          </span>
-          <ChevronDown className="size-3.5" aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
-        <div className="scrollbar-sleek max-h-80 overflow-y-auto">
-          <DropdownMenuRadioGroup value={selectedId ?? ''} onValueChange={onSelect}>
-            {tasks.map((p) => (
-              <DropdownMenuRadioItem key={p.id} value={p.id}>
-                <span className="font-mono">{p.id}</span>
-                <span className="ml-3 text-xs text-muted-foreground">{summaryText(p, t)}</span>
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </div>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <SettingsSearchableSelect
+      compact
+      ariaLabel={t('planner.board.tasks', 'Tasks')}
+      value={selectedId ?? t('planner.board.noTasks', 'No tasks')}
+      disabled={tasks.length === 0}
+      searchPlaceholder={t('planner.board.searchTasks', 'Search tasks')}
+      groups={[
+        {
+          key: 'tasks',
+          options: tasks.map((p) => ({ value: p.id, label: p.id, detail: summaryText(p, t) }))
+        }
+      ]}
+      onValueChange={onSelect}
+    />
   )
 }

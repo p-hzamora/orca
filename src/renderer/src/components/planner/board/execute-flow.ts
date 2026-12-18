@@ -8,7 +8,6 @@ import {
   buildCoordinatorPrompt,
   coordinatorSteps,
   dispatchSteps,
-  instructionsForTask,
   missingTargets,
   toInstructions,
   validTargetValue
@@ -47,16 +46,14 @@ async function resolveRepo(
 }
 
 /** Opens the coordinator terminal only: the coordinator creates its Run and dispatches every step with `--run`. Failures come back as a result. */
-export async function executeTask(
-  id: string,
+export async function executePlan(
+  planId: string,
   ports: ExecutePorts,
-  models: ExecuteModels,
-  planId: string
+  models: ExecuteModels
 ): Promise<ExecuteResult> {
   try {
-    const instructions = instructionsForTask(
-      toInstructions(await ports.run<unknown>(['instructions', planId, '--json'], { quiet: true })),
-      id
+    const instructions = toInstructions(
+      await ports.run<unknown>(['instructions', planId, '--json'], { quiet: true })
     )
     const steps = dispatchSteps(instructions)
     if (steps.length === 0 && coordinatorSteps(instructions).length === 0) {
@@ -79,7 +76,7 @@ export async function executeTask(
       ...(models.effort ? { effort: models.effort } : {})
     }
     await ports.startCoordinator(
-      buildCoordinatorPrompt({ task: id, plan: planId, models, steps }),
+      buildCoordinatorPrompt({ plan: planId, models, steps }),
       target,
       models.coordinator
     )

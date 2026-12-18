@@ -9,8 +9,10 @@ import type { PlanCard } from './plan-board'
 export function PlanHeader({
   plan,
   cards,
+  execute,
   onDeletePlan
 }: {
+  execute?: React.ReactNode
   plan: PlanSummary | null
   cards: readonly PlanCard[]
   onDeletePlan: () => void
@@ -56,7 +58,8 @@ export function PlanHeader({
         })}
       </span>
       {plan ? (
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-1.5">
+          {execute}
           <Button type="button" variant="outline" size="toolbar" onClick={onDeletePlan}>
             <Trash2 className="size-3.5" aria-hidden />
             {t('planner.board.deletePlan', 'Delete plan')}
