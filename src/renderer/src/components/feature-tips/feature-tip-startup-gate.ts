@@ -31,6 +31,7 @@ export type FeatureTipSettings = {
   voice?: GlobalSettings['voice']
   aiVaultSearch?: GlobalSettings['aiVaultSearch']
   botsEnabled?: GlobalSettings['botsEnabled']
+  experimentalPlanner?: GlobalSettings['experimentalPlanner']
   telemetry?: GlobalSettings['telemetry']
 }
 
@@ -70,6 +71,7 @@ export function getPendingFeatureTips(args: {
       cliInstalled: args.cliInstalled,
       voiceDictationEnabled: args.settings?.voice?.enabled === true,
       sessionSearchTipCompleted: isSessionSearchFeatureTipCompleted(args.settings, args.webClient),
+      plannerTipCompleted: args.webClient || args.settings?.experimentalPlanner === true,
       chatUiLaunchTipCompleted:
         args.webClient ||
         args.chatUiLaunchTipVariant === 'none' ||

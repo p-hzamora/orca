@@ -4,11 +4,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 
-const INSTALL_COMMAND = 'uv tool install orca-planner'
-
 export type PlannerPathsDraft = { cliPath: string; projectFolder: string }
 
-/** Shown when `orca-planner` cannot run: how to install it, and where to point Orca at it and at the project folder. */
+/** Shown when the planner engine cannot run: why, and which engine and project folder to use. */
 export function InstallEmptyState({
   reason,
   guidance,
@@ -49,24 +47,20 @@ export function InstallEmptyState({
       <div className="flex flex-col gap-1.5">
         <h2 id={`${ids.hint}-title`} className="text-sm font-semibold text-balance">
           {reason === 'missing'
-            ? t('planner.install.missingTitle', 'orca-planner is not installed')
-            : t('planner.install.failedTitle', 'orca-planner did not run')}
+            ? t('planner.install.engineMissingTitle', 'The planner engine is missing')
+            : t('planner.install.engineFailedTitle', 'The planner engine did not start')}
         </h2>
         <p className="text-xs text-muted-foreground">
           {t(
-            'planner.install.body',
-            'The Planner drives the orca-planner command-line tool. Install it so it is on your PATH, or enter where it lives, then try again.'
+            'planner.install.engineBody',
+            'Orca includes the planner engine. The first start downloads Python, so check your connection and try again. To use your own engine, enter its path.'
           )}
         </p>
         {guidance ? (
           <pre className="whitespace-pre-wrap rounded-md bg-muted px-2 py-1 font-mono text-xs">
             {guidance}
           </pre>
-        ) : (
-          <code className="w-fit rounded-md bg-muted px-2 py-1 font-mono text-xs">
-            {INSTALL_COMMAND}
-          </code>
-        )}
+        ) : null}
       </div>
       <form onSubmit={submit} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1.5">

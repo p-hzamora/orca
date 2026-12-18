@@ -17,6 +17,7 @@ import {
 } from './chat-ui-here-actions'
 import { CliSetupTipDialog } from './CliSetupTipDialog'
 import { CmdJPaletteTipDialog } from './CmdJPaletteTipDialog'
+import { PlannerTipDialog } from './PlannerTipDialog'
 import { installCliFromFeatureTip } from './feature-tip-cli-install-action'
 import { getFeatureTipForModal } from './feature-tip-modal-state'
 import { localizeFeatureTip } from './feature-tip-copy'
@@ -183,6 +184,12 @@ export default function FeatureTipsModal(): JSX.Element | null {
           getOrcaCliFeatureTipTelemetrySource(modalData.source)
         )
         closeModal()
+        break
+      }
+      case 'enable-planner': {
+        closeModal()
+        await updateSettings({ experimentalPlanner: true })
+        appStoreActions.openPlannerPage()
         break
       }
       case 'enable-voice': {
@@ -365,6 +372,19 @@ export default function FeatureTipsModal(): JSX.Element | null {
         onPrimaryAction={() => void handlePrimaryAction()}
         onSkip={handleSkip}
         onRebindClick={openShortcutsSettings}
+      />
+    )
+  }
+
+  if (currentTip.action === 'enable-planner') {
+    return (
+      <PlannerTipDialog
+        open={isOpen}
+        tip={currentTip}
+        primaryBusy={primaryBusy}
+        onOpenChange={handleOpenChange}
+        onPrimaryAction={() => void handlePrimaryAction()}
+        onSkip={handleSkip}
       />
     )
   }

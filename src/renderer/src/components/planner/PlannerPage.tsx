@@ -91,6 +91,12 @@ export default function PlannerPage(): React.JSX.Element {
         >
           <div className="h-4 w-48 animate-pulse rounded bg-muted/70" />
           <div className="h-3 w-80 animate-pulse rounded bg-muted/50" />
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'planner.preparing',
+              'Preparing the planner engine. The first start can take a few minutes.'
+            )}
+          </p>
         </div>
       ) : error ? (
         <div

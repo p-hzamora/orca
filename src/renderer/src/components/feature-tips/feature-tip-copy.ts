@@ -41,6 +41,15 @@ const FEATURE_TIP_COPY: Record<
     ctaLabel: () =>
       translate('auto.components.feature.tips.feature.tip.copy.91e2719807', 'Enable session search')
   },
+  'orca-planner': {
+    title: () => translate('featureTips.planner.title', 'Plan big work, then let agents run it'),
+    description: () =>
+      translate(
+        'featureTips.planner.description',
+        'The Planner turns a request into tasks and approval gates, and coordinates agents until it is done.'
+      ),
+    ctaLabel: () => translate('featureTips.planner.cta', 'Try the Planner')
+  },
   'orca-cli': {
     title: () =>
       translate(

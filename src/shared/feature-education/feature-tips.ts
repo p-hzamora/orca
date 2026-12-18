@@ -12,6 +12,7 @@ export type FeatureTipId =
   | 'orca-cli'
   | 'cmd-j-palette'
   | 'agent-session-search'
+  | 'orca-planner'
 
 const CHAT_UI_HERE_EXTRA_SEEN_IDS = ['chat-ui-here-rollout-v1', 'chat-ui-here-v2'] as const
 
@@ -70,6 +71,7 @@ export type FeatureTipAction =
   | 'setup-cli'
   | 'learn-cmd-j-palette'
   | 'enable-session-search'
+  | 'enable-planner'
 
 export type FeatureTip = {
   id: FeatureTipId
@@ -86,6 +88,8 @@ export type CompletedFeatureTipState = {
   voiceDictationEnabled: boolean
   /** Search is on, or this client cannot turn it on. */
   sessionSearchTipCompleted: boolean
+  /** The Planner is already on, or this client cannot run it. */
+  plannerTipCompleted: boolean
   /** Main's once-decided record leaves this profile out, or this client has no such profile. */
   chatUiLaunchTipCompleted: boolean
   /** Bots are off, this client cannot make one, or this computer already has one. */
@@ -122,6 +126,16 @@ export const FEATURE_TIPS = [
       'Find any past conversation by what was said in it, then pick up where the agent left off.',
     action: 'enable-session-search',
     ctaLabel: 'Enable session search',
+    completedByFeatureInteractions: []
+  },
+  {
+    id: 'orca-planner',
+    priority: 'new',
+    title: 'Plan big work, then let agents run it',
+    description:
+      'The Planner turns a request into tasks and approval gates, and coordinates agents until it is done.',
+    action: 'enable-planner',
+    ctaLabel: 'Try the Planner',
     completedByFeatureInteractions: []
   },
   {
@@ -190,6 +204,9 @@ export function getCompletedFeatureTipIds(state: CompletedFeatureTipState): Set<
   }
   if (state.voiceDictationEnabled) {
     completedIds.add('voice-dictation')
+  }
+  if (state.plannerTipCompleted) {
+    completedIds.add('orca-planner')
   }
   if (state.sessionSearchTipCompleted) {
     completedIds.add('agent-session-search')

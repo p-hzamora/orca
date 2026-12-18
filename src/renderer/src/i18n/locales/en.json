@@ -27196,6 +27196,15 @@
       "answer": "Keep current sessions.",
       "itemSafari": "Fix the Safari login bug",
       "cta": "Create a bot"
+    },
+    "planner": {
+      "demoSpec": "Write the spec",
+      "demoApprove": "You approve the design",
+      "demoBuild": "Agents build and verify",
+      "eyebrow": "New · Experimental",
+      "title": "Plan big work, then let agents run it",
+      "description": "The Planner turns a request into tasks and approval gates, and coordinates agents until it is done.",
+      "cta": "Try the Planner"
     }
   },
   "quickOpen": {
@@ -35977,14 +35986,14 @@
       "timeout": "The Orca worker did not finish reading the image within {{value0}} seconds."
     },
     "install": {
-      "body": "The Planner drives the orca-planner command-line tool. Install it so it is on your PATH, or enter where it lives, then try again.",
       "cliPath": "orca-planner path",
-      "failedTitle": "orca-planner did not run",
-      "missingTitle": "orca-planner is not installed",
       "projectFolder": "Project folder",
       "projectHint": "The folder the planner works in. Leave empty to use Orca’s folder.",
       "retry": "Try again",
-      "save": "Save"
+      "save": "Save",
+      "engineMissingTitle": "The planner engine is missing",
+      "engineFailedTitle": "The planner engine did not start",
+      "engineBody": "Orca includes the planner engine. The first start downloads Python, so check your connection and try again. To use your own engine, enter its path."
     },
     "kind": {
       "approval": "Approvals",
@@ -36582,7 +36591,8 @@
       "empty": "This plan has no tasks yet",
       "graphFailed": "The graph could not load; the links table lists every link",
       "sealedReason": "Plan is sealed"
-    }
+    },
+    "preparing": "Preparing the planner engine. The first start can take a few minutes."
   },
   "rightSidebar": {
     "loadingNamedPanel": "Loading {{panel}}…",
