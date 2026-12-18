@@ -143,8 +143,12 @@ def _machine_output(argv: Sequence[str]) -> bool:
 
 
 def _unexpected() -> None:
+    # Orca sets ORCA_PLANNER_HOME; the XDG default only suits a standalone Linux install.
+    home = os.getenv("ORCA_PLANNER_HOME")
     log = (
-        Path(os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state")
+        Path(home) / "errors.log"
+        if home
+        else Path(os.getenv("XDG_STATE_HOME") or Path.home() / ".local/state")
         / "orca-planner/errors.log"
     )
     try:

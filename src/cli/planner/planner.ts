@@ -5,10 +5,14 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { stripElectronRunAsNode } from '../runtime/orca-app-executable'
 import type { CommandHandler } from '../dispatch/dispatch'
+import { getDefaultUserDataPath } from '../runtime/profile/metadata'
+import { plannerHomeEnv } from './planner-home'
 
 export const PLANNER_UV_MISSING_EXIT_CODE = 127
 
 const ENGINE_MARKER = 'pyproject.toml'
+// Pinned so a new Python without engine wheels cannot break a first run.
+const PYTHON_VERSION = '3.13'
 const DEV_ENGINE_SEGMENTS = ['src', 'cli', 'planner', 'engine']
 
 export type PlannerLaunch = {
@@ -51,6 +55,17 @@ export function findPlannerEngineDir(
   }
 }
 
+/** The uv shipped in resources/bin, else the one on PATH (dev checkouts). */
+export function plannerUvProgram(
+  resourcesPath: string | undefined = readResourcesPath(),
+  platform: NodeJS.Platform = process.platform
+): string {
+  const bundled = resourcesPath
+    ? join(resourcesPath, 'bin', platform === 'win32' ? 'uv.exe' : 'uv')
+    : null
+  return bundled && existsSync(bundled) ? bundled : 'uv'
+}
+
 export function userCacheRoot(
   platform: NodeJS.Platform = process.platform,
   env: NodeJS.ProcessEnv = process.env,
@@ -80,33 +95,38 @@ export function packagedPlannerEnvDir(
 export function buildPlannerLaunch(
   args: string[],
   engineDir: string | null,
-  packaged: boolean = false
+  packaged: boolean = false,
+  uv: string = plannerUvProgram()
 ): PlannerLaunch {
   if (!engineDir) {
     return { command: 'orca-planner', args, engineDir, env: {} }
   }
   const run = ['run', '--project', engineDir, '--frozen']
   if (!packaged) {
-    return { command: 'uv', args: [...run, 'orca-planner', ...args], engineDir, env: {} }
+    return { command: uv, args: [...run, 'orca-planner', ...args], engineDir, env: {} }
   }
   // The packaged engine is read-only (AppImage mount, signed mac bundle): keep the venv out of it and import a built copy, not an editable link.
   return {
-    command: 'uv',
-    args: [...run, '--no-editable', 'orca-planner', ...args],
+    command: uv,
+    args: [
+      ...run,
+      '--no-editable',
+      '--no-dev',
+      '--python',
+      PYTHON_VERSION,
+      'orca-planner',
+      ...args
+    ],
     engineDir,
     env: { UV_PROJECT_ENVIRONMENT: packagedPlannerEnvDir(engineDir) }
   }
 }
 
 function missingToolMessage(launch: PlannerLaunch): string {
-  if (launch.command === 'uv') {
+  if (launch.engineDir) {
     return [
-      'orca planner needs `uv` (https://docs.astral.sh/uv/) to run the bundled planner engine, but it was not found on PATH.',
-      'Install it, then retry:',
-      '  macOS/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh',
-      '  Windows:     powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"',
-      '  Or:          brew install uv   /   pipx install uv',
-      'Orca does not install uv for you.'
+      'orca planner needs `uv` to run the planner engine, but it was not found.',
+      'Packaged Orca ships it: reinstall Orca, or install uv yourself (https://docs.astral.sh/uv/) and retry.'
     ].join('\n')
   }
   return [
@@ -115,7 +135,8 @@ function missingToolMessage(launch: PlannerLaunch): string {
   ].join('\n')
 }
 
-export function runPlanner(args: string[], cwd: string): Promise<number> {
+export async function runPlanner(args: string[], cwd: string): Promise<number> {
+  const homeEnv = await plannerHomeEnv(getDefaultUserDataPath())
   const engineDir = findPlannerEngineDir()
   const resourcesPath = readResourcesPath()
   const packaged = engineDir !== null && engineDir === join(resourcesPath ?? '', 'planner')
@@ -127,7 +148,7 @@ export function runPlanner(args: string[], cwd: string): Promise<number> {
       args: launch.args,
       cwd,
       stdio: 'inherit',
-      env: { ...stripElectronRunAsNode(process.env), ...launch.env }
+      env: { ...stripElectronRunAsNode(process.env), ...homeEnv, ...launch.env }
     })
     child.once('error', (error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') {

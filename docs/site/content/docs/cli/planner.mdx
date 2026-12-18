@@ -29,7 +29,7 @@ orca planner instructions csv-import
 orca planner orca start csv-import --yes
 ```
 
-`orca planner orca start` creates one top-level Orca worktree for the plan, launches a coordinator agent in it, and lets the coordinator dispatch each ready step to a worker. Plan and workflow files live in `.orca-planner/` in the project and `~/.orca-planner` for your own workflow store. The engine ships no workflows: write your own, or start from the `feature-tdd` example in the engine's `examples/` folder. The full command and file reference is the engine's `docs/cheatsheet.md`.
+`orca planner orca start` creates one top-level Orca worktree for the plan, launches a coordinator agent in it, and lets the coordinator dispatch each ready step to a worker. Plan and workflow files live in `.orca-planner/` in the project and in the `planner` folder of Orca's data directory (`~/.config/orca/planner` on Linux, `~/Library/Application Support/orca/planner` on macOS, `%APPDATA%\orca\planner` on Windows) for your own workflow store. An existing `~/.orca-planner` is copied there once and left in place; set `ORCA_PLANNER_HOME` to use another folder, for example to keep sharing one store with a standalone `orca-planner`. The engine ships no workflows: write your own, or start from the `feature-tdd` example in the engine's `examples/` folder. The full command and file reference is the engine's `docs/cheatsheet.md`.
 
 ## Limits in v1
 

@@ -4,7 +4,12 @@ import { app } from 'electron'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { buildPlannerLaunch, findPlannerEngineDir } from '../../../cli/planner/planner'
+import {
+  buildPlannerLaunch,
+  findPlannerEngineDir,
+  plannerUvProgram
+} from '../../../cli/planner/planner'
+import { plannerHomeEnv } from '../../../cli/planner/planner-home'
 import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
 import { parseCliEnvelope, type CliEnvelope } from '../../../shared/planner/cli-envelope'
 import {
@@ -18,6 +23,8 @@ import type { CliError } from '../../../shared/planner/planner-types'
 
 const FILE_TOKEN = /^@file:(.+)$/
 const DEFAULT_TIMEOUT_MS = 60_000
+// The first call may download Python and the engine's dependencies.
+const SETUP_TIMEOUT_MS = 10 * 60_000
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024
 
 type SpawnResult = { stdout: string; stderr: string; failure: string | null }
@@ -29,12 +36,8 @@ function bridgeError(message: string): CliError {
 type Launch = { command: string; args: string[]; env: Record<string, string> }
 
 const UV_GUIDANCE = [
-  'The bundled planner engine needs `uv` (https://docs.astral.sh/uv/), which was not found on PATH.',
-  'Install it, then try again:',
-  '  macOS/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh',
-  '  Windows:     powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"',
-  '  Or:          brew install uv   /   pipx install uv',
-  'Orca does not install uv for you.'
+  'The planner engine needs `uv`, which was not found. Packaged Orca ships it: reinstall Orca,',
+  'or install uv yourself (https://docs.astral.sh/uv/) and try again.'
 ].join('\n')
 
 /** An explicit cliPath wins; otherwise the engine bundled with `orca planner`, then `orca-planner` on PATH. */
@@ -48,7 +51,7 @@ function resolveLaunch(settings: PlannerSettings, argv: string[]): Launch {
 }
 
 function missingMessage(launch: Launch, settings: PlannerSettings): string {
-  return launch.command === 'uv'
+  return launch.command === plannerUvProgram()
     ? UV_GUIDANCE
     : `Cannot find ${settings.cliPath}. Install orca-planner or set its path.`
 }
@@ -56,15 +59,17 @@ function missingMessage(launch: Launch, settings: PlannerSettings): string {
 async function exec(
   launch: Launch,
   cwd: string | undefined,
-  signal: AbortSignal | undefined
+  signal: AbortSignal | undefined,
+  timeoutMs: number = DEFAULT_TIMEOUT_MS
 ): Promise<SpawnResult> {
   try {
+    const homeEnv = await plannerHomeEnv(app.getPath('userData'))
     const result = await runProcess({
       program: launch.command,
       args: launch.args,
-      env: { ...process.env, ...launch.env },
+      env: { ...process.env, ...homeEnv, ...launch.env },
       cwd,
-      timeoutMs: DEFAULT_TIMEOUT_MS,
+      timeoutMs,
       maxOutputBytes: MAX_OUTPUT_BYTES,
       signal
     })
@@ -141,7 +146,12 @@ export async function runPlannerCli(
 export async function readPlannerInfo(settings: PlannerSettings): Promise<PlannerInfo> {
   const base = { cliPath: settings.cliPath, projectFolder: settings.projectFolder }
   const launch = resolveLaunch(settings, ['--version'])
-  const { stdout, failure } = await exec(launch, settings.projectFolder ?? undefined, undefined)
+  const { stdout, failure } = await exec(
+    launch,
+    settings.projectFolder ?? undefined,
+    undefined,
+    SETUP_TIMEOUT_MS
+  )
   const version = /\d+\.\d+\.\d+\S*/.exec(stdout)?.[0] ?? null
   if (failure || version === null) {
     return {
