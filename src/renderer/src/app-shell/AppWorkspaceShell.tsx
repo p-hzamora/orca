@@ -102,7 +102,7 @@ function PendingCreationSurface(props: {
 }
 
 function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element {
-  const { activeView, hasActiveWorktree, activePendingCreationId, creationLayoutActive } = layout
+  const { activeView, activePendingCreationId, creationLayoutActive } = layout
   const plannerEnabled = useAppStoreKey('settings', (s) => s?.experimentalPlanner === true)
   return (
     <>
@@ -123,13 +123,7 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
           reserveCollapsedSidebarHeaderSpace={layout.leftTitlebarChromeLayout.isFloating}
         />
       ) : null}
-      {activeView === 'terminal' &&
-      !hasActiveWorktree &&
-      !creationLayoutActive &&
-      !layout.workspaceWindowMode &&
-      !layout.botWindowMode ? (
-        <Landing />
-      ) : null}
+      {layout.showLanding ? <Landing /> : null}
     </>
   )
 }
@@ -238,6 +232,7 @@ export function AppWorkspaceShell(props: {
               data-shell-card-below-header={cardBelowHeader ? '' : undefined}
               data-shell-card-right-connected={connectedToRightSidebar ? '' : undefined}
               data-shell-card-settings={layout.activeView === 'settings' ? '' : undefined}
+              data-shell-card-page={layout.terminalWorkbenchVisible ? undefined : ''}
             >
               {/* Every page sits under the top bar; window controls and board sheets rely on it. */}
               {layout.stackedSidebarOpen ? (
@@ -248,6 +243,7 @@ export function AppWorkspaceShell(props: {
                 {/* Match the open sidebar header’s alignment to prevent toggle jitter. */}
                 {showsFloatingRightSidebarToggle(layout) && (
                   <div
+                    data-window-controls-inset=""
                     className="absolute top-0 z-10 flex h-(--app-header-height) items-center"
                     style={
                       {

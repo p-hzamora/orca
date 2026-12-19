@@ -78,7 +78,7 @@ export async function runCliMain(
   }
   if (argv[0] === 'planner') {
     // Why: the engine is a local child process; no runtime client or Orca app is needed.
-    const { runPlanner } = await import('./planner/planner.js')
+    const { runPlanner } = await import('./planner/planner-command.js')
     process.exitCode = await runPlanner(argv.slice(1), cwd)
     return
   }
@@ -289,9 +289,12 @@ async function runClaudeTeams(argv: string[], cwd: string): Promise<void> {
   }
 }
 
+// Serialized parallel teammate splits/respawns share a per-team queue, so leave headroom past one split.
+const AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS = 30_000
+
 async function runAgentTeamsTmuxShim(argv: string[]): Promise<void> {
   try {
-    const client = new (await loadRuntimeClientClass())(undefined, 10_000)
+    const client = new (await loadRuntimeClientClass())(undefined, AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS)
     const response = await client.call<{
       tmux: { stdout: string; stderr: string; exitCode: number }
     }>(
@@ -303,7 +306,7 @@ async function runAgentTeamsTmuxShim(argv: string[]): Promise<void> {
         cwd: process.cwd(),
         argv
       },
-      { timeoutMs: 10_000 }
+      { timeoutMs: AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS }
     )
     process.stdout.write(response.result.tmux.stdout)
     process.stderr.write(response.result.tmux.stderr)
