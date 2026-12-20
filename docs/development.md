@@ -75,6 +75,17 @@ The Planner page (Tasks header button) drives the external `orca-planner` CLI. U
 
 `planner:run` accepts only a non-empty array of strings starting with an allow-listed group (`task step decision workflow step-definition instructions plan orca import`). `--store`, `--backend` and `--env-file` are refused; `import` takes only known flags and uploaded `@file:NAME` documents. Main runs the CLI with an argv array and no shell.
 
+### Planner store
+
+The engine (`src/cli/planner/engine`, Python) resolves the plan store in `CliState._resolve_store` (`bootstrap.py`): option, environment, settings file, project `[storage]`, then the Orca-wide store, then the standalone default. The Orca-wide store applies only when `ORCA_PLANNER_CENTRAL=1` and `ORCA_PLANNER_HOME` are set; `plannerHomeEnv` in `src/cli/planner/planner-home.ts` sets both for every engine run started by the CLI or main. `ORCA_PLANNER_HOME` alone never switches the store, because standalone users set it for workflows. Tasks carry `project` (`ProjectRef`, compared lexically per OS); `store import` (`ImportStoreHandler`, `StoreImportPlanner`) copies another store without touching it. Project workflow layers stay in the project. User reference: the `orca-planner` guide `references/store.md`.
+
+Verify from the engine folder, plus the bridge test:
+
+```bash
+uv run pytest tests/test_store_location.py tests/test_central_store_cli.py tests/test_central_dispatch.py tests/test_store_import_cli.py tests/test_store_import_planner.py tests/test_project_ref.py
+pnpm test src/cli/planner/planner-home.test.ts --maxWorkers=2
+```
+
 ### Planner frontend boundaries
 
 `components/planner/` follows a light feature layout. `pnpm check:import-boundaries` (part of `pnpm check:changed`) enforces it in `config/scripts/static-analysis/process-boundaries/check-planner-boundary-imports.mjs`, resolving relative and `@/` imports alike.
