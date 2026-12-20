@@ -61,5 +61,7 @@ describe('plannerHomeEnv', () => {
     const result = await plannerHomeEnv(userData, env, join(root, 'no-legacy'))
 
     expect(result.ORCA_PLANNER_HOME).toBe(expected === 'DEFAULT' ? target : expected)
+    // A chosen folder moves the plans only: workflows stay in the default home.
+    expect(result.ORCA_PLANNER_WORKFLOW_HOME).toBe(expected === '/data/plans' ? target : undefined)
   })
 })

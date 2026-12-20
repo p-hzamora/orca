@@ -57,8 +57,16 @@ export async function plannerHomeEnv(
   }
   const chosen = await chosenStoreFolder(userDataPath)
   if (chosen) {
-    return { ...central, ORCA_PLANNER_HOME: chosen }
+    // The chosen folder holds plans only; workflows and steps stay in the default home.
+    const workflowHome =
+      env.ORCA_PLANNER_WORKFLOW_HOME?.trim() || (await defaultHome(userDataPath, legacyHome))
+    return { ...central, ORCA_PLANNER_HOME: chosen, ORCA_PLANNER_WORKFLOW_HOME: workflowHome }
   }
+  return { ...central, ORCA_PLANNER_HOME: await defaultHome(userDataPath, legacyHome) }
+}
+
+/** `<userData>/planner`, first copying the legacy home there when only the legacy one exists. */
+async function defaultHome(userDataPath: string, legacyHome: string): Promise<string> {
   const target = join(userDataPath, 'planner')
   if (!(await exists(target)) && (await exists(legacyHome))) {
     const pending = imports.get(target) ?? importStore(legacyHome, target)
@@ -66,10 +74,10 @@ export async function plannerHomeEnv(
     await pending.finally(() => imports.delete(target))
     // Another process may have won the rename; otherwise keep using the old store, not an empty one.
     if (!(await exists(target))) {
-      return { ...central, ORCA_PLANNER_HOME: legacyHome }
+      return legacyHome
     }
   }
-  return { ...central, ORCA_PLANNER_HOME: target }
+  return target
 }
 
 /** Where the engine keeps plans for display: an explicit store, else the Orca-wide home. */
