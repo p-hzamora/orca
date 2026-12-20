@@ -38,7 +38,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `task_count` | JSON key | `plan list`: tasks in the plan. |
 | `finished_count` | JSON key | `plan list`: finished tasks in the plan. |
 | `evidence_files` | JSON key | `plan delete`: archived evidence files removed (or, in a dry run, that would be). Also `tasks`, `links`, `pins`, `runs` and `receipt`. |
-| `outcome` | JSON key | `plan delete`: `deleted`. `task edit`: `edited` or `unchanged`. |
+| `outcome` | JSON key | `plan delete`: `deleted`. `task edit`: `edited` or `unchanged`. `plan edit`: `saved` or `unchanged`. |
 
 ## Outcomes
 
