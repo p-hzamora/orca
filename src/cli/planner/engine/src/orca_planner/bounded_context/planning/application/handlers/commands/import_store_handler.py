@@ -61,7 +61,15 @@ class ImportStoreHandler:
                     else await repository.find_task(record_id)
                 )
                 if found is not None:  # added to the target after the analysis
-                    late.append({"kind": kind, "id": record_id, "reason": "different_content"})
+                    late.append(
+                        ClashDto(
+                            kind=kind,
+                            id=record_id,
+                            reason="different_content",
+                            source_project=origin.display if origin else None,
+                            existing_project=None,
+                        ).model_dump()
+                    )
             if late:
                 raise StoreClash(late)
             for item in analysis.tasks:
