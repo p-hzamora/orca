@@ -24,7 +24,10 @@ describe('plannerHomeEnv', () => {
 
   it('copies the old store once and never overwrites later edits', async () => {
     const target = join(userData, 'planner')
-    expect(await plannerHomeEnv(userData, {}, legacy)).toEqual({ ORCA_PLANNER_HOME: target })
+    expect(await plannerHomeEnv(userData, {}, legacy)).toEqual({
+      ORCA_PLANNER_CENTRAL: '1',
+      ORCA_PLANNER_HOME: target
+    })
     await writeFile(join(target, 'steps', 'a@1.yaml'), 'edited')
 
     await plannerHomeEnv(userData, {}, legacy)
@@ -37,6 +40,9 @@ describe('plannerHomeEnv', () => {
     const blocker = join(root, 'file')
     await writeFile(blocker, '')
 
-    expect(await plannerHomeEnv(blocker, {}, legacy)).toEqual({ ORCA_PLANNER_HOME: legacy })
+    expect(await plannerHomeEnv(blocker, {}, legacy)).toEqual({
+      ORCA_PLANNER_CENTRAL: '1',
+      ORCA_PLANNER_HOME: legacy
+    })
   })
 })
