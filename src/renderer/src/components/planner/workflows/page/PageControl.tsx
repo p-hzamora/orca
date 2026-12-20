@@ -1,6 +1,8 @@
+import { useId } from 'react'
 import { FileText, Monitor } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import {
   Select,
@@ -9,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {
@@ -38,6 +41,8 @@ const shown = (n: number): string | number => (Number.isNaN(n) ? '' : n)
 /** The page the editor lays the flow out for: the screen, Free (one band), or a sheet the flow is folded to fill. */
 const ORIENTATIONS: Orientation[] = ['portrait', 'landscape']
 
+const FIELD = 'flex min-w-0 flex-col gap-1.5'
+
 export function PageControl({
   page: target,
   fit,
@@ -45,6 +50,7 @@ export function PageControl({
   onChange
 }: PageControlProps): React.JSX.Element {
   const t = useTranslate()
+  const ids = useId()
   const page = target === 'screen' ? null : target
   const p = page ?? DEFAULT_PAGE
   const problems = page ? checkPage(page) : []
@@ -77,11 +83,11 @@ export function PageControl({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64">
-        <div className="space-y-3 text-sm">
-          <div className="space-y-1">
-            <span className="text-xs text-muted-foreground">
+        <div className="flex flex-col gap-3 text-sm">
+          <div className={FIELD}>
+            <Label variant="settings" htmlFor={`${ids}-size`}>
               {t('planner.workflows.page.layoutFor', 'Lay the flow out for')}
-            </span>
+            </Label>
             <Select
               value={choice}
               onValueChange={(v) =>
@@ -93,10 +99,7 @@ export function PageControl({
                       set({ preset: v as Preset })
               }
             >
-              <SelectTrigger
-                aria-label={t('planner.workflows.page.size', 'Page size')}
-                className="w-full"
-              >
+              <SelectTrigger id={`${ids}-size`} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -125,80 +128,89 @@ export function PageControl({
             <>
               {page.preset === 'custom' ? (
                 <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1">
-                    <span className="text-xs text-muted-foreground">
+                  <div className={FIELD}>
+                    <Label variant="settings" htmlFor={`${ids}-width`}>
                       {t('planner.workflows.page.width', 'Width (mm)')}
-                    </span>
+                    </Label>
                     <Input
+                      id={`${ids}-width`}
                       type="number"
                       min={1}
                       value={shown(page.width)}
                       onChange={(e) => set({ width: num(e.target.value) })}
                     />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-xs text-muted-foreground">
+                  </div>
+                  <div className={FIELD}>
+                    <Label variant="settings" htmlFor={`${ids}-height`}>
                       {t('planner.workflows.page.height', 'Height (mm)')}
-                    </span>
+                    </Label>
                     <Input
+                      id={`${ids}-height`}
                       type="number"
                       min={1}
                       value={shown(page.height)}
                       onChange={(e) => set({ height: num(e.target.value) })}
                     />
-                  </label>
+                  </div>
                 </div>
               ) : null}
-              <div
-                role="group"
-                aria-label={t('planner.workflows.page.orientation', 'Orientation')}
-                className="flex rounded-md border border-input p-0.5"
-              >
-                {ORIENTATIONS.map((o) => (
-                  <button
-                    key={o}
-                    type="button"
-                    aria-pressed={page.orientation === o}
-                    onClick={() => set({ orientation: o })}
-                    className={cn(
-                      'flex h-7 flex-1 items-center justify-center rounded-sm text-xs',
-                      page.orientation === o
-                        ? 'bg-accent text-foreground'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    {o === 'portrait'
-                      ? t('planner.workflows.page.portrait', 'Portrait')
-                      : t('planner.workflows.page.landscape', 'Landscape')}
-                  </button>
-                ))}
+              <div className={FIELD}>
+                <Label variant="settings" id={`${ids}-orientation`}>
+                  {t('planner.workflows.page.orientation', 'Orientation')}
+                </Label>
+                <ToggleGroup
+                  type="single"
+                  variant="segmented-card"
+                  value={page.orientation}
+                  aria-labelledby={`${ids}-orientation`}
+                  onValueChange={(v) => {
+                    const next = ORIENTATIONS.find((o) => o === v)
+                    if (next) {
+                      set({ orientation: next })
+                    }
+                  }}
+                >
+                  <ToggleGroupItem value="portrait">
+                    {t('planner.workflows.page.portrait', 'Portrait')}
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="landscape">
+                    {t('planner.workflows.page.landscape', 'Landscape')}
+                  </ToggleGroupItem>
+                </ToggleGroup>
               </div>
-              <label className="block space-y-1">
-                <span className="text-xs text-muted-foreground">
+              <div className={FIELD}>
+                <Label variant="settings" htmlFor={`${ids}-margin`}>
                   {t('planner.workflows.page.margin', 'Margin (mm)')}
-                </span>
+                </Label>
                 <Input
+                  id={`${ids}-margin`}
                   type="number"
                   min={0}
                   value={shown(page.margin)}
                   onChange={(e) => set({ margin: num(e.target.value) })}
                 />
-              </label>
+              </div>
               {problems.length > 0 ? (
-                <ul className="space-y-0.5 text-xs text-destructive">
+                <ul className="flex flex-col gap-0.5 text-xs text-destructive">
                   {problems.map((x) => (
                     <li key={x}>{x}</li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-xs text-muted-foreground">
-                  {t('planner.workflows.page.size_mm', '{{value0}} × {{value1}} mm', {
-                    value0: pageSize(page).width,
-                    value1: pageSize(page).height
-                  })}
-                  {fit !== null
-                    ? ` · ${t('planner.workflows.page.fits', 'Fits at {{value0}}%', { value0: Math.round(fit * 100) })}`
-                    : ''}
+                <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+                  <span>
+                    {t('planner.workflows.page.size_mm', '{{value0}} × {{value1}} mm', {
+                      value0: pageSize(page).width,
+                      value1: pageSize(page).height
+                    })}
+                  </span>
+                  {fit !== null ? (
+                    <span>
+                      {t('planner.workflows.page.fits', 'Fits at {{value0}}%', {
+                        value0: Math.round(fit * 100)
+                      })}
+                    </span>
+                  ) : null}
                 </p>
               )}
             </>
