@@ -1,3 +1,7 @@
+import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
@@ -7,6 +11,110 @@ import type { Draft, interfaceNames } from '../model/model'
 import { cn } from '@/lib/class-names'
 import { Labeled, Hint, Tags } from './parts'
 import { StrParams } from './ParamsEditor'
+
+type PinnedEntry = { readonly name: string; readonly raw: string }
+type PinnedGroup = { readonly store: string; readonly items: readonly PinnedEntry[] }
+type PinnedGrouping = {
+  readonly groups: readonly PinnedGroup[]
+  readonly ungrouped: readonly PinnedEntry[]
+}
+
+const PINNED_COLLAPSE_AFTER = 8
+const PINNED_SUFFIX = /^(.*\S) \((.+)\)$/s
+
+function groupPinned(entries: readonly string[]): PinnedGrouping {
+  const byStore = new Map<string, PinnedEntry[]>()
+  const ungrouped: PinnedEntry[] = []
+  for (const raw of entries) {
+    const match = PINNED_SUFFIX.exec(raw)
+    if (!match) {
+      ungrouped.push({ name: raw, raw })
+      continue
+    }
+    const items = byStore.get(match[2]) ?? []
+    items.push({ name: match[1], raw })
+    byStore.set(match[2], items)
+  }
+  return {
+    groups: [...byStore].map(([store, items]) => ({ store, items })),
+    ungrouped
+  }
+}
+
+function PinnedGroupList({
+  store,
+  items
+}: {
+  store?: string
+  items: readonly PinnedEntry[]
+}): React.JSX.Element {
+  return (
+    <div
+      role={store ? 'group' : undefined}
+      aria-label={store}
+      className="flex min-w-0 flex-col gap-1"
+    >
+      {store ? (
+        <div className="break-all font-mono text-2xs text-muted-foreground" title={store}>
+          {store}
+        </div>
+      ) : null}
+      <ul className="flex min-w-0 flex-wrap gap-1">
+        {items.map((entry, i) => (
+          <li key={`${entry.raw}:${i}`} className="min-w-0 max-w-full">
+            <Badge variant="compactOutline" className="max-w-full truncate" title={entry.raw}>
+              {entry.name}
+            </Badge>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function PinnedBy({ entries }: { entries: readonly string[] }): React.JSX.Element {
+  const t = useTranslate()
+  const [open, setOpen] = useState<boolean>(entries.length <= PINNED_COLLAPSE_AFTER)
+  const grouping = groupPinned(entries)
+  const title = t('planner.workflows.inspector.pinnedByCount', 'Pinned by ({{value0}})', {
+    value0: entries.length
+  })
+  const list = (
+    <div className="flex min-w-0 flex-col gap-2">
+      {grouping.groups.map((group) => (
+        <PinnedGroupList key={group.store} store={group.store} items={group.items} />
+      ))}
+      {grouping.ungrouped.length > 0 ? <PinnedGroupList items={grouping.ungrouped} /> : null}
+    </div>
+  )
+  const collapsible = entries.length > PINNED_COLLAPSE_AFTER
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      {collapsible ? (
+        <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col gap-1.5">
+          <SectionTitle>
+            <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
+              <ChevronRight className="size-3 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
+              {title}
+            </CollapsibleTrigger>
+          </SectionTitle>
+          <CollapsibleContent>{list}</CollapsibleContent>
+        </Collapsible>
+      ) : (
+        <>
+          <SectionTitle>{title}</SectionTitle>
+          {list}
+        </>
+      )}
+      <Hint>
+        {t(
+          'planner.workflows.inspector.pinnedHint',
+          'Pinned versions never change: saving writes the next version.'
+        )}
+      </Hint>
+    </div>
+  )
+}
 
 /** A comma separated list of names, with the ones found in the workflow a click away. */
 export function NameList({
@@ -152,16 +260,7 @@ export function WorkflowInfo({
         <StrParams params={draft.params} onChange={(params) => onDraft({ ...draft, params })} />
       </div>
       {show && show.pinned_by.length > 0 ? (
-        <div className="flex flex-col gap-1.5">
-          <SectionTitle>{t('planner.workflows.inspector.pinnedBy', 'Pinned by')}</SectionTitle>
-          <Tags items={show.pinned_by} />
-          <Hint>
-            {t(
-              'planner.workflows.inspector.pinnedHint',
-              'Pinned versions never change: saving writes the next version.'
-            )}
-          </Hint>
-        </div>
+        <PinnedBy key={draft.id} entries={show.pinned_by} />
       ) : null}
       <Hint>
         {t(
