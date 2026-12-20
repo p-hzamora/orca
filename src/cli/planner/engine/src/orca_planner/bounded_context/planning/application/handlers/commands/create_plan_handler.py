@@ -13,6 +13,8 @@ from orca_planner.exceptions.planning_errors import PlanExists
 class CreatePlan:
     id: str
     hitl: bool
+    name: str = ""
+    description: str = ""
 
 
 @dataclass
@@ -24,15 +26,17 @@ class CreatePlanHandler:
 
         Raises:
             InvalidIdentifier: If the ID is not a valid identifier.
-            PlanExists: If the plan exists as a compiled one or with another hitl value.
+            PlanExists: If the plan exists as a compiled one or with other settings.
         """
-        plan = Plan.empty(command.id, hitl=command.hitl)
+        plan = Plan.empty(
+            command.id, hitl=command.hitl, name=command.name, description=command.description
+        )
         async with self.uow.write(create=True) as repository:
             existing = await repository.find_plan(plan.id)
             if existing is None:
                 await repository.save_plan(plan)
                 return PlanDto.from_plan(plan, {}, "saved")
-            if not (existing.open and existing.hitl == plan.hitl):
+            if not (existing.open and existing.same_settings(plan)):
                 raise PlanExists(f"Plan {plan.id!r} already exists with different inputs.")
             # Same settings: tasks added since do not make a repeated create a conflict.
             tasks: dict[str, Task] = {}

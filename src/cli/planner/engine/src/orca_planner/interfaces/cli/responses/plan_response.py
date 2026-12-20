@@ -40,6 +40,8 @@ class PlanResponse(Response):
 
     id: str
     outcome: Literal["saved", "unchanged", "current"]
+    name: str
+    description: str
     hitl: bool
     open: bool
     order: tuple[str, ...]
@@ -55,6 +57,8 @@ class PlanResponse(Response):
         return cls(
             id=dto.id,
             outcome=dto.outcome,
+            name=dto.name,
+            description=dto.description,
             hitl=dto.hitl,
             open=dto.open,
             order=dto.order,
@@ -85,6 +89,8 @@ class PlanSummaryResponse(Response):
     hitl: bool
     task_count: int
     finished_count: int
+    name: str
+    description: str
 
 
 class PlanListResponse(Response):

@@ -20,6 +20,9 @@ from orca_planner.bounded_context.planning.application.handlers.commands.create_
 from orca_planner.bounded_context.planning.application.handlers.commands.delete_plan_handler import (
     DeletePlan,
 )
+from orca_planner.bounded_context.planning.application.handlers.commands.edit_plan_handler import (
+    EditPlan,
+)
 from orca_planner.bounded_context.planning.application.handlers.queries.list_plans_handler import (
     ListPlans,
 )
@@ -51,6 +54,8 @@ def describe(plan: PlanResponse) -> str:
     noun = "task" if count == 1 else "tasks"
     lines = [
         f"Plan {plan.id} ({plan.outcome})",
+        *([f"Name: {plan.name}"] if plan.name else []),
+        *([f"Description: {plan.description}"] if plan.description else []),
         f"{count} {noun}, {policy}, {kind}; done: {'yes' if plan.done else 'no'}",
     ]
     if not plan.order:
@@ -86,6 +91,40 @@ def compile(
     """Validate a plan file, create every task in it and record the links."""
     command = CompilePlan(text=document(file), base=file.parent)
     dto = asyncio.run(cast(CliState, ctx.obj).build().compile_plan.handle(command))
+    emit(PlanResponse.from_dto(dto), describe)
+
+
+@plan_app.command()
+def edit(
+    ctx: typer.Context,
+    plan_id: str,
+    name: Annotated[str | None, typer.Option(help="New name; an empty value clears it.")] = None,
+    description: Annotated[
+        str | None, typer.Option(help="New description; an empty value clears it.")
+    ] = None,
+    hitl: Annotated[
+        bool | None,
+        typer.Option(
+            "--hitl/--no-hitl",
+            help="Put a person in the loop for every task of the plan or not. Refused once a "
+            "task has a claim, evidence or a decision, and for --no-hitl while a decision "
+            "has no resolve rule and no agent.",
+        ),
+    ] = None,
+    yes: YesOption = False,
+    machine: JsonOption = False,
+) -> None:
+    """Edit an open plan: its name, description and human-in-the-loop setting. Omitted options
+    keep their value and the plan ID never changes. `--hitl`/`--no-hitl` applies to every task
+    of the plan. A compiled plan cannot be edited. Repeating an edit returns `unchanged`."""
+    if name is None and description is None and hitl is None:
+        raise InvalidUsage("Nothing to edit: pass --name, --description or --hitl/--no-hitl.")
+    handlers = cast(CliState, ctx.obj).build()
+    dto = asyncio.run(
+        handlers.edit_plan.handle(
+            EditPlan(plan_id=plan_id, name=name, description=description, hitl=hitl)
+        )
+    )
     emit(PlanResponse.from_dto(dto), describe)
 
 
@@ -135,20 +174,33 @@ def create(
         list[str] | None,
         typer.Option(help="NAME=VALUE for a workflow parameter. Needs REQUEST_FILE."),
     ] = None,
+    name: Annotated[str | None, typer.Option(help="Plan name; an empty value means unset.")] = None,
+    description: Annotated[
+        str | None, typer.Option(help="Plan description; an empty value means unset.")
+    ] = None,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
     """Create an open plan. Without REQUEST_FILE the plan is empty and tasks are added later
     with `task create`; with it the plan has one task, named PLAN_ID, built from the request.
-    Repeating it with the same settings returns `unchanged`; another `--hitl` is `plan_exists`."""
+    Repeating it with the same settings returns `unchanged`; another `--hitl`, `--name` or
+    `--description` is `plan_exists`, so repeat it with the name a named plan already has."""
     handlers = cast(CliState, ctx.obj).build()
     if request_file is None:
         if workflow is not None or param:
             raise InvalidUsage("--workflow and --param need a REQUEST_FILE.")
-        dto = asyncio.run(handlers.create_plan.handle(CreatePlan(plan_id, hitl)))
+        dto = asyncio.run(
+            handlers.create_plan.handle(CreatePlan(plan_id, hitl, name or "", description or ""))
+        )
     else:
         command = CreatePlanWithTask(
-            plan_id, document(request_file), hitl, workflow, pairs(param, "--param")
+            plan_id,
+            document(request_file),
+            hitl,
+            workflow,
+            pairs(param, "--param"),
+            name or "",
+            description or "",
         )
         dto = asyncio.run(handlers.create_plan_with_task.handle(command))
     emit(PlanResponse.from_dto(dto), describe)
@@ -223,9 +275,10 @@ def _list_text(listing: PlanListResponse) -> str:
         kind = "open" if plan.open else "sealed"
         policy = "hitl" if plan.hitl else "no-hitl"
         noun = "task" if plan.task_count == 1 else "tasks"
+        title = f"  {plan.name}" if plan.name else ""
         lines.append(
             f"{plan.plan_id}  {kind}  {policy}  {plan.task_count} {noun}  "
-            f"{plan.finished_count} finished"
+            f"{plan.finished_count} finished{title}"
         )
     return "\n".join(lines)
 

@@ -9,7 +9,7 @@ from orca_planner.bounded_context.planning.domain.entities.identifiers import (
     require_text,
 )
 from orca_planner.bounded_context.planning.domain.entities.link import Link, LinkMode
-from orca_planner.exceptions.planning_errors import InvalidIdentifier, InvalidPlan
+from orca_planner.exceptions.planning_errors import InvalidIdentifier, InvalidPlan, SealedPlanEdit
 
 # Same grammar as task IDs: lowercase, 1-64, path-safe.
 PLAN_ID: Final = ENTITY_ID
@@ -48,6 +48,8 @@ class Plan:
     tasks: tuple[str, ...]  # task IDs in file order
     links: tuple[Link, ...]  # in file order; at most one per (from_task, to_task)
     open: bool = False  # True when tasks may still be added
+    name: str = ""  # empty = unset
+    description: str = ""  # empty = unset
 
     @classmethod
     def check(
@@ -146,12 +148,41 @@ class Plan:
         return cls(id=plan_id, hitl=hitl, tasks=tuple(tasks), links=tuple(links))
 
     @classmethod
-    def empty(cls, plan_id: str, *, hitl: bool) -> "Plan":
-        """An open plan with no tasks; only the ID is checked."""
+    def empty(cls, plan_id: str, *, hitl: bool, name: str = "", description: str = "") -> "Plan":
+        """An open plan with no tasks; only the ID is checked. Text is stored verbatim."""
         require_text(plan_id, "Plan ID")
         if not PLAN_ID.fullmatch(plan_id):
             raise InvalidIdentifier("Plan ID", plan_id)
-        return cls(id=plan_id, hitl=hitl, tasks=(), links=(), open=True)
+        return cls(
+            id=plan_id,
+            hitl=hitl,
+            tasks=(),
+            links=(),
+            open=True,
+            name=name,
+            description=description,
+        )
+
+    def ensure_editable(self) -> None:
+        """Raise SealedPlanEdit unless the plan is open."""
+        if not self.open:
+            raise SealedPlanEdit(self.id)
+
+    def edited(
+        self, *, name: str | None = None, description: str | None = None, hitl: bool | None = None
+    ) -> "Plan":
+        """The plan with each given setting replaced; None keeps it and "" clears text.
+
+        Raises:
+            SealedPlanEdit: If the plan is not open.
+        """
+        self.ensure_editable()
+        return replace(
+            self,
+            name=self.name if name is None else name,
+            description=self.description if description is None else description,
+            hitl=self.hitl if hitl is None else hitl,
+        )
 
     def with_task(self, task_id: str, links: Sequence[Link]) -> "Plan":
         """The plan plus one task and the links into it; raise InvalidPlan on any issue.
@@ -201,10 +232,22 @@ class Plan:
         return tuple(link for link in self.links if link.from_task == task_id)
 
     def same_as(self, other: "Plan") -> bool:
-        """Same id, hitl and tasks in the same order, and the same set of links."""
-        return (self.id, self.hitl, self.tasks, self.open) == (
-            other.id,
+        """Same id, settings and tasks in the same order, and the same set of links."""
+        return (
+            (self.id, self.tasks, self.open)
+            == (
+                other.id,
+                other.tasks,
+                other.open,
+            )
+            and self.same_settings(other)
+            and set(self.links) == set(other.links)
+        )
+
+    def same_settings(self, other: "Plan") -> bool:
+        """Same hitl, name and description."""
+        return (self.hitl, self.name, self.description) == (
             other.hitl,
-            other.tasks,
-            other.open,
-        ) and set(self.links) == set(other.links)
+            other.name,
+            other.description,
+        )

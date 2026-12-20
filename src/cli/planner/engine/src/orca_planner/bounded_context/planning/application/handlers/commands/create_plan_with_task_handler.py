@@ -28,6 +28,8 @@ class CreatePlanWithTask:
     hitl: bool
     workflow: str | None = None
     params: dict[str, str] = field(default_factory=dict)
+    name: str = ""
+    description: str = ""
 
 
 @dataclass
@@ -45,7 +47,9 @@ class CreatePlanWithTaskHandler:
             PlanExists: If the plan exists with other inputs.
             TaskExists: If the task exists outside this plan or with other inputs.
         """
-        plan = Plan.empty(command.id, hitl=command.hitl).with_task(command.id, ())
+        plan = Plan.empty(
+            command.id, hitl=command.hitl, name=command.name, description=command.description
+        ).with_task(command.id, ())
         compiled = None
         pin = None
         if command.workflow is not None:
@@ -75,7 +79,7 @@ class CreatePlanWithTaskHandler:
             if existing_plan is not None:
                 if (
                     existing_plan.open
-                    and existing_plan.hitl == plan.hitl
+                    and existing_plan.same_settings(plan)
                     and task.id in existing_plan.tasks
                     and existing_task is not None
                     and task_inputs(existing_task) == task_inputs(task)

@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Self
 
@@ -85,6 +85,20 @@ class PlanSummaryDto(FrozenObject):
     hitl: bool
     task_count: int
     finished_count: int
+    name: str = ""
+    description: str = ""
+
+
+def to_plan_summary_dto(plan: Plan, tasks: Sequence[Task]) -> PlanSummaryDto:
+    return PlanSummaryDto(
+        plan_id=plan.id,
+        open=plan.open,
+        hitl=plan.hitl,
+        task_count=len(tasks),
+        finished_count=sum(task.finished for task in tasks),
+        name=plan.name,
+        description=plan.description,
+    )
 
 
 class PlanListDto(FrozenObject):
@@ -105,6 +119,8 @@ class PlanDto:
     done: bool  # at least one task, and every task finished
     open: bool  # tasks may still be added (`plan create`); False for a compiled plan
     outcome: Literal["saved", "unchanged", "current"]
+    name: str = ""
+    description: str = ""
     mermaid: str = ""  # the generated link diagram; filled by `ShowPlanHandler`
 
     @classmethod
@@ -151,4 +167,6 @@ class PlanDto:
             done=bool(plan.tasks) and all(tasks[t].finished for t in plan.tasks),
             open=plan.open,
             outcome=outcome,
+            name=plan.name,
+            description=plan.description,
         )
