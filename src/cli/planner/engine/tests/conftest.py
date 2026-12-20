@@ -121,6 +121,7 @@ def cli_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("ORCA_PLANNER_HOME", str(tmp_path / "home"))
     for name in (
         "ORCA_PLANNER_STORE",
+        "ORCA_PLANNER_WORKFLOW_HOME",
         "ORCA_PLANNER_ENV_FILE",
         "ORCA_PLANNER_PROJECT",
         "ORCA_PLANNER_VISION_PROVIDER",
