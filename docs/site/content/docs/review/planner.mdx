@@ -1,9 +1,9 @@
 ---
 title: Planner
-description: Open the Planner page from the Tasks header to work with the external orca-planner CLI, and set the CLI path and project folder it uses.
+description: Open the Planner page from the Tasks header to work with the external orca-planner CLI, and see and change where plans are stored, and pick a project per task.
 ---
 
-The Planner page is Orca's front end for the external `orca-planner` CLI. It has Workflows, Steps and Planner tabs and shows the CLI version and the plan store path.
+The Planner page is Orca's front end for the external `orca-planner` CLI. It has Workflows, Steps and Planner tabs, lists every plan in one Orca-wide plan store, and shows the CLI version and where the plans are stored.
 
 ## Plans, tasks and steps
 
@@ -19,13 +19,32 @@ Work is organised as plan > task > step. A **plan** holds one or more **tasks** 
 The page shows "orca-planner is not installed" with the install command. Use the fields on that screen to set:
 
 - **CLI path**: the `orca-planner` executable. The default is `orca-planner`, found on `PATH`.
-- **Project folder**: the directory the CLI works in. It can be any folder, not only a git worktree.
 
-Click **Save**, then **Try again**.
+Click **Save**, then **Try again**. The page no longer needs a project folder: it lists plans without one.
+
+## Plan store
+
+The **Plan store** bar at the top of the Planner tab shows **Location**, the folder that holds every plan, and **Source**: _Default_ (the `planner` folder of Orca's data directory), _Chosen in Orca_, or _Set by the environment_.
+
+- **Change...** opens a folder picker. The page then lists the plans of the new folder. Nothing is moved or deleted in either folder. The terminal `orca planner` follows the same choice, so a plan made from the CLI in any folder shows on the page.
+- **Reset to default** goes back to the default folder.
+- If `ORCA_PLANNER_STORE` or `ORCA_PLANNER_HOME` is set when Orca starts, the path is read-only and the bar says so.
+- **Import plans...** brings in the old plans of a project. Choose the project folder (or its `.orca-planner`); the dialog shows how many plans are new, how many are already in the store, and any clash (same ID, different content, with both projects named). **Import** copies; **Import the rest, skip clashes** copies all but the clashes. The source folder is only read. Importing again changes nothing. A dismissible hint offers this once.
+
+Try it by hand with a throwaway store (the same commands the dialog runs):
+
+```bash
+export ORCA_PLANNER_CENTRAL=1 ORCA_PLANNER_HOME=/tmp/demo-home
+orca-planner plan create demo request.md --no-hitl --yes   # from any folder; shows on the page
+orca-planner store import --from /path/to/project          # preview, writes nothing
+orca-planner store import --from /path/to/project --yes    # copy
+```
 
 ## Planner tab: the board
 
 The Planner tab shows one task at a time as a board with six columns: Blocked, Ready, In progress, Needs you, Failed and Done. It polls the CLI, so changes made by agents or by `orca-planner` in another terminal appear without a reload. Polling pauses while the window is hidden.
+
+Each task card, the task header and the plan task list show the task's **Project**: the folder name, with the full path on hover, or **No project** for a task made before projects existed (it runs from the folder where it is dispatched). **New task** and **New plan** have a **Project** field: pick a project known to Orca (a git repository or a folder workspace) or **Choose a folder...**. It defaults to the current workspace's project. **Edit task** can move a task to another project until the task has started; after that the field is locked with a reason.
 
 Pick a plan from the plan picker (it lists every plan from `orca-planner plan list` with its finished and total tasks, and whether it is open), then a task of that plan from the task picker. Create one with **New task**: choose a workflow and version, fill in its parameters and set **Human in the loop**. Click a card to open the step drawer.
 
@@ -110,6 +129,10 @@ Every action runs through the CLI. If it fails, the toast shows the CLI error co
 
 Turn on **Developer log** in the page header to list every `orca-planner` call Orca makes: its arguments, result and time, with a copyable command.
 
+## Projects follow the task
+
+Plan bindings (which workspace coordinates a plan), the new-workspace handoff and the skill and agent catalog use the task's project, not one global folder. Two tasks in different projects each get their own `.claude` skills and their own `[orca]` defaults. Without a project, the catalog lists your user and plugin skills only. Folder workspaces work like any other project: a project is a folder, not a git worktree.
+
 ## Local repositories only
 
-For a remote or SSH repository the Planner button is disabled, and a tooltip says why.
+The plan store, the engine and `orca-planner` run on the computer where Orca runs. A project is a folder on that computer. For a remote or SSH repository the Planner button is disabled with a tooltip, the project field never offers remote repositories, and the new-workspace handoff says "The Planner runs on this computer only."; a remote host has no plan store of its own.

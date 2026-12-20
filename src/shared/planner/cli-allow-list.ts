@@ -15,6 +15,7 @@ const COMMANDS: ReadonlySet<string> = new Set([
 ])
 const FILE_NAME = /^\w[\w.-]{0,63}$/
 const FILE_TOKEN = /^@file:(.+)$/
+const ABSOLUTE_PATH = /^(\/|[A-Za-z]:[\\/]|\\\\)/
 // Global options would let a caller point the CLI at another store or settings file.
 const FORBIDDEN: ReadonlySet<string> = new Set(['--store', '--backend', '--env-file'])
 // `import` may only read an uploaded `@file:` token, never an arbitrary path.
@@ -30,7 +31,7 @@ const IMPORT_VALUES: Readonly<Record<string, RegExp>> = {
 }
 
 export type CliRequestCheck =
-  | { ok: true; argv: string[]; files: Record<string, FileEntry> }
+  | { ok: true; argv: string[]; files: Record<string, FileEntry>; project?: string }
   | { ok: false; error: CliError }
 
 function refuse(message: string): CliRequestCheck {
@@ -89,7 +90,7 @@ export function checkCliRequest(req: unknown): CliRequestCheck {
   if (!isRecord(req)) {
     return refuse('Send an object.')
   }
-  const { argv: args, files } = req
+  const { argv: args, files, project } = req
   if (!isStringList(args) || args.length === 0) {
     return refuse('argv must be a non-empty list of strings.')
   }
@@ -124,5 +125,13 @@ export function checkCliRequest(req: unknown): CliRequestCheck {
       return refuse(`${arg} names no uploaded file.`)
     }
   }
-  return { ok: true, argv: args, files: checkedFiles }
+  if (project !== undefined && (typeof project !== 'string' || !ABSOLUTE_PATH.test(project))) {
+    return refuse('project must be an absolute path.')
+  }
+  return {
+    ok: true,
+    argv: args,
+    files: checkedFiles,
+    ...(project === undefined ? {} : { project })
+  }
 }

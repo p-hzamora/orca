@@ -26628,7 +26628,7 @@
         "bindFailed": "Could not bind plan {{value0}} to the workspace: {{value1}}",
         "hitl": "Ask me before approvals and decisions",
         "planName": "Plan",
-        "storeHint": "Saved in {{value0}}/.orca-planner; the Planner board switches to this project.",
+        "storeHint": "The plan is saved in the Orca plan store and its tasks run in {{value0}}.",
         "noFolder": "Pick a project with a folder on this computer.",
         "request": "Request",
         "requestPlaceholder": "What should the plan deliver? Goals, constraints, anything the agent should know."
@@ -36184,12 +36184,25 @@
       "checkWorker": "Check the worker in the Orca workspace.",
       "noHandle": "The planner returned no read handle.",
       "retryHint": "Try again, or use a smaller or clearer image.",
-      "timeout": "The Orca worker did not finish reading the image within {{value0}} seconds."
+      "timeout": "The Orca worker did not finish reading the image within {{value0}} seconds.",
+      "title": "Import plans",
+      "description": "Copies the plans of a project’s old .orca-planner folder into this store. The source is not changed.",
+      "choose": "Choose folder...",
+      "picking": "Choosing a folder",
+      "previewing": "Checking plans",
+      "counts": "New plans: {{imported}}. Already here: {{alreadyThere}}.",
+      "alreadyThere": "These plans are already in the store.",
+      "clashes": "Plans with the same id and different content",
+      "clashItem": "{{id}}: {{sourceProject}} and {{existingProject}}",
+      "apply": "Import",
+      "skipClashes": "Import the rest, skip clashes",
+      "done": "Imported {{imported}} plans.",
+      "close": "Close",
+      "failed": "Import failed",
+      "chooseAgain": "Choose the folder again."
     },
     "install": {
       "cliPath": "orca-planner path",
-      "projectFolder": "Project folder",
-      "projectHint": "The folder the planner works in. Leave empty to use Orca’s folder.",
       "retry": "Try again",
       "save": "Save",
       "engineMissingTitle": "The planner engine is missing",
@@ -36598,7 +36611,6 @@
         "portrait": "Portrait",
         "screen": "Screen",
         "screenHint": "Folds the flow to the shape of the canvas. Free keeps it on one axis; A4, A3 or Custom fold it for printing.",
-        "size": "Page size",
         "size_mm": "{{value0}} × {{value1}} mm",
         "width": "Width (mm)"
       },
@@ -36842,6 +36854,32 @@
       "description": "Name the plan, then add its tasks.",
       "name": "Plan name",
       "submit": "Create"
+    },
+    "store": {
+      "title": "Plan store",
+      "location": "Location",
+      "source": "Source",
+      "origin": {
+        "env": "Set by the environment",
+        "setting": "Chosen in Orca",
+        "default": "Default"
+      },
+      "change": "Change...",
+      "reset": "Reset to default",
+      "envLocked": "Set by the ORCA_PLANNER_STORE or ORCA_PLANNER_HOME environment variable, so it cannot be changed here.",
+      "changed": "Plan store changed",
+      "changeFailed": "Could not change the plan store",
+      "import": "Import plans...",
+      "hint": "Plans from an older project folder can be imported.",
+      "hintDismiss": "Dismiss import hint"
+    },
+    "project": {
+      "label": "Project",
+      "none": "No project",
+      "choose": "Choose a folder...",
+      "localOnly": "Projects are folders on this computer. The Planner runs on this computer only.",
+      "startedLocked": "The project cannot change once the task has started.",
+      "fullPath": "Project folder: {{path}}"
     }
   },
   "rightSidebar": {

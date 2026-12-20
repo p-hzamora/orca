@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge'
 import { useTranslate } from '@/i18n/use-translate'
+import { PlannerProjectBadge } from '../ui/PlannerProjectBadge'
 import type { PlanViewData } from './use-plan-view'
 
 /** Each task of the plan with its steps and their status, as text rather than colour alone. */
@@ -21,7 +22,10 @@ export function PlanTaskList({
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
       {tasks.map((task) => (
         <li key={task.id} className="flex flex-col gap-1">
-          <span className="font-mono text-xs font-medium">{task.id}</span>
+          <span className="flex items-center gap-2">
+            <span className="font-mono text-xs font-medium">{task.id}</span>
+            <PlannerProjectBadge project={task.project} />
+          </span>
           <ul className="m-0 flex list-none flex-col gap-0.5 pl-3">
             {task.steps.map((step) => (
               <li key={step.id} className="flex items-center gap-2 text-xs">

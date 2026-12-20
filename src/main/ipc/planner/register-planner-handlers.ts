@@ -10,10 +10,11 @@ import type { OrcaTarget, TargetConfig } from '../../../shared/planner/planner-p
 import type { Catalog } from '../../../shared/planner/planner-types'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
-import { isRecord, parseExecuteModels } from '../../../shared/planner/planner-guards'
+import { isRecord, isStringList, parseExecuteModels } from '../../../shared/planner/planner-guards'
 import { readPlannerAttachment, savePlannerAttachment } from './planner-attachments'
 import { readCatalog } from './planner-catalog'
-import { runPlannerCli, readPlannerInfo } from './planner-cli'
+import path from 'node:path'
+import { runPlannerCli, readPlannerInfo, readPlannerStorePath } from './planner-cli'
 import {
   isValidTargetValue,
   readOrcaTargetConfig,
@@ -25,10 +26,22 @@ import { readLayouts, saveLayout, validLayoutId } from './planner-layouts'
 import { listOrcaModels, startOrcaCoordinator } from './planner-orca'
 import { readPlanBindings } from './planner-bindings'
 import { registerPlannerLinkModeHandler } from './planner-link-mode'
+import { importPlannerStore, isStoreImportMode, pickPlannerFolder } from './planner-store'
 
 function requireString(value: unknown, name: string): string {
   if (!isValidTargetValue(value)) {
     throw new Error(`${name} must be a non-empty single-line string.`)
+  }
+  return value
+}
+
+/** A task's project from the renderer: an absolute path, or undefined for none. */
+function optionalProject(value: unknown): string | undefined {
+  if (value === undefined || value === null || value === '') {
+    return undefined
+  }
+  if (typeof value !== 'string' || !path.isAbsolute(value)) {
+    throw new Error('project must be an absolute path.')
   }
   return value
 }
@@ -60,6 +73,21 @@ function parseSettingsPatch(value: unknown): Partial<PlannerSettings> {
     }
     patch.projectFolder = v.projectFolder
   }
+  if ('storeFolder' in v) {
+    if (
+      v.storeFolder !== null &&
+      (typeof v.storeFolder !== 'string' || !path.isAbsolute(v.storeFolder))
+    ) {
+      throw new Error('storeFolder must be an absolute path or null.')
+    }
+    patch.storeFolder = v.storeFolder
+  }
+  if ('importDismissed' in v) {
+    if (!isStringList(v.importDismissed)) {
+      throw new Error('importDismissed must be a list of strings.')
+    }
+    patch.importDismissed = v.importDismissed
+  }
   if ('devMode' in v) {
     if (typeof v.devMode !== 'boolean') {
       throw new Error('devMode must be a boolean.')
@@ -90,10 +118,9 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
     return runPlannerCli({ argv: checked.argv, files: checked.files }, await readPlannerSettings())
   })
   handle(C.info, async (): Promise<PlannerInfo> => readPlannerInfo(await readPlannerSettings()))
-  handle(C.catalog, async (): Promise<Catalog> => {
-    const { projectFolder } = await readPlannerSettings()
-    // User and plugin skills need no project; a project folder only adds its own .claude ones.
-    return readCatalog(projectFolder)
+  handle(C.catalog, (project): Promise<Catalog> => {
+    // User and plugin skills need no project; the task's project only adds its own .claude ones.
+    return readCatalog(optionalProject(project) ?? null)
   })
   handle(C.layouts, (id) => {
     if (!validLayoutId(id)) {
@@ -107,8 +134,8 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
     }
     return saveLayout(id, layout)
   })
-  handle(C.orcaModels, async () =>
-    listOrcaModels(runtime, (await readPlannerSettings()).projectFolder)
+  handle(C.orcaModels, async (project) =>
+    listOrcaModels(runtime, optionalProject(project) ?? (await readPlannerSettings()).projectFolder)
   )
   handle(C.orcaStartCoordinator, async (prompt, target, model) => {
     const checkedTarget = parseTarget(target)
@@ -124,15 +151,28 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
       checkedModel
     )
   })
-  handle(C.orcaConfigRead, (): Promise<TargetConfig> => readOrcaTargetConfig())
-  handle(C.orcaConfigSave, (v) => {
+  handle(C.orcaConfigRead, (project): Promise<TargetConfig> =>
+    readOrcaTargetConfig(optionalProject(project))
+  )
+  handle(C.orcaConfigSave, (v, project) => {
     const value = isRecord(v) ? v : {}
-    return saveOrcaTargetConfig({
-      repo: requireString(value.repo, 'repo'),
-      model: requireString(value.model, 'model')
-    })
+    return saveOrcaTargetConfig(
+      {
+        repo: requireString(value.repo, 'repo'),
+        model: requireString(value.model, 'model')
+      },
+      optionalProject(project)
+    )
   })
-  handle(C.planBindings, async () => readPlanBindings((await readPlannerSettings()).projectFolder))
+  handle(C.planBindings, async () => readPlanBindings(await readPlannerStorePath()))
+  handle(C.pickFolder, () => pickPlannerFolder())
+  handle(C.storeImport, async (req) => {
+    const v = isRecord(req) ? req : {}
+    if ((v.from !== null && typeof v.from !== 'string') || !isStoreImportMode(v.mode)) {
+      throw new Error('Bad store import request.')
+    }
+    return importPlannerStore({ from: v.from, mode: v.mode }, await readPlannerSettings())
+  })
   registerPlannerLinkModeHandler({
     getProjectFolder: async () => (await readPlannerSettings()).projectFolder
   })

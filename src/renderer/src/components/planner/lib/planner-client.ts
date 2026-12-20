@@ -53,17 +53,17 @@ function base64Bytes(base64: string): number {
 
 /** Run one command; resolves with its result, rejects with CliFailure carrying the error. */
 export async function run<T>(args: string[], options: RunOptions = {}): Promise<T> {
-  const { files, quiet = false } = options
+  const { files, quiet = false, project } = options
   const record: Omit<CallRecord, 'ok' | 'ms' | 'result' | 'error'> = {
     id: nextId++,
-    argv: ['orca-planner', ...args],
+    argv: ['orca-planner', ...(project ? ['--project', project] : []), ...args],
     at: new Date().toISOString(),
     write: args.includes('--yes'),
     files: loggedFiles(files)
   }
   let reply: Awaited<ReturnType<typeof window.api.planner.run>>
   try {
-    reply = await window.api.planner.run({ argv: args, files })
+    reply = await window.api.planner.run({ argv: args, files, ...(project ? { project } : {}) })
   } catch (error) {
     const failure: CliError = { code: 'bridge_error', message: String(error) }
     pushCall({ ...record, ok: false, ms: 0, error: failure })

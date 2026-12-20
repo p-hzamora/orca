@@ -1,5 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { PlannerProjectBadge } from '../ui/PlannerProjectBadge'
 import type { ColumnSpec } from './board'
 import type { PlanCard } from './plan-board'
 
@@ -46,8 +47,11 @@ export function TaskCard({
             {card.request}
           </span>
         ) : null}
-        <span className="font-mono text-2xs break-words text-muted-foreground">
-          {card.workflow ?? t('planner.board.manual', 'manual')}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="font-mono text-2xs break-words text-muted-foreground">
+            {card.workflow ?? t('planner.board.manual', 'manual')}
+          </span>
+          <PlannerProjectBadge project={card.project} compact />
         </span>
         <span className="flex items-center gap-2">
           <progress
