@@ -58,6 +58,7 @@ type SettingsSearchableSelectProps = {
   ariaLabel: string
   /** For a `<label htmlFor>`. */
   id?: string
+  describedBy?: string
   value: string
   groups: readonly SettingsSearchableSelectGroup[]
   onValueChange: (value: string) => void
@@ -90,6 +91,7 @@ function actionCommandValue(key: string): string {
 export function SettingsSearchableSelect({
   ariaLabel,
   id,
+  describedBy,
   value,
   groups,
   onValueChange,
@@ -201,6 +203,7 @@ export function SettingsSearchableSelect({
           id={id}
           aria-expanded={open && !disabled}
           aria-label={ariaLabel}
+          aria-describedby={describedBy}
           disabled={disabled}
           onKeyDown={handleTriggerKeyDown}
           className={

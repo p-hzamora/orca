@@ -12,6 +12,7 @@ export type OptionSelectProps = {
   disabled?: boolean
   id?: string
   'aria-label'?: string
+  'aria-describedby'?: string
 }
 
 /** A controlled select over `choices`; a saved value that is not among them stays selectable. */
@@ -40,6 +41,7 @@ export function OptionSelect({
       fitValue
       ariaLabel={props['aria-label'] ?? emptyLabel}
       id={props.id}
+      describedBy={props['aria-describedby']}
       value={value ?? NONE}
       disabled={props.disabled || loading || noChoices}
       searchPlaceholder={t('planner.agents.search', 'Search…')}

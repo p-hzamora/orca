@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { useId } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { OptionSelect } from '../agents/OptionSelect'
 import { projectLabel } from '../lib/project-label'
@@ -29,6 +30,8 @@ export function ProjectSelect({
   id?: string
 }): React.JSX.Element {
   const t = useTranslate()
+  const reasonId = useId()
+  const showReason = Boolean(disabled && disabledReason)
   const options = [
     ...choices.map((c) => ({ value: c.path, label: c.label })),
     ...[extra, value]
@@ -46,6 +49,8 @@ export function ProjectSelect({
         ) : (
           <OptionSelect
             id={id}
+            aria-label={t('planner.project.label', 'Project')}
+            aria-describedby={showReason ? reasonId : undefined}
             value={value === '' ? null : value}
             choices={options}
             emptyLabel={t('planner.project.none', 'No project')}
@@ -63,8 +68,8 @@ export function ProjectSelect({
           {t('planner.project.choose', 'Choose a folder...')}
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {disabled && disabledReason
+      <p id={reasonId} className="text-xs text-muted-foreground">
+        {showReason
           ? disabledReason
           : t(
               'planner.project.localOnly',

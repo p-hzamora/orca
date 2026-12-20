@@ -96,9 +96,13 @@ export default function PlannerPage(): React.JSX.Element {
     if (!(await confirmDiscardPlannerChanges())) {
       return
     }
-    const picked = await window.api.planner.pickFolder()
-    if (picked !== null) {
-      await saveStore(picked)
+    try {
+      const picked = await window.api.planner.pickFolder()
+      if (picked !== null) {
+        await saveStore(picked)
+      }
+    } catch (failure) {
+      setStoreError({ code: 'bridge_error', message: String(failure) })
     }
   }
 

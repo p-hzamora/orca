@@ -43,12 +43,15 @@ function EditTaskContent({
           editable: state.editable,
           reason: state.reason,
           onChooseFolder: () => {
-            void window.api.planner.pickFolder().then((picked) => {
-              if (picked !== null) {
-                setExtra(picked)
-                setProject(picked)
-              }
-            })
+            void window.api.planner
+              .pickFolder()
+              .then((picked) => {
+                if (picked !== null) {
+                  setExtra(picked)
+                  setProject(picked)
+                }
+              })
+              .catch(() => {})
           }
         }}
       />
