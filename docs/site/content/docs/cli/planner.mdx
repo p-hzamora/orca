@@ -57,7 +57,7 @@ orca planner plan edit csv-import --no-hitl --yes
 - you change `hitl` and a task already has a step claimed, delivered or decided (`task_started`); a name or description edit is still allowed then;
 - you pass `--no-hitl` while a decision has no `resolve` rule and no `by: agent` (`workflow_gate`); give each one, or keep `--hitl`.
 
-Run through Orca the command is `orca planner plan edit`; the bundled guides (`orca skills get orca-planner`) describe it for agents. Behaviour is covered by the engine's `test_plan_edit.py` and `test_plan_legacy_load.py` (file and SQLite stores), and was checked by hand on a scratch store with `--store`.
+The Planner page's **Edit plan** dialog runs this command. Run through Orca the command is `orca planner plan edit`; the bundled guides (`orca skills get orca-planner`) describe it for agents. Behaviour is covered by the engine's `test_plan_edit.py` and `test_plan_legacy_load.py` (file and SQLite stores), and was checked by hand on a scratch store with `--store`.
 
 ## Where plans live
 
