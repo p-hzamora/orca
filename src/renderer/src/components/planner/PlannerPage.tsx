@@ -27,6 +27,16 @@ function isTabId(value: string): value is PlannerTabId {
   return PLANNER_TABS.some((tab) => tab.id === value)
 }
 
+/** Null on success, else the failure text. */
+async function writeStoreFolder(storeFolder: string | null): Promise<string | null> {
+  try {
+    await window.api.planner.settings.set({ storeFolder })
+    return null
+  } catch (failure) {
+    return String(failure)
+  }
+}
+
 export default function PlannerPage(): React.JSX.Element {
   const t = useTranslate()
   const { info, loading, error, refetch } = usePlannerInfo()
@@ -81,15 +91,14 @@ export default function PlannerPage(): React.JSX.Element {
   const saveStore = async (storeFolder: string | null): Promise<void> => {
     setStoreBusy(true)
     setStoreError(undefined)
-    try {
-      await window.api.planner.settings.set({ storeFolder })
+    const failure = await writeStoreFolder(storeFolder)
+    if (failure === null) {
       refetch()
       toastOk(t('planner.store.changed', 'Plan store changed'))
-    } catch (failure) {
-      setStoreError({ code: 'bridge_error', message: String(failure) })
-    } finally {
-      setStoreBusy(false)
+    } else {
+      setStoreError({ code: 'bridge_error', message: failure })
     }
+    setStoreBusy(false)
   }
 
   const changeStore = async (): Promise<void> => {

@@ -86,8 +86,8 @@ export function PageControl({
           ) : null}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 p-3">
-        <div className="flex flex-col gap-3 text-sm">
+      <PopoverContent align="end" className="w-64">
+        <div className="flex flex-col gap-3 p-3 text-sm">
           <div className={FIELD}>
             <Label variant="settings" htmlFor={`${ids}-size`}>
               {t('planner.workflows.page.layoutFor', 'Lay the flow out for')}

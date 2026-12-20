@@ -3576,11 +3576,6 @@
       "planner": "Planner",
       "steps": "Steps",
       "workflows": "Workflows"
-    },
-    "workflows": {
-      "page": {
-        "size": "Page size"
-      }
     }
   },
   "plugins": {

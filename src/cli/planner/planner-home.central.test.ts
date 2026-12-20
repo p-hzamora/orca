@@ -2,13 +2,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import * as plannerHome from './planner-home'
-
-type StorePath = (homeEnv: Record<string, string>, env?: NodeJS.ProcessEnv) => string | null
-
-// Why: the helper is new; reading it off the module keeps the file compiling until it exists.
-const plannerStorePath = (...args: Parameters<StorePath>): string | null =>
-  (plannerHome as unknown as { plannerStorePath: StorePath }).plannerStorePath(...args)
+import { plannerHomeEnv, plannerStorePath } from './planner-home'
 
 describe('planner central store environment', () => {
   let userData: string
@@ -26,7 +20,7 @@ describe('planner central store environment', () => {
     ['the default home', {}],
     ['a home from the environment', { ORCA_PLANNER_HOME: '/custom/planner' }]
   ])('tells the engine to go central with %s', async (_name, env) => {
-    const homeEnv = await plannerHome.plannerHomeEnv(userData, env)
+    const homeEnv = await plannerHomeEnv(userData, env)
 
     expect(homeEnv.ORCA_PLANNER_CENTRAL).toBe('1')
     expect(homeEnv.ORCA_PLANNER_HOME).toBeTruthy()

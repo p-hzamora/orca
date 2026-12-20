@@ -7,17 +7,18 @@ import { projectLabel } from '../lib/project-label'
 /** The folder a task runs in, as its last segment; the full path is in the tooltip and in the task header. */
 export function PlannerProjectBadge({
   project,
-  className
+  compact
 }: {
   /** Absolute path, or undefined for "No project". */
   project: string | undefined
-  className?: string
+  /** Smaller label for dense lists. */
+  compact?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const label = project ? projectLabel(project) : t('planner.project.none', 'No project')
   const badge = (
-    <Badge variant="outline" className={cn('min-w-0 max-w-40 font-normal', className)}>
-      <span className="min-w-0 truncate">{label}</span>
+    <Badge variant="outline" className="min-w-0 max-w-40">
+      <span className={cn('min-w-0 truncate font-normal', compact && 'text-2xs')}>{label}</span>
     </Badge>
   )
   if (!project) {

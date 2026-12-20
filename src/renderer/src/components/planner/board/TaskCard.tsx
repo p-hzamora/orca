@@ -51,7 +51,7 @@ export function TaskCard({
           <span className="font-mono text-2xs break-words text-muted-foreground">
             {card.workflow ?? t('planner.board.manual', 'manual')}
           </span>
-          <PlannerProjectBadge project={card.project} className="text-2xs" />
+          <PlannerProjectBadge project={card.project} compact />
         </span>
         <span className="flex items-center gap-2">
           <progress

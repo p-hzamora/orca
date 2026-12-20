@@ -35,7 +35,10 @@ async function chosenStoreFolder(userDataPath: string): Promise<string | null> {
     )
     const folder =
       typeof raw === 'object' && raw !== null && 'storeFolder' in raw ? raw.storeFolder : null
-    return typeof folder === 'string' && isAbsolute(folder) ? folder : null
+    // A line break would smuggle extra paths into the engine env.
+    return typeof folder === 'string' && isAbsolute(folder) && !/[\r\n]/.test(folder)
+      ? folder
+      : null
   } catch {
     return null
   }

@@ -36611,7 +36611,6 @@
         "portrait": "Portrait",
         "screen": "Screen",
         "screenHint": "Folds the flow to the shape of the canvas. Free keeps it on one axis; A4, A3 or Custom fold it for printing.",
-        "size": "Page size",
         "size_mm": "{{value0}} × {{value1}} mm",
         "width": "Width (mm)"
       },
