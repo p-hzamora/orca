@@ -158,3 +158,24 @@ def test_task_and_plan_ids_are_one_namespace_regardless_of_project(
     plan = call(capsys, "plan", "create", "p1", "--hitl", "--yes", code=1)
 
     assert (task["code"], plan["code"]) == ("task_exists", "plan_exists")
+
+
+def test_workflow_home_keeps_the_workflow_store_when_plans_move(
+    central: Central,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Kind: new. ORCA_PLANNER_WORKFLOW_HOME keeps the user workflow store when the plans
+    live in another ORCA_PLANNER_HOME, so choosing a store folder never hides workflows."""
+    library, plans = central.root / "library", central.root / "plans-elsewhere"
+    install_user_workflows(library)
+    monkeypatch.setenv("ORCA_PLANNER_HOME", str(plans))
+    monkeypatch.setenv("ORCA_PLANNER_WORKFLOW_HOME", str(library))
+
+    listed = call(capsys, "workflow", "list")["workflows"]
+    call(capsys, "plan", "create", "p1", "--no-hitl", "--yes")
+
+    assert listed
+    assert plan_ids(capsys) == ["p1"]
+    assert not (library / "plans").exists()
+    assert not (plans / "workflows").exists()

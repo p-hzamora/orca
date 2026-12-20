@@ -151,7 +151,7 @@ Where settings come from (first match wins):
 | --- | --- | --- | --- | --- | --- |
 | backend | `--backend` | `ORCA_PLANNER_BACKEND` | `ORCA_PLANNER_BACKEND` | `[storage] backend` | `file` |
 | store | `--store` | `ORCA_PLANNER_STORE` | `ORCA_PLANNER_STORE` | `[storage] path` (only for that backend) | `.orca-planner` or `.orca-planner/plans.sqlite3` |
-| user workflow store | — | `ORCA_PLANNER_HOME` | — | — | `~/.orca-planner` |
+| user workflow store | — | `ORCA_PLANNER_WORKFLOW_HOME`, then `ORCA_PLANNER_HOME` | — | — | `~/.orca-planner` |
 | vision reader (`import`) | — | — | — | `[vision] reader` | unset: worker inside Orca (`worker` \| `api`) |
 | vision provider (`import`, API reader) | — | `ORCA_PLANNER_VISION_PROVIDER` | `ORCA_PLANNER_VISION_PROVIDER` | `[vision] provider` | unset (`anthropic` is the only value) |
 | vision model (`import`) | — | `ORCA_PLANNER_VISION_MODEL` | `ORCA_PLANNER_VISION_MODEL` | `[vision] model` | `claude-sonnet-5-5` |

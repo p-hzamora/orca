@@ -4262,7 +4262,7 @@ const ORCA_PLANNER_STORE_REFERENCE_MARKDOWN = [
   "for sqlite) whatever the current directory, so `plan list` gives the same answer from any folder.",
   "Outside Orca nothing changes: the store is `.orca-planner` of the current project. Choose another",
   "store with `--store`, `ORCA_PLANNER_STORE` or `[storage] path`; each still beats the Orca store.",
-  "User workflow store: `ORCA_PLANNER_HOME`, default `~/.orca-planner`.",
+  "User workflow store: `ORCA_PLANNER_WORKFLOW_HOME`, else `ORCA_PLANNER_HOME`, default `~/.orca-planner`.",
   "",
   "## Projects in one store",
   "",

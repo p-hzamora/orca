@@ -267,8 +267,13 @@ def _project_storage(*, project: Path | None = None) -> dict[str, object]:
 
 def store_layers(*, project: Path | None = None) -> list[Layer]:
     """Project first, then the user workflow store shared by every project. Nothing is built in:
-    users add their own steps and workflows (examples/ shows how)."""
-    user = Path(os.getenv("ORCA_PLANNER_HOME") or Path.home() / ".orca-planner")
+    users add their own steps and workflows (examples/ shows how). ORCA_PLANNER_WORKFLOW_HOME
+    keeps that store put when ORCA_PLANNER_HOME points the plans elsewhere."""
+    user = Path(
+        os.getenv("ORCA_PLANNER_WORKFLOW_HOME")
+        or os.getenv("ORCA_PLANNER_HOME")
+        or Path.home() / ".orca-planner"
+    )
     return [
         Layer("project", config_path(project).parent, writable=True),
         Layer("user", user, writable=True),
