@@ -30,18 +30,36 @@ def three_plans(capsys: pytest.CaptureFixture[str]) -> None:
 def test_plan_list_json_lists_every_plan_with_all_fields(
     capsys: pytest.CaptureFixture[str], project: Path
 ) -> None:
-    """Kind: new. T3a. One entry per plan, ordered by `plan_id`, with the exact five keys."""
+    """Kind: new. T3a. One entry per plan, ordered by `plan_id`, with the exact seven keys."""
     three_plans(capsys)
     assert call(capsys, "plan", "list") == {
         "plans": [
-            {"plan_id": "hitl1", "open": True, "hitl": True, "task_count": 1, "finished_count": 0},
-            {"plan_id": "open1", "open": True, "hitl": False, "task_count": 2, "finished_count": 1},
+            {
+                "plan_id": "hitl1",
+                "open": True,
+                "hitl": True,
+                "task_count": 1,
+                "finished_count": 0,
+                "name": "",
+                "description": "",
+            },
+            {
+                "plan_id": "open1",
+                "open": True,
+                "hitl": False,
+                "task_count": 2,
+                "finished_count": 1,
+                "name": "",
+                "description": "",
+            },
             {
                 "plan_id": "sealed1",
                 "open": False,
                 "hitl": False,
                 "task_count": 3,
                 "finished_count": 3,
+                "name": "",
+                "description": "",
             },
         ]  # fmt: skip
     }

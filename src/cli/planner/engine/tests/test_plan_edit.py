@@ -41,9 +41,7 @@ nodes:
 """
 
 
-def edit(
-    capsys: pytest.CaptureFixture[str], *options: str, plan: str = "p", code: int = 0
-) -> Any:
+def edit(capsys: pytest.CaptureFixture[str], *options: str, plan: str = "p", code: int = 0) -> Any:
     """`plan edit PLAN --yes` with the options; the result, or the error when `code != 0`."""
     return call(capsys, "plan", "edit", plan, *options, "--yes", code=code)
 
@@ -90,7 +88,9 @@ def test_plan_list_items_carry_name_and_description(
     capsys: pytest.CaptureFixture[str], project: Path
 ) -> None:
     """kind: new. Criterion 2: every `plan list` item has `name` and `description`."""
-    call(capsys, "plan", "create", "named", "--name", "N", "--description", "D", "--yes")
+    call(
+        capsys, "plan", "create", "named", "--no-hitl", "--name", "N", "--description", "D", "--yes"
+    )
     make_plan(capsys, "plain")
     items = {item["plan_id"]: item for item in call(capsys, "plan", "list")["plans"]}
     assert (items["named"]["name"], items["named"]["description"]) == ("N", "D")
@@ -118,7 +118,7 @@ def test_edit_empty_value_clears_the_field(
     capsys: pytest.CaptureFixture[str], project: Path
 ) -> None:
     """kind: new. `--description ""` clears the description and leaves the name."""
-    call(capsys, "plan", "create", "p", "--name", "N", "--description", "D", "--yes")
+    call(capsys, "plan", "create", "p", "--no-hitl", "--name", "N", "--description", "D", "--yes")
     cleared = edit(capsys, "--description", "")
     assert (cleared["outcome"], cleared["name"], cleared["description"]) == ("saved", "N", "")
 

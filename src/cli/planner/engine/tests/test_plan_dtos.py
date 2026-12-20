@@ -60,7 +60,11 @@ def test_task_summary_dto_carries_the_plan_id_second() -> None:
 @pytest.mark.parametrize(
     ("module", "name", "fields"),
     [
-        ("plan_dto", "PlanSummaryDto", ["plan_id", "open", "hitl", "task_count", "finished_count"]),
+        (
+            "plan_dto",
+            "PlanSummaryDto",
+            ["plan_id", "open", "hitl", "task_count", "finished_count", "name", "description"],
+        ),
         ("plan_dto", "PlanListDto", ["plans"]),
         (
             "deleted_plan_dto",

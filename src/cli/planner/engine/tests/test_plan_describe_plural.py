@@ -10,6 +10,8 @@ def test_describe_pluralises_task_count(count: int, text: str) -> None:
     plan = SimpleNamespace(
         id="p",
         outcome="x",
+        name="",
+        description="",
         hitl=False,
         open=True,
         done=False,

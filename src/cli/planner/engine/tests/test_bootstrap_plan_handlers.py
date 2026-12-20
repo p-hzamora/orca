@@ -10,10 +10,10 @@ from plan_cli_support import project as project  # noqa: F401  (fixture)
 from orca_planner.interfaces.cli.bootstrap import Handlers
 
 
-def test_handlers_end_with_the_three_new_fields() -> None:
-    """Kind: new. F4. `list_plans`, `delete_plan` and `edit_task` are appended last."""
+def test_handlers_end_with_the_new_fields() -> None:
+    """Kind: new. F4. `list_plans`, `delete_plan`, `edit_task` and `edit_plan` are appended last."""
     names = [field.name for field in dataclasses.fields(Handlers)]
-    assert names[-3:] == ["list_plans", "delete_plan", "edit_task"]
+    assert names[-4:] == ["list_plans", "delete_plan", "edit_task", "edit_plan"]
 
 
 def test_build_wires_each_handler_with_its_ports(
