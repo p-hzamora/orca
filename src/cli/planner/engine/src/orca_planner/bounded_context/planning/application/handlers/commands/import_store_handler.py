@@ -8,6 +8,7 @@ from orca_planner.bounded_context.planning.application.dtos.store_import_dto imp
 from orca_planner.bounded_context.planning.application.ports.i_evidence_importer import (
     IEvidenceImporter,
 )
+from orca_planner.bounded_context.planning.application.ports.i_store_source import IStoreSource
 from orca_planner.bounded_context.planning.application.ports.transactions.i_planning_unit_of_work import (
     IPlanningUnitOfWork,
 )
@@ -15,7 +16,6 @@ from orca_planner.bounded_context.planning.application.projections.store_import_
     analyse_store_import,
     summarise,
 )
-from orca_planner.bounded_context.planning.domain.repositories.i_store_source import IStoreSource
 from orca_planner.exceptions.planning_errors import StoreClash
 from orca_planner.utils import FrozenObject
 
