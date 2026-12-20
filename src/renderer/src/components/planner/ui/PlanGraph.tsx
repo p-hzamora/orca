@@ -1,17 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  Background,
-  BackgroundVariant,
-  Position,
-  ReactFlow,
-  useNodesState,
-  type Edge,
-  type Node
-} from '@xyflow/react'
+import { Position, ReactFlow, useNodesState, type Edge, type Node } from '@xyflow/react'
 import './flow-canvas.css'
 import { useTranslate } from '@/i18n/use-translate'
 import type { LinkView } from '../domain/link-view'
 import { canvasAriaLabels } from './canvas-aria'
+import { CanvasGrid } from './FlowGrid'
 import { GraphToolbar } from './GraphToolbar'
 import { useGraphMoves } from './use-graph-moves'
 
@@ -133,14 +126,7 @@ export default function PlanGraph({
       >
         {interactive ? (
           <>
-            <Background id="grid-minor" variant={BackgroundVariant.Lines} gap={20} />
-            <Background
-              id="grid-major"
-              variant={BackgroundVariant.Lines}
-              gap={100}
-              color="var(--border)"
-              bgColor="transparent"
-            />
+            <CanvasGrid />
             <GraphToolbar
               selecting={selecting}
               onSelecting={setSelecting}
