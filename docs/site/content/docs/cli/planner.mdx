@@ -29,7 +29,36 @@ orca planner instructions csv-import
 orca planner orca start csv-import --yes
 ```
 
-`orca planner orca start` creates one top-level Orca worktree for the plan, launches a coordinator agent in it, and lets the coordinator dispatch each ready step to a worker. Plan and workflow files live in `.orca-planner/` in the project and in the `planner` folder of Orca's data directory (`~/.config/orca/planner` on Linux, `~/Library/Application Support/orca/planner` on macOS, `%APPDATA%\orca\planner` on Windows) for your own workflow store. An existing `~/.orca-planner` is copied there once and left in place; set `ORCA_PLANNER_HOME` to use another folder, for example to keep sharing one store with a standalone `orca-planner`. The engine ships no workflows: write your own, or start from the `feature-tdd` example in the engine's `examples/` folder. The full command and file reference is the engine's `docs/cheatsheet.md`.
+`orca planner orca start` creates one top-level Orca worktree for the plan, launches a coordinator agent in it, and lets the coordinator dispatch each ready step to a worker. Plans, tasks and evidence live in the `planner` folder of Orca's data directory (see [Where plans live](#where-plans-live)); project workflow files stay in `.orca-planner/` in the project. The engine ships no workflows: write your own, or start from the `feature-tdd` example in the engine's `examples/` folder. The full command and file reference is the engine's `docs/cheatsheet.md`.
+
+## Where plans live
+
+Run through Orca (`orca planner`, or the Planner page), plans, tasks and evidence go to one Orca-wide store, whatever folder you run from. The store is the `planner` folder of Orca's data directory: `~/.config/orca/planner` on Linux, `~/Library/Application Support/orca/planner` on macOS, `%APPDATA%\orca\planner` on Windows. So `orca planner plan list` prints the same plans from any directory. An existing `~/.orca-planner` is copied there once and left in place.
+
+To use another folder, set `ORCA_PLANNER_HOME`. To use another plan store only, pass `--store PATH` (a folder, or a database file with `--backend sqlite`), set `ORCA_PLANNER_STORE`, or set `[storage] path` in a project's `.orca-planner/config.toml`. Each wins over the Orca-wide store; the order is the option, the environment, the settings file (`--env-file`), the project config, the Orca-wide store. Backend and path resolve separately.
+
+The Orca-wide store applies only when Orca starts the engine (it sets `ORCA_PLANNER_CENTRAL=1`). A standalone `orca-planner` keeps its old default, the `.orca-planner` folder of the current project, and uses `ORCA_PLANNER_HOME` only for your own workflows.
+
+Workflows and step definitions of a project (`steps/`, `workflows/`, with their pins and runs) stay in the project's `.orca-planner/`.
+
+### Tasks in several projects
+
+Each task records its project: the absolute folder you ran `task create`, `plan create` or `plan compile` from (or `--project`). One plan can hold tasks of several projects. `orca planner orca dispatch` starts a task's worker in that task's project and reads that project's `[orca]` defaults. A task made before this existed has no project and runs from the folder you dispatch from. Move a task that has not started with:
+
+```bash
+orca planner task edit TASK_ID --project /path/to/project --yes
+```
+
+### Bring in an existing project store
+
+```bash
+orca planner store import --from /path/to/project            # preview, writes nothing
+orca planner store import --from /path/to/project --yes      # copy
+```
+
+`--from` takes a project folder, its `.orca-planner`, or a store folder or database. Plans, tasks, events and evidence are copied; the source is only read and never changed or deleted. Imported tasks without a project get the source project. Running it again changes nothing.
+
+Plan and task IDs are one namespace per store. An ID that already exists with identical content is skipped. The same ID with other content is a clash: the import fails with `store_clash`, writes nothing, and lists each clash with both projects. Add `--skip-clashes` to import the rest, or rename the plan or task in the source first. A task never lands without its plan. Creating a plan or task with an existing ID still fails with `plan_exists` or `task_exists`, whatever the project.
 
 ## Limits in v1
 
