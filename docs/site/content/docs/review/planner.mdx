@@ -44,9 +44,9 @@ orca-planner store import --from /path/to/project --yes    # copy
 
 The Planner tab shows one task at a time as a board with six columns: Blocked, Ready, In progress, Needs you, Failed and Done. It polls the CLI, so changes made by agents or by `orca-planner` in another terminal appear without a reload. Polling pauses while the window is hidden.
 
-Each task card, the task header and the plan task list show the task's **Project**: the folder name, with the full path on hover, or **No project** for a task made before projects existed (it runs from the folder where it is dispatched). **New task** and **New plan** have a **Project** field: pick a project known to Orca (a git repository or a folder workspace) or **Choose a folder...**. It defaults to the current workspace's project. **Edit task** can move a task to another project until the task has started; after that the field is locked with a reason.
+Each task card, the task header and the plan task list show the task's **Project**: the folder name, with the full path on hover, or **No project** for a task made before projects existed (it runs from the folder where it is dispatched). **New plan** also takes an **ID** and an optional **Name** and **Description** (sent as `--name` and `--description`). **New task** and **New plan** have a **Project** field: pick a project known to Orca (a git repository or a folder workspace) or **Choose a folder...**. It defaults to the current workspace's project. **Edit task** can move a task to another project until the task has started; after that the field is locked with a reason.
 
-Pick a plan from the plan picker (it lists every plan from `orca-planner plan list` with its finished and total tasks, and whether it is open), then a task of that plan from the task picker. Create one with **New task**: choose a workflow and version, fill in its parameters and set **Human in the loop**. Click a card to open the step drawer.
+Pick a plan from the plan picker (it lists every plan from `orca-planner plan list` by its name, or its ID when it has none, with its finished and total tasks, and whether it is open), then a task of that plan from the task picker. Create one with **New task**: choose a workflow and version, fill in its parameters and set **Human in the loop**. Click a card to open the step drawer.
 
 In the step drawer you can:
 
@@ -59,10 +59,26 @@ Task actions:
 
 - **Execute task**: pick the coordinator and worker agent, model and effort. Orca opens a background coordinator terminal; the coordinator creates the Run and dispatches ready steps with the worker model. The coordinator works on the task's own plan, which Orca reads from the task (`plan_id`), so a task whose ID differs from its plan's works, on the file and SQLite stores alike. The button is disabled, with a reason, when nothing is ready, outside Orca, or when the task has no plan ("This task has no plan: Execute needs one."). If no repository is configured, Orca asks for one.
 - **Edit task**: change the request of a task that has not started. Orca asks for confirmation, then runs `orca-planner task edit`, so the task keeps its ID and nothing is deleted and recreated. If the CLI refuses (work has started on the task, or its plan is compiled), the dialog shows the CLI's message as returned, and Edit task stays disabled with that reason.
+- **Edit plan**: change an open plan's **Name**, **Description** and **Human in the loop** from the plan header. Orca runs `orca-planner plan edit` with only the fields you changed, so the plan keeps its ID and a field you leave alone is untouched; clearing a field saves it empty. Saving with no change closes the dialog without running anything. The header and the plan picker refresh after a save.
+  - A plan built from a plan file (compiled) is sealed: the header has no **Edit plan** button and says "Built from a plan file: its name, description and settings are fixed."
+  - Once a task has started (a step claimed, delivered or decided), **Human in the loop** is locked with the reason "Human in the loop cannot change once a task has started."; name and description stay editable.
+  - If the CLI refuses (`plan_sealed`, `task_started`, or `workflow_gate` when turning human in the loop off while a decision still needs a person), the dialog stays open with your input and shows the CLI's message as returned.
 - **Delete plan**: removes a whole plan with `orca-planner plan delete`. The confirm dialog first shows what the CLI would remove: tasks, evidence files, pins and runs. If the plan has unfinished tasks, is finished or is bound to a workspace, the CLI refuses and the dialog shows its message as returned; **Delete anyway** then asks a second time before it runs the delete with `--force`. A plan with a claimed step is never deleted: the message is shown and there is no force option.
 - **Delete task** stays disabled for a task in a plan, with the reason "Delete the plan instead: use Delete plan."
 
 For tasks with sub-workflows, the **Instances** menu filters cards by instance path (for example `first.build`), and **Group by instance** adds a heading per instance.
+
+To check plan editing by hand with a throwaway store, run the commands the dialog runs, then reopen the plan on the board:
+
+```bash
+orca-planner --store /tmp/demo-store plan create demo request.md --name "Demo" --description "first" --hitl --yes
+orca-planner --store /tmp/demo-store plan edit demo --description "second" --yes   # only this field changes
+orca-planner --store /tmp/demo-store plan edit demo --no-hitl --yes                # refused with task_started once a task has started
+orca-planner --store /tmp/demo-store plan edit demo --name "" --yes                # clears the name; lists show the ID again
+orca-planner --store /tmp/demo-store plan edit demo --yes                          # exits 2, invalid_usage: nothing to edit
+```
+
+The dialog's logic (which flags it sends, how it classifies a refusal) is covered by `edit-plan-flow.test.ts` and `plan-edit.test.ts`; the dialog states are checked as fixture screenshots (`pnpm fixtures:shot`).
 
 ## Plan view
 
