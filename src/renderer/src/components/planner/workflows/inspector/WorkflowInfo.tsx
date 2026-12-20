@@ -25,7 +25,7 @@ const PINNED_SUFFIX = /^(.*\S) \((.+)\)$/s
 function groupPinned(entries: readonly string[]): PinnedGrouping {
   const byStore = new Map<string, PinnedEntry[]>()
   const ungrouped: PinnedEntry[] = []
-  for (const raw of entries) {
+  for (const raw of new Set(entries)) {
     const match = PINNED_SUFFIX.exec(raw)
     if (!match) {
       ungrouped.push({ name: raw, raw })
@@ -60,10 +60,10 @@ function PinnedGroupList({
         </div>
       ) : null}
       <ul className="flex min-w-0 flex-wrap gap-1">
-        {items.map((entry, i) => (
-          <li key={`${entry.raw}:${i}`} className="min-w-0 max-w-full">
-            <Badge variant="compactOutline" className="max-w-full truncate" title={entry.raw}>
-              {entry.name}
+        {items.map((entry) => (
+          <li key={entry.raw} className="min-w-0 max-w-full">
+            <Badge variant="compactOutline" className="max-w-full" title={entry.raw}>
+              <span className="truncate">{entry.name}</span>
             </Badge>
           </li>
         ))}
@@ -91,14 +91,18 @@ function PinnedBy({ entries }: { entries: readonly string[] }): React.JSX.Elemen
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       {collapsible ? (
-        <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col gap-1.5">
+        <Collapsible open={open} onOpenChange={setOpen}>
           <SectionTitle>
-            <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-1 rounded-sm text-left focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
-              <ChevronRight className="size-3 shrink-0 transition-transform group-data-[state=open]:rotate-90" />
-              {title}
+            <CollapsibleTrigger variant="row">
+              <span className="flex min-w-0 items-center gap-1">
+                <ChevronRight className="size-3 shrink-0 transition-transform group-data-[state=open]:rotate-90 motion-reduce:transition-none" />
+                {title}
+              </span>
             </CollapsibleTrigger>
           </SectionTitle>
-          <CollapsibleContent>{list}</CollapsibleContent>
+          <CollapsibleContent>
+            <div className="pt-1.5">{list}</div>
+          </CollapsibleContent>
         </Collapsible>
       ) : (
         <>
