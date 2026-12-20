@@ -166,80 +166,82 @@ export function ShareMenu(props: ShareMenuProps): React.JSX.Element {
         align="end"
         collisionPadding={8}
         aria-labelledby={titleId}
-        className="flex w-96 max-w-[calc(100vw-1rem)] flex-col gap-3 p-3"
+        className="w-96 max-w-[calc(100vw-1rem)]"
       >
-        <div className="flex flex-col gap-1">
-          <p id={titleId} className="text-sm font-semibold">
-            {t('planner.workflows.share.title', 'Share diagram')}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t('planner.workflows.share.description', 'The diagram as it is laid out now')}
-          </p>
-        </div>
-        <div className="flex flex-col gap-1">
-          <h3 className="text-xs font-medium text-muted-foreground">
-            {t('planner.workflows.share.downloadAs', 'Download as')}
-          </h3>
-          <ul className="flex flex-col">
-            <FormatRow
-              icon={FileImage}
-              title={pngTitle}
-              hint={t('planner.workflows.share.imageHint', 'A picture, for chats and documents')}
-              onSave={savePng}
-            >
-              <ToggleGroup
-                type="single"
-                variant="segmented-pill"
-                size="sm"
-                value={String(scale)}
-                onValueChange={(v) => v && setScale(scaleOf(v))}
-                aria-label={t('planner.workflows.share.pngSize', 'PNG size')}
+        <div className="flex flex-col gap-3 p-3">
+          <div className="flex flex-col gap-1">
+            <h2 id={titleId} className="text-sm font-semibold">
+              {t('planner.workflows.share.title', 'Share diagram')}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {t('planner.workflows.share.description', 'The diagram as it is laid out now')}
+            </p>
+          </div>
+          <div className="flex flex-col gap-1">
+            <h3 className="text-xs font-medium text-muted-foreground">
+              {t('planner.workflows.share.downloadAs', 'Download as')}
+            </h3>
+            <ul className="flex flex-col">
+              <FormatRow
+                icon={FileImage}
+                title={pngTitle}
+                hint={t('planner.workflows.share.imageHint', 'A picture, for chats and documents')}
+                onSave={savePng}
               >
-                {SCALES.map((s) => (
-                  <ToggleGroupItem key={s} value={String(s)}>
-                    {s}×
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={copyPngLabel}
-                title={copyPngLabel}
-                onClick={copyPng}
+                <ToggleGroup
+                  type="single"
+                  variant="segmented-pill"
+                  size="sm"
+                  value={String(scale)}
+                  onValueChange={(v) => v && setScale(scaleOf(v))}
+                  aria-label={t('planner.workflows.share.pngSize', 'PNG size')}
+                >
+                  {SCALES.map((s) => (
+                    <ToggleGroupItem key={s} value={String(s)}>
+                      {s}×
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={copyPngLabel}
+                  title={copyPngLabel}
+                  onClick={copyPng}
+                >
+                  <Copy />
+                </Button>
+              </FormatRow>
+              <FormatRow
+                icon={PenTool}
+                title={svgTitle}
+                hint={t(
+                  'planner.workflows.share.vectorHint',
+                  'Sharp at any size; opens in design tools'
+                )}
+                onSave={saveSvg}
               >
-                <Copy />
-              </Button>
-            </FormatRow>
-            <FormatRow
-              icon={PenTool}
-              title={svgTitle}
-              hint={t(
-                'planner.workflows.share.vectorHint',
-                'Sharp at any size; opens in design tools'
-              )}
-              onSave={saveSvg}
-            >
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={copySvgLabel}
-                title={copySvgLabel}
-                onClick={copySvg}
-              >
-                <Copy />
-              </Button>
-            </FormatRow>
-            <FormatRow
-              icon={FileText}
-              title={t('planner.workflows.share.pdf', 'PDF document')}
-              hint={t(
-                'planner.workflows.share.pdfHint',
-                'One page of the chosen size, from the print dialog'
-              )}
-              onSave={print}
-            />
-          </ul>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={copySvgLabel}
+                  title={copySvgLabel}
+                  onClick={copySvg}
+                >
+                  <Copy />
+                </Button>
+              </FormatRow>
+              <FormatRow
+                icon={FileText}
+                title={t('planner.workflows.share.pdf', 'PDF document')}
+                hint={t(
+                  'planner.workflows.share.pdfHint',
+                  'One page of the chosen size, from the print dialog'
+                )}
+                onSave={print}
+              />
+            </ul>
+          </div>
         </div>
       </PopoverContent>
     </Popover>
