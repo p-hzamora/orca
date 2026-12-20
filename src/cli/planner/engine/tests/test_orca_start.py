@@ -15,6 +15,7 @@ import pytest
 from test_orca import Orca, config
 from test_orca import flow as flow  # noqa: F401  (fixture)
 from test_orca import orca as orca  # noqa: F401  (fixture)
+from test_orca import project as project  # noqa: F401  (fixture)
 from test_workflow import Workflow
 
 from orca_planner.bounded_context.planning.domain.services.coordinator_prompt import (

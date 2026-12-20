@@ -249,6 +249,15 @@
     "--json",
     "file"
   ],
+  "store": [],
+  "store import": [
+    "--backend",
+    "--from",
+    "--json",
+    "--skip-clashes",
+    "--yes",
+    "-y"
+  ],
   "task": [],
   "task create": [
     "--json",
@@ -271,6 +280,7 @@
   "task edit": [
     "--json",
     "--param",
+    "--project",
     "--request",
     "--workflow",
     "--yes",

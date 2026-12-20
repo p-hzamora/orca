@@ -67,7 +67,7 @@ def test_task_summary_dto_carries_the_plan_id_second() -> None:
             "DeletedPlanDto",
             ["plan_id", "tasks", "links", "evidence_files", "pins", "runs", "receipt", "outcome"],
         ),
-        ("edited_task_dto", "EditedTaskDto", ["id", "plan_id", "outcome", "workflow"]),
+        ("edited_task_dto", "EditedTaskDto", ["id", "plan_id", "outcome", "workflow", "project"]),
     ],
 )
 def test_new_dtos_have_the_contract_fields(module: str, name: str, fields: list[str]) -> None:

@@ -59,7 +59,13 @@ def test_request_is_replaced_in_place(capsys: pytest.CaptureFixture[str], projec
 
     result = call(capsys, "task", "edit", "a", "--request", "r2.md", "--yes")
 
-    assert result == {"id": "a", "plan_id": "p", "outcome": "edited", "workflow": "one@1"}
+    assert result == {
+        "id": "a",
+        "plan_id": "p",
+        "outcome": "edited",
+        "workflow": "one@1",
+        "project": str(project),
+    }
     after = call(capsys, "task", "show", "a")
     assert (after["id"], after["plan_id"], after["request"]) == ("a", "p", NEW_REQUEST)
     assert after["steps"] == before_task["steps"]
@@ -80,7 +86,13 @@ def test_workflow_is_repinned_and_the_old_pin_released(
 
     result = call(capsys, "task", "edit", "a", "--workflow", "two-out@1", "--yes")
 
-    assert result == {"id": "a", "plan_id": "p", "outcome": "edited", "workflow": "two-out@1"}
+    assert result == {
+        "id": "a",
+        "plan_id": "p",
+        "outcome": "edited",
+        "workflow": "two-out@1",
+        "project": str(project),
+    }
     shown = call(capsys, "task", "show", "a")
     assert (shown["workflow"], shown["request"]) == ("two-out@1", "Build a.")
     spec = shown["steps"]["one"]["spec"]
@@ -319,7 +331,13 @@ def test_the_same_values_change_nothing(
     write_request("same.md", "Build a.")
     before = snapshot()
     result = call(capsys, "task", "edit", "a", *flag_args, "--yes")
-    assert result == {"id": "a", "plan_id": "p", "outcome": "unchanged", "workflow": "one@1"}
+    assert result == {
+        "id": "a",
+        "plan_id": "p",
+        "outcome": "unchanged",
+        "workflow": "one@1",
+        "project": str(project),
+    }
     assert snapshot() == before
 
 

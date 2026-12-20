@@ -189,7 +189,17 @@ def orca(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Orca:
 
 
 @pytest.fixture
-def flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Workflow:
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Run in an empty project folder: no `.orca-planner/config.toml` until a test writes one."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("ORCA_PLANNER_HOME", str(tmp_path / "home"))
+    monkeypatch.delenv("ORCA_PLANNER_PROJECT", raising=False)
+    return tmp_path
+
+
+@pytest.fixture
+def flow(tmp_path: Path, capsys: pytest.CaptureFixture[str], project: Path) -> Workflow:
+    """The plan is created inside `project`: a task's `[orca]` defaults come from its project."""
     w = Workflow(tmp_path, capsys)
     w.call("plan", "create", "csv", w.file("request", "Add CSV import"), "--hitl", "--yes")
     w.seal()
@@ -201,15 +211,6 @@ def config(text: str) -> None:
     path = Path(".orca-planner/config.toml")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text)
-
-
-@pytest.fixture
-def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Run in an empty project folder: no `.orca-planner/config.toml` until a test writes one."""
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("ORCA_PLANNER_HOME", str(tmp_path / "home"))
-    monkeypatch.delenv("ORCA_PLANNER_PROJECT", raising=False)
-    return tmp_path
 
 
 def dispatch_bare(flow: Workflow, *extra: str, code: int = 0, task: str = "parser") -> Any:

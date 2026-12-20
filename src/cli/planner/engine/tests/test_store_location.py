@@ -134,7 +134,7 @@ ORCA_DEFAULTS = [
         "windows",
         "C:/Users/a/AppData/Roaming/orca/planner",
         "sqlite",
-        "C:/Users/a/AppData/Roaming/orca/planner/plans.sqlite3",
+        r"C:\Users\a\AppData\Roaming\orca\planner\plans.sqlite3",  # Windows paths normalise "/"
     ),
 ]
 
