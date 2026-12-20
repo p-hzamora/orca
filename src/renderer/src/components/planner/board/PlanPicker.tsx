@@ -1,6 +1,7 @@
 import { SettingsSearchableSelect } from '@/components/settings/form-controls/SettingsSearchableSelect'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PlanSummary } from '../../../../../shared/planner/plan-list'
+import { planLabel } from './plan-label'
 
 // The empty string stands for the group of tasks outside any plan.
 const NO_PLAN = ''
@@ -20,8 +21,8 @@ export function PlanPicker({
   const noPlan = t('planner.board.noPlan', 'No plan')
   const options = plans.map((plan) => ({
     value: plan.plan_id,
-    label: plan.plan_id,
-    detail: `${plan.finished_count}/${plan.task_count} · ${
+    label: planLabel(plan),
+    detail: `${planLabel(plan) === plan.plan_id ? '' : `${plan.plan_id} · `}${plan.finished_count}/${plan.task_count} · ${
       plan.open ? t('planner.board.planOpen', 'open') : t('planner.board.planSealed', 'sealed')
     }`
   }))
