@@ -100,8 +100,10 @@
     "file"
   ],
   "plan create": [
+    "--description",
     "--hitl",
     "--json",
+    "--name",
     "--no-hitl",
     "--param",
     "--workflow",
@@ -113,6 +115,16 @@
   "plan delete": [
     "--force",
     "--json",
+    "--yes",
+    "-y",
+    "plan_id"
+  ],
+  "plan edit": [
+    "--description",
+    "--hitl",
+    "--json",
+    "--name",
+    "--no-hitl",
     "--yes",
     "-y",
     "plan_id"
