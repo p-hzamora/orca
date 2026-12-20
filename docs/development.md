@@ -116,7 +116,8 @@ Editor extras live in feature folders under `workflows/`, each with an `index.ts
 Extras gotchas:
 
 - The GUI's `Scene` shape is kept so `svg.ts` output stays byte-identical to the GUI's for the same scene; a differential run of both `svg.ts` files on one scene of every node kind and edge tone matched. The Orca copy has no default case for unknown node kinds (unreachable by type).
-- Share and Group menus are pointer-anchored `DropdownMenu`s; the selection menu trigger is not keyboard focusable yet.
+- The Group menu is a pointer-anchored `DropdownMenu`; the selection menu trigger is not keyboard focusable yet.
+- `ShareMenu` is a non-modal `Popover` anchored below the Share button (not a centred `Dialog`), with `PopoverContent` collision handling keeping it inside the window. Click the Share button to open it; a click anywhere outside (canvas included) or Escape closes it, and focus returns to the button. Rows are unchanged: PNG (2x/4x/8x, copy), SVG (save, copy), PDF. Keep spacing in an inner wrapper, not on `PopoverContent`. Verify with `pnpm tc:web`, `pnpm check:import-boundaries` and a rendered check of open, outside click, Escape and a narrow window; no unit test, it is UI behaviour.
 - Import creates the draft directly (`import --diagram @file:diagram.mmd --id ID --yes`); the reader runs `import --path @file:image --dry-run`. SVG import needs no model; PNG/JPEG need an Orca worker with a vision provider.
 - Grouping a draft in place left the canvas stale because the editor key (`id@version`) did not change. Node ids are now part of `editorKey` in `WorkflowsPage.tsx`; keep them there.
 - A saved layout is ignored unless every node id has a saved position; it loads before the first auto layout so it is never overwritten. Moving nodes is not a workflow change (no validate, no dirty flag).
