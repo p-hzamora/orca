@@ -76,6 +76,8 @@ type Props = {
   terminalText?: TerminalText
   /** Share's scene reader, the picked nodes and the group menu request. */
   extras?: CanvasExtras
+  /** A pointer press on the canvas. React Flow swallows the press's later events, so popovers outside it cannot see an outside click. */
+  onPress?: () => void
 }
 
 export function FlowCanvas(props: Props): React.JSX.Element {
@@ -354,7 +356,10 @@ function Canvas(props: Props): React.JSX.Element {
       role="region"
       aria-label={t('planner.workflows.canvas.label', 'Workflow canvas')}
       className="relative size-full"
-      onPointerDownCapture={pickBox}
+      onPointerDownCapture={(event) => {
+        props.onPress?.()
+        pickBox(event)
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <ReactFlow

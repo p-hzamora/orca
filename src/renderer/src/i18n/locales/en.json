@@ -36491,7 +36491,7 @@
         "parameters": "Parameters",
         "passed": "Passed verify",
         "personSees": "The person deciding sees this next to the branch.",
-        "pinnedBy": "Pinned by",
+        "pinnedByCount": "Pinned by ({{value0}})",
         "pinnedHint": "Pinned versions never change: saving writes the next version.",
         "pinnedStep": "a pinned step",
         "placeholder": "{{value0}} is a placeholder: missing {{value1}}.",
