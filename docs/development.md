@@ -73,11 +73,39 @@ The Planner page (Tasks header button) drives the external `orca-planner` CLI. U
 - `src/preload/api/planner/`: exposes `window.api.planner`.
 - `src/renderer/src/components/planner/`: page, button, dev log, `lib/` adapters and shared pieces. Layout and import rules: [Planner frontend boundaries](#planner-frontend-boundaries).
 
-`planner:run` accepts only a non-empty array of strings starting with an allow-listed group (`task step decision workflow step-definition instructions plan orca import`). `--store`, `--backend` and `--env-file` are refused; `import` takes only known flags and uploaded `@file:NAME` documents. Main runs the CLI with an argv array and no shell.
+`planner:run` accepts only a non-empty array of strings starting with an allow-listed group (`task step decision workflow step-definition instructions plan orca import`; `store` is not listed). `--store`, `--backend` and `--env-file` are refused; `import` takes only known flags and uploaded `@file:NAME` documents. Main runs the CLI with an argv array and no shell.
 
 ### Planner store
 
 The engine (`src/cli/planner/engine`, Python) resolves the plan store in `CliState._resolve_store` (`bootstrap.py`): option, environment, settings file, project `[storage]`, then the Orca-wide store, then the standalone default. The Orca-wide store applies only when `ORCA_PLANNER_CENTRAL=1` and `ORCA_PLANNER_HOME` are set; `plannerHomeEnv` in `src/cli/planner/planner-home.ts` sets both for every engine run started by the CLI or main. `ORCA_PLANNER_HOME` alone never switches the store, because standalone users set it for workflows. Tasks carry `project` (`ProjectRef`, compared lexically per OS); `store import` (`ImportStoreHandler`, `StoreImportPlanner`) copies another store without touching it. Project workflow layers stay in the project. User reference: the `orca-planner` guide `references/store.md`.
+
+#### Planner page and the store
+
+The page reads the Orca-wide store and never a project folder. `PlannerSettings.projectFolder` is legacy: nothing reads it. Pieces:
+
+- `PlannerSettings.storeFolder` (userData `planner/settings.json`, absolute single-line path or `null`) and `importDismissed`. `plannerHomeEnv` resolves the store root as `ORCA_PLANNER_STORE`, then `ORCA_PLANNER_HOME`, then `storeFolder`, then `<userData>/planner`, so GUI and terminal runs agree. `PlannerInfo.storeOrigin` (`env`, `setting`, `default`) drives the read-only state of `ui/StoreBar.tsx`. `PlannerPage` keys the panel by `storePath` so a change reloads the plans.
+- `planner:run` takes an optional `project`, passed as `--project`, so tasks and plans record it. The spawn `cwd` is never a project folder: a project `.orca-planner/config.toml` `[storage]` would outrank the Orca-wide store.
+- `planner:store-import` (`planner-store.ts`) runs `store import --from P` (preview), `--yes` (apply) and `--yes --skip-clashes`. `P` comes from the native `planner:pick-folder` dialog kept in main, never from renderer text. `store` stays out of the `planner:run` allow-list.
+- `catalog(project?)`, `orca.models(project?)`, `orca.readConfig/saveConfig(.., project?)` and link-mode path checks use the task's project. `planner-bindings.ts` reads receipts from `<store root>/workspaces` and returns each `project`. The handoff prompt no longer passes `--store`; agent terminals inherit `ORCA_PLANNER_CENTRAL` and `ORCA_PLANNER_HOME`.
+- Renderer: `ui/StoreBar`, `ui/ImportStoreDialog`, `ui/ProjectSelect`, `ui/PlannerProjectBadge`; `lib/use-project-choices.ts` (local repos and folder workspaces only, `isLocal`), `lib/store-import.ts`. No git calls: a project is a path.
+- Remote hosts: the planner runs only on the local machine, so remote repositories are not project choices and the handoff keeps its remote-disabled reason.
+
+Check the UI pieces with fixtures (headless, no Electron window) and the shared and main logic with tests:
+
+```bash
+ORCA_FIXTURES_BROWSER=/usr/bin/chromium pnpm fixtures:shot planner/ui/StoreBar planner/ui/ProjectSelect planner/ui/ImportStoreDialog
+pnpm test src/shared/planner/cli-allow-list.test.ts src/main/ipc/planner/planner-link-mode.test.ts src/renderer/src/lib/work-items/planner-handoff-prompt.test.ts --maxWorkers=2
+pnpm check:import-boundaries
+```
+
+By hand, against a throwaway store (CLI from any folder, then import):
+
+```bash
+export ORCA_PLANNER_CENTRAL=1 ORCA_PLANNER_HOME=/tmp/demo-home
+orca-planner plan create demo request.md --no-hitl --yes --json
+orca-planner store import --from /path/to/project --json         # preview
+orca-planner store import --from /path/to/project --yes --json   # apply; repeat: plans_unchanged
+```
 
 Verify from the engine folder, plus the bridge test:
 

@@ -43,7 +43,7 @@ Workflows and step definitions of a project (`steps/`, `workflows/`, with their 
 
 ### Tasks in several projects
 
-Each task records its project: the absolute folder you ran `task create`, `plan create` or `plan compile` from (or `--project`). One plan can hold tasks of several projects. `orca planner orca dispatch` starts a task's worker in that task's project and reads that project's `[orca]` defaults. A task made before this existed has no project and runs from the folder you dispatch from. Move a task that has not started with:
+Each task records its project: the absolute folder you ran `task create`, `plan create` or `plan compile` from (or `--project`). One plan can hold tasks of several projects. `orca planner orca dispatch` starts a task's worker in that task's project and reads that project's `[orca]` defaults. A task made before this existed has no project and runs from the folder you dispatch from. The Planner page shows each task's project and lets you pick it when you create the task. Move a task that has not started with:
 
 ```bash
 orca planner task edit TASK_ID --project /path/to/project --yes
