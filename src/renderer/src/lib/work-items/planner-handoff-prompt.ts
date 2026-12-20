@@ -1,8 +1,8 @@
 import { resolveQuickCreateLinkedWorkItemPrompt } from './linked-work-item-context'
 
 /**
- * The plan the new workspace coordinates: an empty orca-planner plan in the store of
- * `projectFolder` (the folder the Planner board reads), bound to the workspace once it exists.
+ * The plan the new workspace coordinates: an empty orca-planner plan in the Orca-wide store,
+ * with `projectFolder` as the project its tasks run in, bound to the workspace once it exists.
  */
 export type PlannerHandoff = { projectFolder: string; planId: string; hitl: boolean }
 
@@ -11,11 +11,11 @@ const quote = (path: string): string => `'${path.replaceAll("'", `'\\''`)}'`
 /** The first message of the agent that coordinates the workspace's plan. */
 export function buildPlannerHandoffPrompt(task: string, handoff: PlannerHandoff): string {
   const folder = handoff.projectFolder.replace(/\/+$/, '')
-  const flags = `--store ${quote(`${folder}/.orca-planner`)} --project ${quote(folder)}`
+  const flags = `--project ${quote(folder)}`
   const id = handoff.planId
   return [
     `/orca-planner You coordinate plan ${id}, which is bound to this workspace and starts empty.`,
-    `Pass ${flags} right after orca-planner on every command, so the plan shows on the Orca Planner board.`,
+    `Pass ${flags} right after orca-planner on every command, so its tasks run in this project; the plan shows on the Orca Planner board.`,
     `Turn the request below into the plan's first task with \`task create --plan ${id} TASK_ID REQUEST_FILE --workflow WORKFLOW\` (or write a plan file and run \`plan compile\`) and the workflow that fits best, then drive the plan with \`instructions ${id}\`: dispatch every ready step to Orca workers, record each outcome, and resolve decisions until the plan is done.`,
     `Later requests in this chat become new tasks of the same plan.`,
     '',

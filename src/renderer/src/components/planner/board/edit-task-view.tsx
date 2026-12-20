@@ -4,6 +4,8 @@ import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
+import { ProjectSelect } from '../ui/ProjectSelect'
+import type { ProjectChoice } from '../lib/use-project-choices'
 import { SubmitButton } from '../ui/SubmitButton'
 import { RequestEditor } from '../ui/RequestEditor'
 import type { CliError } from '../../../../../shared/planner/planner-types'
@@ -21,13 +23,24 @@ export function EditTaskBody({
   draft,
   view,
   onDraft,
-  onSubmit
+  onSubmit,
+  project
 }: {
   taskId: string
   draft: string
   view: EditTaskView
   onDraft: (value: string) => void
   onSubmit: () => void
+  /** The task's project field; omitted where the project is not editable (fixtures). */
+  project?: {
+    value: string
+    onChange: (path: string) => void
+    choices: readonly ProjectChoice[]
+    extra: string | undefined
+    editable: boolean
+    reason: string | undefined
+    onChooseFolder: () => void
+  }
 }): React.JSX.Element {
   const t = useTranslate()
   const ids = useId()
@@ -75,6 +88,21 @@ export function EditTaskBody({
           ) : null}
         </div>
       </div>
+      {project ? (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${ids}-project`}>{t('planner.project.label', 'Project')}</Label>
+          <ProjectSelect
+            id={`${ids}-project`}
+            value={project.value}
+            onChange={project.onChange}
+            onChooseFolder={project.onChooseFolder}
+            choices={project.choices}
+            extra={project.extra}
+            disabled={!project.editable}
+            disabledReason={project.reason}
+          />
+        </div>
+      ) : null}
       <div role="status" className="min-h-5 text-[13px] text-muted-foreground">
         {saving ? (
           <p className="flex items-center gap-2">

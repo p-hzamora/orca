@@ -79,6 +79,8 @@ export type Task = {
   workflow: string | null
   /** The plan the task belongs to; null for a task outside any plan. */
   plan_id: string | null
+  /** Absolute folder the task runs in; absent for a task made before projects existed. */
+  project?: string
   params: Record<string, string>
   next_step: string
   steps: Record<string, Step>
@@ -108,6 +110,7 @@ export type PlanTask = {
   next_step: string
   workflow: string | null
   finished: boolean
+  project?: string
   ready: string[]
   steps: Record<string, { status: StepStatus; blockers: string[] }>
 }
@@ -134,6 +137,7 @@ export type TaskSummary = {
   hitl: boolean
   workflow: string | null
   plan_id: string | null
+  project?: string
   next_step: string
   sealed: boolean
   statuses: Record<string, number>
@@ -295,6 +299,8 @@ export type FileEntry = string | { base64: string }
 export type RunOptions = {
   /** Documents the command reads; pass `@file:NAME` in args where the path goes. */
   files?: Record<string, FileEntry>
+  /** Absolute project folder the command runs for (the engine's `--project`); tasks and plans it creates record it. */
+  project?: string
   /** Polling reads: log them only when they fail. */
   quiet?: boolean
 }

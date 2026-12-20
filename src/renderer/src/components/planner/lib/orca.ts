@@ -42,8 +42,8 @@ export async function insideOrca(): Promise<boolean> {
   return (await orcaAvailability()).available
 }
 
-export function listOrcaModels(): Promise<OrcaModels> {
-  return window.api.planner.orca.models().catch((error: unknown) => {
+export function listOrcaModels(project?: string): Promise<OrcaModels> {
+  return window.api.planner.orca.models(project).catch((error: unknown) => {
     throw new OrcaCallFailed(reasonOf(error), error)
   })
 }

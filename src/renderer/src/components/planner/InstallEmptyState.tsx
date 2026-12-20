@@ -4,30 +4,25 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 
-export type PlannerPathsDraft = { cliPath: string; projectFolder: string }
+export type PlannerPathsDraft = { cliPath: string }
 
-/** Shown when the planner engine cannot run: why, and which engine and project folder to use. */
+/** Shown when the planner engine cannot run: why, and which engine to use. */
 export function InstallEmptyState({
   reason,
   guidance,
   cliPath,
-  projectFolder,
   onRetry,
   onSave
 }: {
   reason: 'missing' | 'failed'
   guidance?: string
   cliPath: string
-  projectFolder: string | null
   onRetry: () => void
   onSave: (paths: PlannerPathsDraft) => Promise<void>
 }): React.JSX.Element {
   const t = useTranslate()
-  const ids = { cli: useId(), folder: useId(), hint: useId() }
-  const [draft, setDraft] = useState<PlannerPathsDraft>({
-    cliPath,
-    projectFolder: projectFolder ?? ''
-  })
+  const ids = { cli: useId(), hint: useId() }
+  const [draft, setDraft] = useState<PlannerPathsDraft>({ cliPath })
   const [pending, setPending] = useState(false)
 
   const submit = (event: React.FormEvent<HTMLFormElement>): void => {
@@ -73,23 +68,6 @@ export function InstallEmptyState({
             spellCheck={false}
             required
           />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={ids.folder}>{t('planner.install.projectFolder', 'Project folder')}</Label>
-          <Input
-            id={ids.folder}
-            value={draft.projectFolder}
-            onChange={(e) => setDraft({ ...draft, projectFolder: e.target.value })}
-            autoComplete="off"
-            spellCheck={false}
-            aria-describedby={ids.hint}
-          />
-          <p id={ids.hint} className="text-xs text-muted-foreground">
-            {t(
-              'planner.install.projectHint',
-              'The folder the planner works in. Leave empty to use Orca’s folder.'
-            )}
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Button type="submit" size="toolbar" disabled={pending}>

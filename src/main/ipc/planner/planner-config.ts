@@ -19,6 +19,8 @@ const KEY_LINE = /^\s*(repo|model|agent)\s*=\s*(.*)$/
 const DEFAULT_SETTINGS: PlannerSettings = {
   cliPath: DEFAULT_PLANNER_CLI_PATH,
   projectFolder: null,
+  storeFolder: null,
+  importDismissed: [],
   devMode: false,
   executeModels: null
 }
@@ -39,6 +41,11 @@ function normalize(raw: unknown): PlannerSettings {
       typeof v.projectFolder === 'string' && v.projectFolder.trim() !== ''
         ? v.projectFolder.trim()
         : null,
+    storeFolder:
+      typeof v.storeFolder === 'string' && path.isAbsolute(v.storeFolder) ? v.storeFolder : null,
+    importDismissed: Array.isArray(v.importDismissed)
+      ? v.importDismissed.filter((p): p is string => typeof p === 'string')
+      : [],
     devMode: v.devMode === true,
     executeModels: parseExecuteModels(v.executeModels)
   }
@@ -179,12 +186,12 @@ export function writeOrcaTable(toml: string, v: Required<TargetConfig>): string 
   return lines.map((line, i) => line + endings[i]).join('')
 }
 
-async function configFile(): Promise<string> {
-  const { projectFolder } = await readPlannerSettings()
-  if (!projectFolder) {
-    throw new Error('Choose the planner project folder first.')
-  }
-  return path.join(projectFolder, '.orca-planner', 'config.toml')
+/** The task's project when given, else the legacy project folder setting. */
+async function configFile(project: string | undefined): Promise<string | null> {
+  const folder = project ?? (await readPlannerSettings()).projectFolder
+  return folder && path.isAbsolute(folder)
+    ? path.join(folder, '.orca-planner', 'config.toml')
+    : null
 }
 
 async function readConfigText(file: string): Promise<string> {
@@ -198,12 +205,9 @@ async function readConfigText(file: string): Promise<string> {
   }
 }
 
-export async function readOrcaTargetConfig(): Promise<TargetConfig> {
-  const settings = await readPlannerSettings()
-  if (!settings.projectFolder) {
-    return {}
-  }
-  return parseOrcaTable(await readConfigText(await configFile()))
+export async function readOrcaTargetConfig(project?: string): Promise<TargetConfig> {
+  const file = await configFile(project)
+  return file === null ? {} : parseOrcaTable(await readConfigText(file))
 }
 
 export function isValidTargetValue(value: unknown): value is string {
@@ -215,11 +219,18 @@ export function isValidTargetValue(value: unknown): value is string {
   )
 }
 
-export async function saveOrcaTargetConfig(v: Required<TargetConfig>): Promise<void> {
+export async function saveOrcaTargetConfig(
+  v: Required<TargetConfig>,
+  project?: string
+): Promise<void> {
   if (!isValidTargetValue(v.repo) || !isValidTargetValue(v.model)) {
     throw new Error('repo and model must be non-empty single-line strings.')
   }
-  const file = await configFile()
+  const file = await configFile(project)
+  if (file === null) {
+    // Run defaults are per project; without one there is nowhere to keep them.
+    return
+  }
   const current = await readConfigText(file)
   await mkdir(path.dirname(file), { recursive: true })
   await writeFile(file, writeOrcaTable(current, v), 'utf8')

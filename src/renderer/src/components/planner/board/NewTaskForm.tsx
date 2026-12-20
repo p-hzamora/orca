@@ -16,6 +16,8 @@ import { SubmitButton } from '../ui/SubmitButton'
 import { RequestEditor } from '../ui/RequestEditor'
 import { OptionSelect } from '../agents/OptionSelect'
 import { run, toCliError } from '../lib/planner-client'
+import { useProjectField } from '../lib/use-project-field'
+import { ProjectSelect } from '../ui/ProjectSelect'
 import { toastOk } from '../lib/toasts'
 import { ParamFields } from './ParamFields'
 import { PLANNER_ID_PATTERN } from './plan-id'
@@ -70,6 +72,7 @@ function NewTaskBody({
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const projectField = useProjectField()
   const { list, entry, chosen, versionLoading } = useWorkflowCatalog({ workflowId, version })
   const workflows = list.data?.workflows ?? []
 
@@ -106,7 +109,8 @@ function NewTaskBody({
     setFailure(null)
     try {
       await run([...args, '--yes'], {
-        files: { 'request.md': request }
+        files: { 'request.md': request },
+        project: projectField.value || undefined
       })
       toastOk(t('planner.new.created', 'Created task {{value0}}', { value0: id }))
       onCreated({ planId, taskId: id })
@@ -176,6 +180,18 @@ function NewTaskBody({
               {requestProblem}
             </p>
           ) : null}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${ids}-project`}>{t('planner.project.label', 'Project')}</Label>
+          <ProjectSelect
+            id={`${ids}-project`}
+            value={projectField.value}
+            onChange={projectField.setValue}
+            onChooseFolder={projectField.chooseFolder}
+            choices={projectField.choices}
+            extra={projectField.extra}
+          />
+          {projectField.pickError ? <DialogError>{projectField.pickError}</DialogError> : null}
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-40 flex-col gap-1.5">
