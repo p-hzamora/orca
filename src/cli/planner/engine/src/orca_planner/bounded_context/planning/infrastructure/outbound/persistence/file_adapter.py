@@ -24,6 +24,7 @@ from orca_planner.bounded_context.planning.application.dtos.plan_dto import (
     ImportedInputsDto,
     PlanDto,
     PlanSummaryDto,
+    to_plan_summary_dto,
 )
 from orca_planner.bounded_context.planning.application.dtos.task_dto import (
     TaskDto,
@@ -357,15 +358,7 @@ class FilePlanningAdapter:
                     continue
                 members = [await reader.find_task(task_id) for task_id in plan.tasks]
                 found = [task for task in members if task is not None]
-                summaries.append(
-                    PlanSummaryDto(
-                        plan_id=plan.id,
-                        open=plan.open,
-                        hitl=plan.hitl,
-                        task_count=len(found),
-                        finished_count=sum(task.finished for task in found),
-                    )
-                )
+                summaries.append(to_plan_summary_dto(plan, found))
         except OSError as error:
             raise StoreError(f"Cannot read the plan store at {self.root}.") from error
         return tuple(summaries)

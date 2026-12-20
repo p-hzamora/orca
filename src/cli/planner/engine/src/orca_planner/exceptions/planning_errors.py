@@ -157,6 +157,46 @@ class PlanSealed(ApplicationException):
             self.next_steps = next_steps
 
 
+class SealedPlanEdit(DomainException):
+    __error_code__ = "plan_sealed"
+    __http_error__ = 409
+
+    def __init__(self, plan_id: str) -> None:
+        super().__init__(
+            f"Plan {plan_id!r} was compiled from a file and cannot be edited.",
+            {"plan_id": plan_id},
+        )
+        self.next_steps = (
+            "Edit the plan file, run "
+            f"'orca-planner plan delete {plan_id} --force --yes', then compile it again.",
+        )
+
+
+class IncompletePlan(ApplicationException):
+    __error_code__ = "incomplete_plan"
+
+    def __init__(self, plan_id: str, task_id: str) -> None:
+        super().__init__(
+            f"Plan {plan_id!r} lists the missing task {task_id!r}.",
+            {"plan_id": plan_id, "task_id": task_id},
+        )
+        self.next_steps = (
+            f"Finish the interrupted delete with 'orca-planner plan delete {plan_id} --force --yes'.",
+        )
+
+
+class PlanDecisionsNeedPerson(WorkflowGate):
+    def __init__(self, plan_id: str, decisions: Sequence[str]) -> None:
+        super().__init__(
+            f"Plan {plan_id!r} cannot drop the human in the loop: decisions "
+            f"{list(decisions)} have no resolve rule and no agent.",
+            {"plan_id": plan_id, "decisions": list(decisions)},
+        )
+        self.next_steps = (
+            "Give each decision a resolve rule or `by: agent` in its workflow, or keep --hitl.",
+        )
+
+
 class PlanBound(ApplicationException):
     __error_code__ = "plan_bound"
     next_steps = (
@@ -276,6 +316,20 @@ class TaskStarted(DomainException):
         super().__init__(
             f"Task {task_id!r} has started ({reason}) and can no longer be edited.",
             {"task_id": task_id, "reason": reason},
+        )
+
+
+class PlanTaskStarted(TaskStarted):
+    def __init__(self, plan_id: str, task_id: str, reason: str) -> None:
+        DomainException.__init__(
+            self,
+            f"Task {task_id!r} of plan {plan_id!r} has started ({reason}), so the plan's "
+            "human-in-the-loop setting can no longer change.",
+            {"plan_id": plan_id, "task_id": task_id, "reason": reason},
+        )
+        self.next_steps = (
+            "Change only --name and --description, or delete the plan with "
+            f"'orca-planner plan delete {plan_id} --force --yes' and create it again.",
         )
 
 

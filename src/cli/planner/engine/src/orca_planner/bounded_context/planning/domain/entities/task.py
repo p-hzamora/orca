@@ -224,11 +224,7 @@ class Task:
                 + ".",
                 {"missing_inputs": missing_inputs},
             )
-        open_decisions = [
-            k
-            for k, g in self.gates.items()
-            if g.kind == "decision" and g.resolution is None and g.decider != "agent"
-        ]
+        open_decisions = list(self.open_decisions())
         if open_decisions and not self.hitl:
             raise WorkflowGate(
                 f"Decisions {open_decisions} need a person. Create the plan with --hitl, "
@@ -237,6 +233,49 @@ class Task:
             )
         self.sealed = True
         self.settle()
+        return True
+
+    def open_decisions(self) -> tuple[str, ...]:
+        """Keys of decisions with no resolution, no rule and no agent: a person must decide."""
+        return tuple(
+            k
+            for k, g in self.gates.items()
+            if g.kind == "decision" and g.resolution is None and g.decider != "agent"
+        )
+
+    def set_hitl(self, hitl: bool) -> bool:
+        """Switch the human-in-the-loop setting of a task nothing has happened on.
+
+        Turning it off settles approvals that now pass on evidence; turning it on reopens
+        approvals that passed without a person and were not decided by a rule.
+
+        Returns:
+            False when the setting already had this value.
+
+        Raises:
+            TaskStarted: If anything was claimed, delivered or decided on the task.
+            WorkflowGate: If turning it off leaves a decision nobody can settle.
+        """
+        if self.hitl == hitl:
+            return False
+        self.ensure_unstarted()
+        if not hitl and (open_decisions := self.open_decisions()):
+            raise WorkflowGate(
+                f"Decisions {list(open_decisions)} need a person.",
+                {"decisions": list(open_decisions)},
+            )
+        self.hitl = hitl
+        if not hitl:
+            self.settle()
+        else:
+            for gate in self.gates.values():
+                if (
+                    gate.kind == "approval"
+                    and gate.resolution is not None
+                    and gate.decider != "rule"
+                ):
+                    gate.resolution = None
+                    gate.reason = None
         return True
 
     def _check_bindings(self) -> None:

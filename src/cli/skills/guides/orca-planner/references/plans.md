@@ -6,8 +6,9 @@ below when the work spans several tasks.
 
 ```text
 orca-planner plan compile FILE --yes
-orca-planner plan create PLAN_ID --hitl|--no-hitl --yes
+orca-planner plan create PLAN_ID --hitl|--no-hitl [--name TEXT] [--description TEXT] --yes
 orca-planner plan create PLAN_ID REQUEST_FILE --hitl|--no-hitl --workflow W[@V] --yes   # one-task shortcut
+orca-planner plan edit PLAN_ID [--name TEXT] [--description TEXT] [--hitl|--no-hitl] --yes
 orca-planner task create TASK_ID REQUEST_FILE --plan PLAN_ID [--workflow W[@V]] [--param NAME=VALUE ...] [--takes FROM_TASK:OUTPUT ...] --yes
 orca-planner plan bind PLAN_ID --workspace WORKTREE_ID_OR_ABSOLUTE_PATH --yes
 orca-planner plan show PLAN_ID [--mermaid]
@@ -41,8 +42,10 @@ the next request is another `task create`.
 ## Create, task create, bind
 
 - `plan create PLAN_ID`: makes the plan with no tasks. `--hitl` or `--no-hitl` is required and
-  applies to every task added later. Same setting again: `unchanged`; another setting, or an ID
-  that `compile` made: `plan_exists`.
+  applies to every task added later. `--name` and `--description` are optional text, stored as
+  given; an empty value means unset, and plans made before they existed read as empty. Same
+  settings again: `unchanged`; another `--hitl`, `--name` or `--description` (so repeating a
+  create without `--name` on a named plan too), or an ID that `compile` made: `plan_exists`.
 - `task create --plan`: creates the task, adds it to the plan and records the links with
   `compile`'s checks: no cycle (links only point into the new task from tasks already in the
   plan), a declared output, exactly one producing step that may run, a consumer step that takes
@@ -120,10 +123,21 @@ Relations are written once, in `links:`; `plan show` generates the Mermaid diagr
   `step claim` enforces them (`workflow_gate`, `metadata.waiting_for`).
 - `unknown_plan`: check the ID and the store.
 
-## List and delete plans
+## Edit, list and delete plans
 
-- `plan list` returns `plans`, ordered by `plan_id`: `plan_id`, `open`, `hitl`, `task_count`,
-  `finished_count`. An empty store is `{"plans": []}`.
+- `plan edit PLAN_ID` changes an open plan; the ID never changes. Omitted options keep their
+  value; an empty `--name ""` or `--description ""` clears it. At least one option is needed
+  (`invalid_usage`, exit 2). `--hitl`/`--no-hitl` applies to every task of the plan. The result is
+  the plan view with `outcome` `saved`, or `unchanged` when nothing differs (nothing is written).
+  Turning hitl on reopens approvals that passed on evidence without a person. Refusals change
+  nothing, in order: `unknown_plan`; `plan_sealed` (a compiled plan, even for a name change);
+  `incomplete_plan` (a member task is gone: finish with `plan delete PLAN_ID --force --yes`);
+  `task_started` (a task whose hitl must change has a claim, evidence or a decision; `--name` and
+  `--description` still work); `workflow_gate` (`--no-hitl` while a decision has no resolve rule
+  and no agent, `metadata.decisions` as `TASK:NODE`). On the file store an interrupted edit can
+  leave tasks and plan disagreeing; repeat the same `--hitl` to repair it.
+- `plan list` returns `plans`, ordered by `plan_id`: `plan_id`, `name`, `description`, `open`,
+  `hitl`, `task_count`, `finished_count`. An empty store is `{"plans": []}`.
 - `plan delete PLAN_ID` without `--yes` exits 2 with `confirmation_required` and the counts
   (`tasks`, `links`, `evidence_files`, `pins`, `runs`, `receipt`). With `--yes` it removes the plan,
   its tasks, event logs, evidence, links, pins, run records and receipt. Refusals, in order:

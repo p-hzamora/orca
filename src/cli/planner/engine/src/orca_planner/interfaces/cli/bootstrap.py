@@ -34,6 +34,9 @@ from orca_planner.bounded_context.planning.application.handlers.commands.delete_
 from orca_planner.bounded_context.planning.application.handlers.commands.delete_task_handler import (
     DeleteTaskHandler,
 )
+from orca_planner.bounded_context.planning.application.handlers.commands.edit_plan_handler import (
+    EditPlanHandler,
+)
 from orca_planner.bounded_context.planning.application.handlers.commands.edit_task_handler import (
     EditTaskHandler,
 )
@@ -232,6 +235,7 @@ class Handlers:
     list_plans: ListPlansHandler
     delete_plan: DeletePlanHandler
     edit_task: EditTaskHandler
+    edit_plan: EditPlanHandler
 
 
 CONFIG = Path(".orca-planner/config.toml")
@@ -824,4 +828,5 @@ class CliState:
             ListPlansHandler(adapter),
             DeletePlanHandler(adapter, catalog, archive, receipts),
             EditTaskHandler(adapter, catalog, host_flavour()),
+            EditPlanHandler(adapter),
         )
