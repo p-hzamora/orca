@@ -45,4 +45,21 @@ describe('plannerHomeEnv', () => {
       ORCA_PLANNER_HOME: legacy
     })
   })
+
+  // D5 [new]: explicit env > settings.json storeFolder > <userData>/planner; invalid storeFolder ignored.
+  it.each([
+    ['env wins over storeFolder', { ORCA_PLANNER_HOME: '/env/plans' }, '/data/plans', '/env/plans'],
+    ['storeFolder beats the default', {}, '/data/plans', '/data/plans'],
+    ['relative storeFolder is ignored', {}, 'plans', 'DEFAULT'],
+    ['multi-line storeFolder is ignored', {}, '/data/plans\n/etc', 'DEFAULT'],
+    ['no storeFolder uses the default', {}, null, 'DEFAULT']
+  ])('[new] %s', async (_name, env, storeFolder, expected) => {
+    const target = join(userData, 'planner')
+    await mkdir(target, { recursive: true })
+    await writeFile(join(target, 'settings.json'), JSON.stringify({ storeFolder }))
+
+    const result = await plannerHomeEnv(userData, env, join(root, 'no-legacy'))
+
+    expect(result.ORCA_PLANNER_HOME).toBe(expected === 'DEFAULT' ? target : expected)
+  })
 })
