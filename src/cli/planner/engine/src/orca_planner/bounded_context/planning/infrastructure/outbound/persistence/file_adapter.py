@@ -224,7 +224,7 @@ def now() -> str:
 
 
 def entry(at: str, event: TaskEvent) -> dict[str, object]:
-    return {"at": at, "kind": event.kind, "node": event.node, "detail": event.detail}
+    return {"at": event.at or at, "kind": event.kind, "node": event.node, "detail": event.detail}
 
 
 def _lock(path: Path) -> IO[str]:
@@ -240,8 +240,9 @@ def _lock(path: Path) -> IO[str]:
 class FilePlanningAdapter:
     """Serializes writers with an exclusive lock on the store; readers never block."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, *, read_only: bool = False) -> None:
         self.root = root
+        self.read_only = read_only
         self.tasks = root / "tasks"
         self.plans = root / "plans"
 
@@ -266,6 +267,8 @@ class FilePlanningAdapter:
 
     @asynccontextmanager
     async def write(self, *, create: bool = False) -> AsyncIterator[FilePlanningRepositoryAdapter]:
+        if self.read_only:
+            raise StoreError(f"The plan store at {self.root} is opened read-only.")
         self._check_root()
         if not create and not (self.tasks.is_dir() or self.plans.is_dir()):
             raise UnknownTask(f"No tasks at {self.root}.")
@@ -285,6 +288,12 @@ class FilePlanningAdapter:
                 raise StoreError(f"Cannot write the plan store at {self.root}.") from error
         finally:
             lock.close()  # closing the descriptor releases the lock
+
+    @asynccontextmanager
+    async def reading(self) -> AsyncIterator[FilePlanningRepositoryAdapter]:
+        """A lock-free repository that never commits; for stores that are only read."""
+        self._check_root()
+        yield self._reader()
 
     async def _read(self, task_id: str) -> Task:
         self._check_root()

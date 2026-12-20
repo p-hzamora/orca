@@ -4,6 +4,7 @@ from collections.abc import Mapping
 
 from orca_planner.bounded_context.planning.application.ports.i_workflows import IWorkflowCatalog
 from orca_planner.bounded_context.planning.domain.entities.plan import PlanIssue
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.task import Task, WorkflowPin
 from orca_planner.exceptions.base import PlannerError
 from orca_planner.exceptions.planning_errors import WorkflowGate
@@ -36,6 +37,7 @@ def build_member(
     *,
     hitl: bool,
     imports: tuple[str, ...],
+    project: ProjectRef | None = None,
 ) -> MemberResult:
     """Create the task, compiled from `workflow` with the plan's imports.
 
@@ -57,12 +59,13 @@ def build_member(
                     ],
                     [],
                 )
-            return MemberResult(Task.create(task_id, request, hitl=hitl), [], [])
+            return MemberResult(Task.create(task_id, request, hitl=hitl, project=project), [], [])
         compiled = catalog.compile(workflow, dict(params))
         task = Task.create(
             task_id,
             request,
             hitl=hitl,
+            project=project,
             workflow=WorkflowPin(
                 ref=compiled.ref,
                 params=dict(compiled.params),

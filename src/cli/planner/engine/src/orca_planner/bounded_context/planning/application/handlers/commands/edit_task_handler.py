@@ -11,6 +11,10 @@ from orca_planner.bounded_context.planning.application.ports.transactions.i_plan
     IPlanningUnitOfWork,
 )
 from orca_planner.bounded_context.planning.domain.entities.plan import PlanIssue
+from orca_planner.bounded_context.planning.domain.entities.project_ref import (
+    PathFlavour,
+    ProjectRef,
+)
 from orca_planner.bounded_context.planning.domain.entities.task import Task
 from orca_planner.bounded_context.planning.domain.services.plan_readiness import (
     check_link_outputs,
@@ -30,6 +34,7 @@ class EditTask(FrozenObject):
     request: str | None = None  # the new request text, already read from its file
     workflow: str | None = None  # NAME or NAME@VERSION
     params: dict[str, str] = {}
+    project: str | None = None  # an absolute project directory
 
 
 def _invalid(issues: list[PlanIssue]) -> InvalidPlan:
@@ -53,6 +58,7 @@ class EditTaskHandler:
 
     uow: IPlanningUnitOfWork
     catalog: IWorkflowCatalog
+    flavour: PathFlavour
 
     async def handle(self, command: EditTask) -> EditedTaskDto:
         """Edit the task, or report `unchanged` when the inputs already match.
@@ -82,6 +88,11 @@ class EditTaskHandler:
                     ),
                 )
             task.ensure_unstarted()
+            project = (
+                task.project
+                if command.project is None
+                else ProjectRef.from_text(command.project, self.flavour)
+            )
             request = task.request if command.request is None else command.request
             workflow = command.workflow or (task.workflow.ref if task.workflow else None)
             params = (
@@ -108,9 +119,17 @@ class EditTaskHandler:
                 hitl=task.hitl,
                 imports=plan.imports_of(task.id),
             )
-            if built.task is not None and task_inputs(built.task) == task_inputs(task):
+            if (
+                built.task is not None
+                and task_inputs(built.task) == task_inputs(task)
+                and project == task.project
+            ):
                 return EditedTaskDto(
-                    id=task.id, plan_id=plan.id, outcome="unchanged", workflow=_ref(task)
+                    id=task.id,
+                    plan_id=plan.id,
+                    outcome="unchanged",
+                    workflow=_ref(task),
+                    project=task.project.display if task.project else None,
                 )
             members: dict[str, Task] = {}
             for member_id in plan.tasks:
@@ -125,6 +144,7 @@ class EditTaskHandler:
             assert replacement is not None  # no issue was raised, so the task was built
             before = deepcopy(task)
             task.rebuild(replacement)
+            task.move_to_project(project)
             old_refs, new_refs = _refs(before), _refs(task)
             for ref in new_refs:
                 if ref not in old_refs:
@@ -134,8 +154,14 @@ class EditTaskHandler:
             await repository.log(task.id, transitions(before, task))
             for ref in old_refs:
                 if ref not in new_refs:
-                    self.catalog.release(ref, task.id)
-            return EditedTaskDto(id=task.id, plan_id=plan.id, outcome="edited", workflow=_ref(task))
+                    self.catalog.release(ref, task.id, before.project)
+            return EditedTaskDto(
+                id=task.id,
+                plan_id=plan.id,
+                outcome="edited",
+                workflow=_ref(task),
+                project=task.project.display if task.project else None,
+            )
 
 
 def _ref(task: Task) -> str | None:

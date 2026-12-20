@@ -18,6 +18,7 @@ from orca_planner.interfaces.cli.commands.plan_commands import plan_app
 from orca_planner.interfaces.cli.commands.skills_commands import skills_app
 from orca_planner.interfaces.cli.commands.step_commands import step_app
 from orca_planner.interfaces.cli.commands.step_definition_commands import step_definition_app
+from orca_planner.interfaces.cli.commands.store_commands import store_app
 from orca_planner.interfaces.cli.commands.task_commands import task_app
 from orca_planner.interfaces.cli.commands.workflow_commands import workflow_app
 from orca_planner.interfaces.cli.errors import InvalidUsage, UnexpectedFailure
@@ -58,6 +59,12 @@ app.add_typer(
     rich_help_panel=PLANS,
 )
 app.command(rich_help_panel=PLANS)(instructions)
+app.add_typer(
+    store_app,
+    name="store",
+    help="Move plans between plan stores.",
+    rich_help_panel=PLANS,
+)
 app.add_typer(
     task_app,
     name="task",
@@ -135,7 +142,15 @@ def _machine_output(argv: Sequence[str]) -> bool:
     for arg in arguments:
         if arg == "--":
             break
-        if arg in {"--store", "--env-file", "--backend", "--project", "--workflow", "--param"}:
+        if arg in {
+            "--store",
+            "--env-file",
+            "--backend",
+            "--project",
+            "--workflow",
+            "--param",
+            "--from",
+        }:
             next(arguments, None)
         elif arg == "--json":
             return True

@@ -138,6 +138,10 @@ class EvidenceArchive:
             kept[name] = str(target)
         return kept
 
+    def evidence_folder(self, task_id: str) -> Path:
+        """Where the task's evidence lives, whether or not it exists yet."""
+        return self.tasks / _segment(task_id) / "evidence"
+
     def _evidence(self, task_id: str) -> Path | None:
         if not TASK_ID.fullmatch(task_id):
             return None

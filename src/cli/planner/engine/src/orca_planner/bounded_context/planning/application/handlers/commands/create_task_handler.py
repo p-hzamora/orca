@@ -16,6 +16,7 @@ from orca_planner.bounded_context.planning.application.projections.plan_diagram 
 )
 from orca_planner.bounded_context.planning.domain.entities.link import Link
 from orca_planner.bounded_context.planning.domain.entities.plan import Plan, PlanIssue
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.task import Task
 from orca_planner.bounded_context.planning.domain.services.plan_readiness import (
     check_link_outputs,
@@ -49,6 +50,7 @@ class CreateTaskHandler:
     uow: IPlanningUnitOfWork
     catalog: IWorkflowCatalog
     diagram: PlanDiagramGenerator
+    project: ProjectRef | None = None
 
     @staticmethod
     def _require_open(plan: Plan) -> None:
@@ -106,6 +108,7 @@ class CreateTaskHandler:
             command.params,
             hitl=plan.hitl,
             imports=imports,
+            project=self.project,
         )
 
         async with self.uow.write() as repository:

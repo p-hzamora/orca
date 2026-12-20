@@ -41,7 +41,7 @@ class DeleteTaskHandler:
                 raise TaskUnfinished(command.id, task.next_step)
             refs = task.workflow.refs() if task.workflow else ()
             if not command.apply:
-                held = [self.catalog.holds(ref, command.id) for ref in refs]
+                held = [self.catalog.holds(ref, command.id, task.project) for ref in refs]
                 return DeletedTaskDto(
                     task_id=command.id,
                     evidence_files=self.archive.count(command.id),
@@ -49,7 +49,9 @@ class DeleteTaskHandler:
                     runs=sum(h.runs for h in held),
                     outcome="planned",
                 )
-            released: list[ReleasedDto] = [self.catalog.release(ref, command.id) for ref in refs]
+            released: list[ReleasedDto] = [
+                self.catalog.release(ref, command.id, task.project) for ref in refs
+            ]
             files = self.archive.discard(command.id)
             # The record goes last: a crash before this leaves the task, and a repeat finishes.
             await repository.delete_task(command.id)
