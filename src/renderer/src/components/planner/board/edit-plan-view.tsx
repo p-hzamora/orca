@@ -109,8 +109,8 @@ export function EditPlanBody({
           <DialogError>{view.refusal.message}</DialogError>
           {view.refusal.kind === 'gate' && view.refusal.decisions.length > 0 ? (
             <ul className="list-disc pl-5 text-xs text-destructive">
-              {view.refusal.decisions.map((decision) => (
-                <li key={decision}>{decision}</li>
+              {view.refusal.decisions.map((decision, index) => (
+                <li key={`${index}-${decision}`}>{decision}</li>
               ))}
             </ul>
           ) : null}
