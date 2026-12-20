@@ -92,6 +92,8 @@ type ToolbarProps = {
   onTurn: (d: Direction) => void
   onText: (t: TerminalText) => void
   onTarget: (t: Target) => void
+  pageOpen: boolean
+  onPageOpen: (open: boolean) => void
   onYaml: () => void
   onValidate: () => void
   onSave: () => void
@@ -264,7 +266,14 @@ export function WorkflowsToolbar(p: ToolbarProps): React.JSX.Element {
         </div>
       ) : null}
       {!yaml ? (
-        <PageControl page={p.target} fit={p.fit} disabled={!hasDraft} onChange={p.onTarget} />
+        <PageControl
+          page={p.target}
+          fit={p.fit}
+          disabled={!hasDraft}
+          open={p.pageOpen}
+          onOpenChange={p.onPageOpen}
+          onChange={p.onTarget}
+        />
       ) : null}
       {p.extras}
       <Button variant="outline" size="toolbar" onClick={p.onYaml} aria-pressed={yaml}>

@@ -29,6 +29,8 @@ type PageControlProps = {
   /** How big the drawing as it stands prints on the page; null on a Free page or the screen. */
   fit: number | null
   disabled?: boolean
+  open: boolean
+  onOpenChange: (open: boolean) => void
   onChange: (t: Target) => void
 }
 
@@ -47,6 +49,8 @@ export function PageControl({
   page: target,
   fit,
   disabled,
+  open,
+  onOpenChange,
   onChange
 }: PageControlProps): React.JSX.Element {
   const t = useTranslate()
@@ -57,7 +61,7 @@ export function PageControl({
   const set = (next: Partial<PageSpec>): void => onChange({ ...p, ...next })
   const choice = target === 'screen' ? 'screen' : page ? page.preset : 'free'
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -82,7 +86,7 @@ export function PageControl({
           ) : null}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64">
+      <PopoverContent align="end" className="w-64 p-3">
         <div className="flex flex-col gap-3 text-sm">
           <div className={FIELD}>
             <Label variant="settings" htmlFor={`${ids}-size`}>

@@ -89,6 +89,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
   const [dirty, setDirty] = useState(!!fresh)
   const [yaml, setYaml] = useState(false)
   const [fit, setFit] = useState<number | null>(null)
+  const [pageOpen, setPageOpen] = useState(false)
   const [hiddenFor, setHiddenFor] = useState<string | null>(null)
 
   const history = useHistory(
@@ -288,6 +289,8 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
         onTurn={turn}
         onText={changeText}
         onTarget={changeTarget}
+        pageOpen={pageOpen}
+        onPageOpen={setPageOpen}
         onYaml={() => setYaml(!yaml)}
         onValidate={() => void io.validate()}
         onSave={() => void io.save()}
@@ -345,6 +348,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
                 page={target === 'screen' ? null : page}
                 terminalText={terminalText}
                 onFit={setFit}
+                onPress={() => setPageOpen(false)}
                 extras={{
                   setScene: x.share.setScene,
                   onPicks: x.group.setPicks,
