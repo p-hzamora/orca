@@ -7,14 +7,14 @@ from typing import Literal
 
 from pydantic import TypeAdapter
 
+from orca_planner.bounded_context.planning.application.ports.i_store_source import (
+    SourcePlan,
+    SourceTask,
+)
 from orca_planner.bounded_context.planning.domain.entities.event import TaskEvent
 from orca_planner.bounded_context.planning.domain.entities.plan import Plan
 from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.task import Task
-from orca_planner.bounded_context.planning.domain.repositories.i_store_source import (
-    SourcePlan,
-    SourceTask,
-)
 from orca_planner.bounded_context.planning.domain.services.store_import import (
     EvidenceHash,
     StoreRecord,

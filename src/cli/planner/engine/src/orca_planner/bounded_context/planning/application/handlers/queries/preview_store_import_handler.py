@@ -5,11 +5,11 @@ from orca_planner.bounded_context.planning.application.dtos.store_import_dto imp
     ClashDto,
     StoreImportDto,
 )
+from orca_planner.bounded_context.planning.application.ports.i_store_source import IStoreSource
 from orca_planner.bounded_context.planning.application.projections.store_import_analysis import (
     analyse_store_import,
     summarise,
 )
-from orca_planner.bounded_context.planning.domain.repositories.i_store_source import IStoreSource
 from orca_planner.utils import FrozenObject
 
 

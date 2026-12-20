@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from orca_planner.bounded_context.planning.domain.repositories.i_store_source import (
+from orca_planner.bounded_context.planning.application.ports.i_store_source import (
     IStoreSource,
     SourcePlan,
     SourceTask,
