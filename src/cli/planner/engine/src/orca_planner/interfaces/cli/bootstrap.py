@@ -651,7 +651,7 @@ def resolve_import_source(path: Path, backend: str | None) -> ImportSource:
     bare = (path / "tasks").is_dir() or (path / "plans").is_dir()
     if not bare and (path / ".orca-planner").exists():
         layers = StoreLayers(
-            backend_option=backend,
+            backend_option=backend or _sqlite_if_database(path / ".orca-planner"),
             store_option=None,
             env={},
             settings={},
@@ -661,9 +661,14 @@ def resolve_import_source(path: Path, backend: str | None) -> ImportSource:
         store = Path(str(found.path))
         return ImportSource(found.backend, store if store.is_absolute() else path / store, path)
     project = path.parent if path.name == ".orca-planner" else None
-    chosen = _backend_of(backend or "file")
+    chosen = _backend_of(backend or _sqlite_if_database(path) or "file")
     store = path / "plans.sqlite3" if chosen == "sqlite" else path
     return ImportSource(chosen, store, project)
+
+
+def _sqlite_if_database(folder: Path) -> str | None:
+    """`sqlite` when `folder` holds a database file (the file backend never writes one)."""
+    return "sqlite" if (folder / "plans.sqlite3").is_file() else None
 
 
 def _backend_of(name: str) -> Backend:
