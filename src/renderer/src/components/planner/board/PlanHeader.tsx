@@ -34,6 +34,7 @@ export function PlanHeader({
       <div className="flex min-w-0 max-w-full flex-col">
         <div className="flex min-w-0 items-baseline gap-2">
           <h2
+            title={plan ? planLabel(plan) : undefined}
             className={`min-w-0 truncate text-sm font-semibold ${plan && planLabel(plan) === plan.plan_id ? 'font-mono' : ''}`}
           >
             {plan ? planLabel(plan) : t('planner.planBoard.noPlanTitle', 'Tasks outside any plan')}
@@ -43,7 +44,10 @@ export function PlanHeader({
           ) : null}
         </div>
         {plan && (plan.description ?? '') !== '' ? (
-          <p className="line-clamp-2 min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]">
+          <p
+            title={plan.description}
+            className="line-clamp-2 min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere]"
+          >
             {plan.description}
           </p>
         ) : null}
@@ -65,19 +69,7 @@ export function PlanHeader({
               ? t('planner.board.planOpen', 'open')
               : t('planner.board.planSealed', 'sealed')}
           </Badge>
-          <Badge
-            variant="outline"
-            title={
-              plan.open
-                ? editState?.hitlLocked
-                  ? editState.reason
-                  : undefined
-                : t(
-                    'planner.board.hitlLockedSealed',
-                    'Human in the loop is fixed: this plan was built from a plan file.'
-                  )
-            }
-          >
+          <Badge variant="outline">
             {plan.hitl
               ? t('planner.board.hitl', 'human in the loop')
               : t('planner.board.noHitl', 'no human in the loop')}
@@ -104,6 +96,9 @@ export function PlanHeader({
       {plan ? (
         <div className="ml-auto flex items-center gap-1.5">
           {execute}
+          {plan.open && editState?.reason ? (
+            <p className="text-xs text-muted-foreground">{editState.reason}</p>
+          ) : null}
           {plan.open ? (
             <Button
               type="button"
