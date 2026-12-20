@@ -71,6 +71,7 @@ orca-planner --store /tmp/demo-store task list
 
 The Workflows tab is a canvas editor for reusable workflows. Pick a workflow from the toolbar and a version from its version menu (**Versions** lists every saved version; picking one opens `ID@VERSION`).
 
+- **Grid**: the canvas has a faint two-line grid (fine lines every 20px, stronger ones every 100px) that follows the light and dark theme. The plan graph uses the same grid. It is not printed or exported.
 - **Palette**: tabs for Steps, Roles and saved Workflows. Click an entry to add it; a workflow becomes a sub-workflow node, a role becomes a role node.
 - **Connect**: drag from a node handle to another node. Decision nodes label each branch (for example `merged` and `retry`); a branch that goes back to an earlier node is a loop and is routed around the nodes.
 - **Sub-workflows**: open `feature-tdd` and click **Expand the sub-workflow in place** on its sub-workflow node. The child steps appear inside a dashed frame with entry and exit ports. Collapse it the same way.

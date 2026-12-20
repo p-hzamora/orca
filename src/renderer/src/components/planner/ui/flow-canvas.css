@@ -3,7 +3,8 @@
 /* React Flow, themed with Orca's tokens only. */
 .react-flow {
   --xy-background-color: var(--editor-surface);
-  --xy-background-pattern-color: var(--border);
+  --canvas-grid-minor: color-mix(in oklab, var(--border) 35%, transparent);
+  --canvas-grid-major: color-mix(in oklab, var(--border) 60%, transparent);
   --xy-edge-stroke: var(--ring);
   --xy-edge-stroke-selected: var(--callout-note);
   --xy-connectionline-stroke: var(--callout-important);
