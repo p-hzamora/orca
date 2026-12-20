@@ -113,7 +113,7 @@ function NewPlanBody({
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${ids}-id`}>{t('planner.new.planId', 'Plan ID')}</Label>
+          <Label htmlFor={`${ids}-id`}>{t('planner.newPlan.name', 'Plan ID')}</Label>
           <Input
             id={`${ids}-id`}
             autoComplete="off"
@@ -131,7 +131,9 @@ function NewPlanBody({
           ) : null}
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${ids}-name`}>{t('planner.new.name', 'Name (optional)')}</Label>
+          <Label htmlFor={`${ids}-name`}>
+            {t('planner.newPlan.optionalName', 'Name (optional)')}
+          </Label>
           <Input
             id={`${ids}-name`}
             autoComplete="off"
@@ -141,7 +143,7 @@ function NewPlanBody({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${ids}-description`}>
-            {t('planner.new.description', 'Description (optional)')}
+            {t('planner.newPlan.optionalDescription', 'Description (optional)')}
           </Label>
           <Textarea
             id={`${ids}-description`}
