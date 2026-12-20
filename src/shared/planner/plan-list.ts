@@ -6,6 +6,8 @@ export type PlanSummary = {
   hitl: boolean
   task_count: number
   finished_count: number
+  name?: string
+  description?: string
 }
 
 function parseSummary(value: unknown): PlanSummary | null {
@@ -24,7 +26,9 @@ function parseSummary(value: unknown): PlanSummary | null {
     open: value.open,
     hitl: value.hitl,
     task_count: value.task_count,
-    finished_count: value.finished_count
+    finished_count: value.finished_count,
+    name: typeof value.name === 'string' ? value.name : '',
+    description: typeof value.description === 'string' ? value.description : ''
   }
 }
 

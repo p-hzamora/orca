@@ -115,6 +115,9 @@ export type PlanTask = {
 /** The result of `plan show`: the plan's tasks and the links between them. */
 export type Plan = {
   id: string
+  /** Empty when unset; absent from an older engine. */
+  name?: string
+  description?: string
   hitl: boolean
   order: string[]
   links: PlanLinkJson[]
