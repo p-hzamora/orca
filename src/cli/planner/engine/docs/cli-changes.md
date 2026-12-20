@@ -59,10 +59,9 @@ Refusals of `plan delete` fire in this order: `unknown_plan`, `plan_step_active`
 | `plan_finished` | error code | Every task is finished: the plan is history. Repeat with `--force`. |
 | `plan_bound` | error code | The plan is bound to a coordinator workspace (`plan bind` raises it too for another workspace). Repeat with `--force` on `plan delete`; the receipt is removed. |
 | `plan_sealed` | error code | A `plan edit` of a plan compiled from a file. |
-| `task_started` | error code | A `plan edit --hitl`/`--no-hitl` change when a task of the plan has a step claimed, delivered or decided. |
 | `workflow_gate` | error code | A `plan edit --no-hitl` while an open decision has no `resolve` rule and no agent; `error.metadata.decisions` lists them. |
 | `confirmation_required` | error code | A `plan delete` without `--yes`, exit 2; `error.metadata` holds the counts. |
 | `task_in_plan` | error code | A `task delete` of a task in a plan. The message and next steps now name `plan delete PLAN_ID`. |
-| `task_started` | error code | A `task edit` after a claim, evidence or a resolved decision; the message gives the reason. |
+| `task_started` | error code | A `task edit`, or a `plan edit` that changes `hitl`, after a claim, evidence or a resolved decision; the message gives the reason. |
 | `plan_sealed` | error code | A `task edit` of a task whose plan was compiled from a plan file: edit the file and compile a new plan. |
 | `invalid_plan` | error code | A `task edit` with a workflow that does not produce every output a link names, or `--param` with no workflow. Nothing changes; `error.metadata.errors` lists each problem. |
