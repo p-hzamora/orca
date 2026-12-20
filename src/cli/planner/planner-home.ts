@@ -34,8 +34,9 @@ export async function plannerHomeEnv(
   legacyHome: string = join(homedir(), '.orca-planner')
 ): Promise<Record<string, string>> {
   const central = { [PLANNER_CENTRAL_ENV]: '1' }
-  if (env.ORCA_PLANNER_HOME?.trim()) {
-    return central
+  const explicit = env.ORCA_PLANNER_HOME?.trim()
+  if (explicit) {
+    return { ...central, ORCA_PLANNER_HOME: explicit }
   }
   const target = join(userDataPath, 'planner')
   if (!(await exists(target)) && (await exists(legacyHome))) {
