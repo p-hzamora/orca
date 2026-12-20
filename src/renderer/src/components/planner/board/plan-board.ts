@@ -18,6 +18,8 @@ export type PlanCard = {
   /** Other tasks of the plan a pending step of this one still waits on, in plan order. */
   readonly waitsFor: readonly string[]
   readonly needsYou: number
+  /** Absolute project folder the task runs in; absent for a task without one. */
+  readonly project?: string
 }
 
 function statusCounts(
@@ -108,6 +110,7 @@ export function planCards(plan: Plan | undefined, summaries: readonly TaskSummar
     const planTask = plan?.tasks[id]
     const counts = statusCounts(summary, planTask)
     const total = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0)
+    const project = planTask?.project ?? summary?.project
     return {
       id,
       column: taskColumn(summary, planTask),
@@ -117,7 +120,8 @@ export function planCards(plan: Plan | undefined, summaries: readonly TaskSummar
       total,
       nextStep: planTask?.next_step ?? summary?.next_step ?? '',
       waitsFor: plan ? waitsFor(plan, id) : [],
-      needsYou: summary?.waiting.length ?? 0
+      needsYou: summary?.waiting.length ?? 0,
+      ...(project ? { project } : {})
     }
   })
 }

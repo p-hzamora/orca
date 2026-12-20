@@ -17,9 +17,10 @@ import {
   type PlannerInfo,
   type PlannerRunReply,
   type PlannerRunRequest,
-  type PlannerSettings
+  type PlannerSettings,
+  type PlannerStoreOrigin
 } from '../../../shared/planner/planner-channels'
-import type { CliError } from '../../../shared/planner/planner-types'
+import type { CliError, FileEntry } from '../../../shared/planner/planner-types'
 
 const FILE_TOKEN = /^@file:(.+)$/
 const DEFAULT_TIMEOUT_MS = 60_000
@@ -98,11 +99,21 @@ export async function runPlannerCli(
   signal?: AbortSignal
 ): Promise<PlannerRunReply> {
   const started = Date.now()
-  const ms = (): number => Date.now() - started
   const checked = checkCliRequest(req)
   if (!checked.ok) {
-    return { ok: false, error: checked.error, ms: ms() }
+    return { ok: false, error: checked.error, ms: Date.now() - started }
   }
+  return runCheckedPlannerCli(checked, settings, signal)
+}
+
+/** Runs argv the main process built itself (never renderer input), so the UI allow-list does not apply. */
+export async function runCheckedPlannerCli(
+  checked: { argv: string[]; files: Record<string, FileEntry>; project?: string },
+  settings: PlannerSettings,
+  signal?: AbortSignal
+): Promise<PlannerRunReply> {
+  const started = Date.now()
+  const ms = (): number => Date.now() - started
   const hasFiles = Object.keys(checked.files).length > 0
   const dir = hasFiles ? await mkdtemp(path.join(tmpdir(), 'orca-planner-ui-')) : null
   try {
@@ -119,7 +130,11 @@ export async function runPlannerCli(
       const match = FILE_TOKEN.exec(arg)
       return match && dir ? path.join(dir, match[1]) : arg
     })
-    const launch = resolveLaunch(settings, [...args, '--json'])
+    const launch = resolveLaunch(settings, [
+      ...(checked.project ? ['--project', checked.project] : []),
+      ...args,
+      '--json'
+    ])
     const { stdout, stderr, failure } = await exec(
       launch,
       settings.projectFolder ?? undefined,
@@ -142,9 +157,21 @@ export async function runPlannerCli(
   }
 }
 
-/** The CLI version and project store, or why neither can be read. */
+function storeOriginOf(settings: PlannerSettings): PlannerStoreOrigin {
+  if (process.env.ORCA_PLANNER_STORE?.trim() || process.env.ORCA_PLANNER_HOME?.trim()) {
+    return 'env'
+  }
+  return settings.storeFolder ? 'setting' : 'default'
+}
+
+/** The folder holding the plans the engine reads and writes for the Planner page. */
+export async function readPlannerStorePath(): Promise<string | null> {
+  return plannerStorePath(await plannerHomeEnv(app.getPath('userData')))
+}
+
+/** The CLI version and plan store, or why neither can be read. */
 export async function readPlannerInfo(settings: PlannerSettings): Promise<PlannerInfo> {
-  const base = { cliPath: settings.cliPath, projectFolder: settings.projectFolder }
+  const base = { cliPath: settings.cliPath, storeOrigin: storeOriginOf(settings) }
   const launch = resolveLaunch(settings, ['--version'])
   const { stdout, failure } = await exec(
     launch,
@@ -167,9 +194,7 @@ export async function readPlannerInfo(settings: PlannerSettings): Promise<Planne
     ...base,
     available: true,
     version,
-    storePath:
-      plannerStorePath(await plannerHomeEnv(app.getPath('userData'))) ??
-      (settings.projectFolder ? path.join(settings.projectFolder, '.orca-planner') : null)
+    storePath: await readPlannerStorePath()
   }
 }
 

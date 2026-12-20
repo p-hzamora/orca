@@ -14,6 +14,7 @@ export type PlanViewSource =
 
 export type PlanViewTask = {
   readonly id: string
+  readonly project?: string
   readonly steps: readonly { readonly id: string; readonly status: StepStatus }[]
 }
 
@@ -48,6 +49,7 @@ async function loadSealed(planId: string): Promise<PlanViewState> {
       sealed: !plan.open,
       tasks: taskIds.map((id) => ({
         id,
+        ...(plan.tasks[id]?.project ? { project: plan.tasks[id].project } : {}),
         steps: Object.entries(plan.tasks[id]?.steps ?? {}).map(([stepId, step]) => ({
           id: stepId,
           status: step.status

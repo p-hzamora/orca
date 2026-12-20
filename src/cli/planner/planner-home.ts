@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { cp, rename, rm, stat } from 'node:fs/promises'
+import { cp, readFile, rename, rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 
 async function exists(path: string): Promise<boolean> {
   return stat(path).then(
@@ -27,7 +27,21 @@ async function importStore(legacyHome: string, target: string): Promise<void> {
 /** Tells the engine that Orca started it, so plans, tasks and evidence default to ORCA_PLANNER_HOME. */
 export const PLANNER_CENTRAL_ENV = 'ORCA_PLANNER_CENTRAL'
 
-/** Env that keeps the engine's stores in Orca's data directory; an explicit ORCA_PLANNER_HOME wins. */
+/** The store folder chosen on the Planner page, kept in the settings file the page writes; null when unset or unreadable. */
+async function chosenStoreFolder(userDataPath: string): Promise<string | null> {
+  try {
+    const raw: unknown = JSON.parse(
+      await readFile(join(userDataPath, 'planner', 'settings.json'), 'utf8')
+    )
+    const folder =
+      typeof raw === 'object' && raw !== null && 'storeFolder' in raw ? raw.storeFolder : null
+    return typeof folder === 'string' && isAbsolute(folder) ? folder : null
+  } catch {
+    return null
+  }
+}
+
+/** Env that keeps the engine's stores in Orca's data directory; an explicit ORCA_PLANNER_HOME wins, then the folder chosen on the Planner page. */
 export async function plannerHomeEnv(
   userDataPath: string,
   env: NodeJS.ProcessEnv = process.env,
@@ -37,6 +51,10 @@ export async function plannerHomeEnv(
   const explicit = env.ORCA_PLANNER_HOME?.trim()
   if (explicit) {
     return { ...central, ORCA_PLANNER_HOME: explicit }
+  }
+  const chosen = await chosenStoreFolder(userDataPath)
+  if (chosen) {
+    return { ...central, ORCA_PLANNER_HOME: chosen }
   }
   const target = join(userDataPath, 'planner')
   if (!(await exists(target)) && (await exists(legacyHome))) {

@@ -6,14 +6,14 @@ import { isRecord } from '../../../shared/planner/planner-guards'
 const RECEIPT = /^plan-.+\.json$/
 
 /**
- * The plans bound to an Orca workspace in the project's plan store: the receipts `plan bind`
- * and `orca start PLAN_ID` save under `.orca-planner/workspaces/`. Unreadable receipts are skipped.
+ * The plans bound to an Orca workspace in the plan store: the receipts `plan bind` and
+ * `orca start PLAN_ID` save under `workspaces/` of the store folder. Unreadable receipts are skipped.
  */
-export async function readPlanBindings(projectFolder: string | null): Promise<PlanBinding[]> {
-  if (!projectFolder) {
+export async function readPlanBindings(storeFolder: string | null): Promise<PlanBinding[]> {
+  if (!storeFolder) {
     return []
   }
-  const dir = path.join(projectFolder, '.orca-planner', 'workspaces')
+  const dir = path.join(storeFolder, 'workspaces')
   const names = await readdir(dir).catch(() => [])
   const bindings: PlanBinding[] = []
   for (const name of names.filter((n) => RECEIPT.test(n))) {
@@ -24,7 +24,13 @@ export async function readPlanBindings(projectFolder: string | null): Promise<Pl
         typeof receipt.plan_id === 'string' &&
         typeof receipt.worktree === 'string'
       ) {
-        bindings.push({ plan: receipt.plan_id, worktree: receipt.worktree })
+        bindings.push({
+          plan: receipt.plan_id,
+          worktree: receipt.worktree,
+          ...(typeof receipt.project === 'string' && receipt.project !== ''
+            ? { project: receipt.project }
+            : {})
+        })
       }
     } catch {
       // A receipt being written or hand-edited is skipped until it parses.

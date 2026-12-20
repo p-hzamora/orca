@@ -14,6 +14,8 @@ import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 import { SubmitButton } from '../ui/SubmitButton'
 import { run, toCliError } from '../lib/planner-client'
+import { useProjectField } from '../lib/use-project-field'
+import { ProjectSelect } from '../ui/ProjectSelect'
 import { toastOk } from '../lib/toasts'
 import { PLANNER_ID_PATTERN } from './plan-id'
 
@@ -52,6 +54,7 @@ function NewPlanBody({
   const [id, setId] = useState('')
   const [hitl, setHitl] = useState(true)
   const [touched, setTouched] = useState(false)
+  const projectField = useProjectField()
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const problem = !PLANNER_ID_PATTERN.test(id)
@@ -69,7 +72,9 @@ function NewPlanBody({
     setBusy(true)
     setFailure(null)
     try {
-      await run(['plan', 'create', id, hitl ? '--hitl' : '--no-hitl', '--yes'])
+      await run(['plan', 'create', id, hitl ? '--hitl' : '--no-hitl', '--yes'], {
+        project: projectField.value || undefined
+      })
       toastOk(t('planner.newPlan.created', 'Created plan {{value0}}', { value0: id }))
       onCreated(id)
       onClose()
@@ -112,6 +117,18 @@ function NewPlanBody({
               {shown}
             </p>
           ) : null}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${ids}-project`}>{t('planner.project.label', 'Project')}</Label>
+          <ProjectSelect
+            id={`${ids}-project`}
+            value={projectField.value}
+            onChange={projectField.setValue}
+            onChooseFolder={projectField.chooseFolder}
+            choices={projectField.choices}
+            extra={projectField.extra}
+          />
+          {projectField.pickError ? <DialogError>{projectField.pickError}</DialogError> : null}
         </div>
         <div className="flex items-center gap-2">
           <Checkbox

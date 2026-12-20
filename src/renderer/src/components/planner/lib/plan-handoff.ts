@@ -22,15 +22,13 @@ export function planIdFrom(text: string): string {
 }
 
 /**
- * Before the workspace exists: points the Planner at the chosen project folder, so the board and
- * the agent share one plan store, and creates the empty plan. Throws the CLI's error.
+ * Before the workspace exists: creates the empty plan with the chosen project, so its tasks run
+ * there. The plan lives in the Orca-wide store, so the board needs no setting. Throws the CLI's error.
  */
 export async function preparePlannerPlan(handoff: PlannerHandoff): Promise<void> {
-  const settings = await window.api.planner.settings.get()
-  if (settings.projectFolder !== handoff.projectFolder) {
-    await window.api.planner.settings.set({ projectFolder: handoff.projectFolder })
-  }
-  await run(['plan', 'create', handoff.planId, handoff.hitl ? '--hitl' : '--no-hitl', '--yes'])
+  await run(['plan', 'create', handoff.planId, handoff.hitl ? '--hitl' : '--no-hitl', '--yes'], {
+    project: handoff.projectFolder
+  })
 }
 
 /** Once the workspace exists: records it as the plan's coordinator workspace. */

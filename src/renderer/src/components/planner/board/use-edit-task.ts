@@ -10,7 +10,7 @@ const DEFAULT_PORTS: { run: Run } = { run }
 
 /** The draft request and the submit phase of the Edit task dialog. */
 export function useEditTask(
-  task: { id: string; request: string },
+  task: { id: string; request: string; project?: string },
   handlers: {
     onSaved: (result: TaskEditResult) => void
     onRefused: (refusal: TaskEditRefusal) => void
@@ -20,10 +20,13 @@ export function useEditTask(
   view: EditTaskView
   draft: string
   setDraft: (value: string) => void
+  project: string
+  setProject: (value: string) => void
   submit: () => void
 } {
   const t = useTranslate()
   const [draft, setDraftText] = useState(task.request)
+  const [project, setProject] = useState(task.project ?? '')
   const [view, setView] = useState<EditTaskView>({ phase: 'editing' })
   const { onSaved, onRefused } = handlers
   // A result that lands after the dialog closed must not run its handlers.
@@ -49,7 +52,12 @@ export function useEditTask(
       return
     }
     setView({ phase: 'saving' })
-    void editTask(task.id, draft, ports).then((outcome) => {
+    void editTask(
+      task.id,
+      draft,
+      ports,
+      project !== '' && project !== task.project ? project : undefined
+    ).then((outcome) => {
       if (!live.current) {
         return
       }
@@ -62,7 +70,7 @@ export function useEditTask(
         setView({ phase: 'failed', error: outcome.error })
       }
     })
-  }, [draft, task.id, ports, t, onSaved, onRefused])
+  }, [draft, project, task.id, task.project, ports, t, onSaved, onRefused])
 
-  return { view, draft, setDraft, submit }
+  return { view, draft, setDraft, project, setProject, submit }
 }

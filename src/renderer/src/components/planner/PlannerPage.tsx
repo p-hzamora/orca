@@ -9,10 +9,15 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { registerWindowCloseGuard } from '@/app-shell/shutdown/window-close-request-coordinator'
 import { DevLog } from './DevLog'
+import type { CliError } from '../../../../shared/planner/planner-types'
 import { InstallEmptyState, type PlannerPathsDraft } from './InstallEmptyState'
 import { useDevMode } from './lib/dev-mode'
 import { hydrateSettingsCache } from './lib/settings-cache'
 import { onPlannerLanding, takePlannerLanding } from './lib/planner-landing'
+import { useStoreImport } from './lib/store-import'
+import { toastOk } from './lib/toasts'
+import { ImportStoreDialog } from './ui/ImportStoreDialog'
+import { StoreBar } from './ui/StoreBar'
 import { PLANNER_TABS, type PlannerTabId } from './planner-tabs'
 import { usePlannerInfo } from './usePlannerInfo'
 import { confirmDiscardPlannerChanges, guardPlannerLeave } from './lib/unsaved-changes'
@@ -49,15 +54,75 @@ export default function PlannerPage(): React.JSX.Element {
   }, [])
   useEffect(() => registerWindowCloseGuard(confirmDiscardPlannerChanges), [])
 
+  const ready = info?.available === true
   const savePaths = async (draft: PlannerPathsDraft): Promise<void> => {
-    await window.api.planner.settings.set({
-      cliPath: draft.cliPath,
-      projectFolder: draft.projectFolder.trim() === '' ? null : draft.projectFolder
-    })
+    await window.api.planner.settings.set({ cliPath: draft.cliPath })
     refetch()
   }
 
-  const ready = info?.available === true
+  const storeImport = useStoreImport(refetch)
+  const [storeBusy, setStoreBusy] = useState(false)
+  const [storeError, setStoreError] = useState<CliError | undefined>(undefined)
+  const [importOpen, setImportOpen] = useState(false)
+  const [dismissed, setDismissed] = useState<string[] | undefined>(undefined)
+  const [imported, setImported] = useState(false)
+  const storePath = info?.storePath ?? null
+  useEffect(() => {
+    let live = true
+    window.api.planner.settings
+      .get()
+      .then((settings) => live && setDismissed(settings.importDismissed))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [storePath])
+
+  const saveStore = async (storeFolder: string | null): Promise<void> => {
+    setStoreBusy(true)
+    setStoreError(undefined)
+    try {
+      await window.api.planner.settings.set({ storeFolder })
+      refetch()
+      toastOk(t('planner.store.changed', 'Plan store changed'))
+    } catch (failure) {
+      setStoreError({ code: 'bridge_error', message: String(failure) })
+    } finally {
+      setStoreBusy(false)
+    }
+  }
+
+  const changeStore = async (): Promise<void> => {
+    if (!(await confirmDiscardPlannerChanges())) {
+      return
+    }
+    const picked = await window.api.planner.pickFolder()
+    if (picked !== null) {
+      await saveStore(picked)
+    }
+  }
+
+  const resetStore = async (): Promise<void> => {
+    if (await confirmDiscardPlannerChanges()) {
+      await saveStore(null)
+    }
+  }
+
+  const dismissHint = (): void => {
+    if (storePath === null) {
+      return
+    }
+    const next = [...(dismissed ?? []), storePath]
+    setDismissed(next)
+    window.api.planner.settings.set({ importDismissed: next }).catch(() => undefined)
+  }
+  const showHint =
+    ready &&
+    dismissed !== undefined &&
+    storePath !== null &&
+    !imported &&
+    !dismissed.includes(storePath)
+
   return (
     <RailPage as="main" aria-label={t('planner.title', 'Planner')}>
       <Tabs
@@ -133,24 +198,57 @@ export default function PlannerPage(): React.JSX.Element {
           </div>
         ) : info && !ready ? (
           <InstallEmptyState
-            key={`${info.cliPath}|${info.projectFolder ?? ''}`}
+            key={info.cliPath}
             reason={info.reason === 'failed' ? 'failed' : 'missing'}
             guidance={info.guidance}
             cliPath={info.cliPath}
-            projectFolder={info.projectFolder}
             onRetry={refetch}
             onSave={savePaths}
           />
         ) : (
-          PLANNER_TABS.map(({ id, Panel }) => (
-            <TabsContent key={id} value={id} className="flex min-h-0 flex-col">
-              <Suspense fallback={null}>
-                <Panel />
-              </Suspense>
-            </TabsContent>
-          ))
+          <>
+            <StoreBar
+              storePath={storePath}
+              storeOrigin={info?.storeOrigin ?? 'default'}
+              busy={storeBusy}
+              onChange={changeStore}
+              onReset={resetStore}
+              onImport={() => {
+                storeImport.reset()
+                setImportOpen(true)
+              }}
+              error={storeError}
+            />
+            {showHint ? (
+              <aside className="flex items-center gap-2 border-b border-border px-(--rail-page-gutter) py-1.5 text-xs text-muted-foreground">
+                <p className="min-w-0 flex-1">
+                  {t('planner.store.hint', 'Plans from an older project folder can be imported.')}
+                </p>
+                <Button type="button" variant="ghost" size="toolbar" onClick={dismissHint}>
+                  {t('planner.store.hintDismiss', 'Dismiss import hint')}
+                </Button>
+              </aside>
+            ) : null}
+            {PLANNER_TABS.map(({ id, Panel }) => (
+              <TabsContent key={id} value={id} className="flex min-h-0 flex-col">
+                <Suspense fallback={null}>
+                  <Panel key={storePath ?? ''} />
+                </Suspense>
+              </TabsContent>
+            ))}
+          </>
         )}
       </Tabs>
+      <ImportStoreDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        state={storeImport.state}
+        onChoose={() => void storeImport.choose()}
+        onApply={(skipClashes) => {
+          setImported(true)
+          void storeImport.apply(skipClashes)
+        }}
+      />
       {dev.on ? <DevLog /> : null}
       <DiscardChangesDialog />
     </RailPage>
