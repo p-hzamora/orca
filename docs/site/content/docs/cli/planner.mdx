@@ -31,6 +31,34 @@ orca planner orca start csv-import --yes
 
 `orca planner orca start` creates one top-level Orca worktree for the plan, launches a coordinator agent in it, and lets the coordinator dispatch each ready step to a worker. Plans, tasks and evidence live in the `planner` folder of Orca's data directory (see [Where plans live](#where-plans-live)); project workflow files stay in `.orca-planner/` in the project. The engine ships no workflows: write your own, or start from the `feature-tdd` example in the engine's `examples/` folder. The full command and file reference is the engine's `docs/cheatsheet.md`.
 
+## Name, describe and edit a plan
+
+A plan can carry an optional name and description. Give them at creation, and read them back with `plan show` and `plan list` (both always include `name` and `description` in `--json`, empty when unset; plans saved before this existed load with both empty):
+
+```bash
+orca planner plan create csv-import --name "CSV import" --description "Bulk import of customer files" --hitl --yes
+orca planner plan list
+```
+
+Repeating `plan create` with the same name and description reports `unchanged`; a different name, description or `--hitl` setting is `plan_exists`.
+
+Change an open plan with `plan edit`. Omitted options keep their value, and the plan ID never changes:
+
+```bash
+orca planner plan edit csv-import --description "Bulk import, v2" --yes
+orca planner plan edit csv-import --no-hitl --yes
+```
+
+`--hitl` or `--no-hitl` applies to every task of the plan, so the plan and its tasks stay equal. An empty `--name ""` or `--description ""` clears the value. With no option, the command exits 2 with `invalid_usage`. Repeating an edit reports `unchanged` and writes nothing.
+
+`plan edit` refuses, and changes nothing, when:
+
+- the plan is compiled from a file (`plan_sealed`); edit the plan file, delete the plan and compile it again;
+- you change `hitl` and a task already has a step claimed, delivered or decided (`task_started`); a name or description edit is still allowed then;
+- you pass `--no-hitl` while a decision has no `resolve` rule and no `by: agent` (`workflow_gate`); give each one, or keep `--hitl`.
+
+Run through Orca the command is `orca planner plan edit`; the bundled guides (`orca skills get orca-planner`) describe it for agents. Behaviour is covered by the engine's `test_plan_edit.py` and `test_plan_legacy_load.py` (file and SQLite stores), and was checked by hand on a scratch store with `--store`.
+
 ## Where plans live
 
 Run through Orca (`orca planner`, or the Planner page), plans, tasks and evidence go to one Orca-wide store, whatever folder you run from. The store is the `planner` folder of Orca's data directory: `~/.config/orca/planner` on Linux, `~/Library/Application Support/orca/planner` on macOS, `%APPDATA%\orca\planner` on Windows. So `orca planner plan list` prints the same plans from any directory. An existing `~/.orca-planner` is copied there once and left in place.
