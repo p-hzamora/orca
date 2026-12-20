@@ -1,6 +1,4 @@
 import {
-  Background,
-  BackgroundVariant,
   ConnectionMode,
   Controls,
   ReactFlow,
@@ -22,6 +20,7 @@ import type { GroupLayout } from '../model/subflow-group'
 import type { PageSpec } from '../page/page'
 import { usePickBox, useFraming } from '../model/use-canvas-gestures'
 import { canvasAriaLabels } from '../../ui/canvas-aria'
+import { CanvasGrid } from '../../ui/FlowGrid'
 import { buildNodes } from '../model/canvas-nodes'
 import { buildEdges } from '../model/canvas-edges'
 import { isTerminal, pageOutline, terminalPlaces, type FlowNode } from '../model/canvas-places'
@@ -77,6 +76,8 @@ type Props = {
   terminalText?: TerminalText
   /** Share's scene reader, the picked nodes and the group menu request. */
   extras?: CanvasExtras
+  /** A pointer press on the canvas. React Flow swallows the press's later events, so popovers outside it cannot see an outside click. */
+  onPress?: () => void
 }
 
 export function FlowCanvas(props: Props): React.JSX.Element {
@@ -355,7 +356,10 @@ function Canvas(props: Props): React.JSX.Element {
       role="region"
       aria-label={t('planner.workflows.canvas.label', 'Workflow canvas')}
       className="relative size-full"
-      onPointerDownCapture={pickBox}
+      onPointerDownCapture={(event) => {
+        props.onPress?.()
+        pickBox(event)
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <ReactFlow
@@ -396,22 +400,7 @@ function Canvas(props: Props): React.JSX.Element {
         // Shift-click and Ctrl-click toggle a node in the group; Shift-drag still draws a box.
         multiSelectionKeyCode={['Shift', 'Control', 'Meta']}
       >
-        {/* Canvas grid: fine cells, with a stronger line every fifth one. */}
-        <Background
-          id="grid-minor"
-          variant={BackgroundVariant.Lines}
-          gap={20}
-          className="print:hidden"
-        />
-        <Background
-          id="grid-major"
-          variant={BackgroundVariant.Lines}
-          gap={100}
-          color="var(--border)"
-          // The second layer must not paint over the first.
-          bgColor="transparent"
-          className="print:hidden"
-        />
+        <CanvasGrid />
         <Controls showInteractive={false} position="bottom-right" className="print:hidden" />
         <Legend />
         <AlignGuides />
