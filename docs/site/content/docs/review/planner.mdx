@@ -26,7 +26,7 @@ Click **Save**, then **Try again**. The page no longer needs a project folder: i
 
 The **Plan store** bar at the top of the Planner tab shows **Location**, the folder that holds every plan, and **Source**: _Default_ (the `planner` folder of Orca's data directory), _Chosen in Orca_, or _Set by the environment_.
 
-- **Change...** opens a folder picker. The page then lists the plans of the new folder. Nothing is moved or deleted in either folder. The terminal `orca planner` follows the same choice, so a plan made from the CLI in any folder shows on the page.
+- **Change...** opens a folder picker. The page then lists the plans of the new folder. Nothing is moved or deleted in either folder. Your workflows and steps stay in the default folder, so they still show. The terminal `orca planner` follows the same choice, so a plan made from the CLI in any folder shows on the page.
 - **Reset to default** goes back to the default folder.
 - If `ORCA_PLANNER_STORE` or `ORCA_PLANNER_HOME` is set when Orca starts, the path is read-only and the bar says so.
 - **Import plans...** brings in the old plans of a project. Choose the project folder (or its `.orca-planner`); the dialog shows how many plans are new, how many are already in the store, and any clash (same ID, different content, with both projects named). **Import** copies; **Import the rest, skip clashes** copies all but the clashes. The source folder is only read. Importing again changes nothing. A dismissible hint offers this once.
