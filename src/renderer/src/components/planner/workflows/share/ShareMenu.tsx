@@ -1,14 +1,7 @@
 import { Copy, FileImage, FileText, PenTool, Share2, type LucideIcon } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger
-} from '@/components/ui/dialog'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTranslate } from '@/i18n/use-translate'
 import { toastError, toastOk } from '../../lib/toasts'
@@ -76,6 +69,7 @@ export function ShareMenu(props: ShareMenuProps): React.JSX.Element {
   const { saver = browserFileSaver, clipboard = browserClipboard } = props
   const t = useTranslate()
   const [scale, setScale] = useState<ExportScale>(4)
+  const titleId: string = useId()
 
   const failed = (what: string, error: unknown): void =>
     toastError({
@@ -154,8 +148,8 @@ export function ShareMenu(props: ShareMenuProps): React.JSX.Element {
   const copyPngLabel = t('planner.workflows.share.copyPng', 'Copy PNG')
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <Button
           variant="outline"
           size="toolbar"
@@ -165,14 +159,23 @@ export function ShareMenu(props: ShareMenuProps): React.JSX.Element {
           <Share2 />
           <span className="hidden lg:inline">{t('planner.workflows.share.button', 'Share')}</span>
         </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t('planner.workflows.share.title', 'Share diagram')}</DialogTitle>
-          <DialogDescription>
+      </PopoverTrigger>
+      <PopoverContent
+        tone="panel"
+        side="bottom"
+        align="end"
+        collisionPadding={8}
+        aria-labelledby={titleId}
+        className="flex w-96 max-w-[calc(100vw-1rem)] flex-col gap-3 p-3"
+      >
+        <div className="flex flex-col gap-1">
+          <p id={titleId} className="text-sm font-semibold">
+            {t('planner.workflows.share.title', 'Share diagram')}
+          </p>
+          <p className="text-sm text-muted-foreground">
             {t('planner.workflows.share.description', 'The diagram as it is laid out now')}
-          </DialogDescription>
-        </DialogHeader>
+          </p>
+        </div>
         <div className="flex flex-col gap-1">
           <h3 className="text-xs font-medium text-muted-foreground">
             {t('planner.workflows.share.downloadAs', 'Download as')}
@@ -238,7 +241,7 @@ export function ShareMenu(props: ShareMenuProps): React.JSX.Element {
             />
           </ul>
         </div>
-      </DialogContent>
-    </Dialog>
+      </PopoverContent>
+    </Popover>
   )
 }
