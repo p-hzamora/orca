@@ -36078,7 +36078,16 @@
       "openWorkflow": "Open this workflow",
       "planOpenHelp": "You can still add and edit tasks.",
       "planSealedHelp": "Built from a plan file: its tasks and links are fixed.",
-      "hitlFixed": "Chosen when the plan is created."
+      "editPlan": "Edit plan",
+      "editPlanTitle": "Edit plan {{value0}}",
+      "editPlanBody": "Change the name, the description or whether a person is in the loop.",
+      "planName": "Name",
+      "planDescription": "Description",
+      "hitlLabel": "Human in the loop",
+      "planEditSaving": "Saving…",
+      "planEditSave": "Save",
+      "planSealedReadOnly": "Built from a plan file: its name, description and settings are fixed.",
+      "hitlLockedStarted": "Human in the loop cannot change once a task has started."
     },
     "brief": {
       "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
@@ -36848,11 +36857,13 @@
       "resize": "Resize {{value0}}"
     },
     "newPlan": {
-      "idTaken": "A plan with this name already exists.",
+      "idTaken": "A plan with this ID already exists.",
       "created": "Created plan {{value0}}",
       "title": "New plan",
-      "description": "Name the plan, then add its tasks.",
-      "name": "Plan name",
+      "description": "Give the plan an ID, then add its tasks.",
+      "name": "Plan ID",
+      "optionalName": "Name (optional)",
+      "optionalDescription": "Description (optional)",
       "submit": "Create"
     },
     "store": {
