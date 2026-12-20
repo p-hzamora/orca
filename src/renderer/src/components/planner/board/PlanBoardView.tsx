@@ -226,6 +226,7 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
             plan={summary}
             cards={cards}
             onDeletePlan={() => setDeletingPlan(true)}
+            onPlanEdited={() => void board.refetchAll()}
             execute={
               selectedPlanId ? (
                 <ExecutePlan

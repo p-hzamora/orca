@@ -17,6 +17,7 @@ import { StepDrawer } from './StepDrawer'
 import type { BoardState } from './use-board'
 import { useBoardCards } from './use-board-cards'
 import { useEditGate } from './use-edit-gate'
+import { planLabel } from './plan-label'
 
 type Translate = ReturnType<typeof useTranslate>
 
@@ -68,6 +69,8 @@ export function PlannerBoardView({
   const openPlanId =
     board.plans.find((p) => p.plan_id === board.selectedPlanId && p.open)?.plan_id ?? null
 
+  const selectedPlan = board.plans.find((p) => p.plan_id === board.selectedPlanId)
+
   const view = useBoardCards({ task, instancePath, search })
   const nested = view.instanceList.length > 1
   const taskEvents = events.data?.events
@@ -93,7 +96,9 @@ export function PlannerBoardView({
           <Button type="button" variant="ghost" size="toolbar" onClick={onBack}>
             <ArrowLeft className="size-3.5" aria-hidden />
             <span className="max-w-48 truncate font-mono">
-              {board.selectedPlanId ?? t('planner.board.noPlan', 'No plan')}
+              {selectedPlan
+                ? planLabel(selectedPlan)
+                : (board.selectedPlanId ?? t('planner.board.noPlan', 'No plan'))}
             </span>
             <span className="sr-only">{t('planner.planBoard.back', 'Back to the plan')}</span>
           </Button>

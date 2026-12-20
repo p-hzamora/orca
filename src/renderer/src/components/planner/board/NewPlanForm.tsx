@@ -11,6 +11,7 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import { SubmitButton } from '../ui/SubmitButton'
 import { run, toCliError } from '../lib/planner-client'
@@ -52,6 +53,8 @@ function NewPlanBody({
   const t = useTranslate()
   const ids = useId()
   const [id, setId] = useState('')
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
   const [hitl, setHitl] = useState(true)
   const [touched, setTouched] = useState(false)
   const projectField = useProjectField()
@@ -60,7 +63,7 @@ function NewPlanBody({
   const problem = !PLANNER_ID_PATTERN.test(id)
     ? t('planner.new.idInvalid', 'Use lowercase letters, digits, dots, dashes and underscores.')
     : taken.includes(id)
-      ? t('planner.newPlan.idTaken', 'A plan with this name already exists.')
+      ? t('planner.newPlan.idTaken', 'A plan with this ID already exists.')
       : null
   const shown = touched ? problem : null
 
@@ -72,9 +75,18 @@ function NewPlanBody({
     setBusy(true)
     setFailure(null)
     try {
-      await run(['plan', 'create', id, hitl ? '--hitl' : '--no-hitl', '--yes'], {
-        project: projectField.value || undefined
-      })
+      await run(
+        [
+          'plan',
+          'create',
+          id,
+          hitl ? '--hitl' : '--no-hitl',
+          ...(name !== '' ? ['--name', name] : []),
+          ...(description !== '' ? ['--description', description] : []),
+          '--yes'
+        ],
+        { project: projectField.value || undefined }
+      )
       toastOk(t('planner.newPlan.created', 'Created plan {{value0}}', { value0: id }))
       onCreated(id)
       onClose()
@@ -97,11 +109,11 @@ function NewPlanBody({
         <DialogHeader>
           <DialogTitle>{t('planner.newPlan.title', 'New plan')}</DialogTitle>
           <DialogDescription>
-            {t('planner.newPlan.description', 'Name the plan, then add its tasks.')}
+            {t('planner.newPlan.description', 'Give the plan an ID, then add its tasks.')}
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${ids}-id`}>{t('planner.newPlan.name', 'Plan name')}</Label>
+          <Label htmlFor={`${ids}-id`}>{t('planner.new.planId', 'Plan ID')}</Label>
           <Input
             id={`${ids}-id`}
             autoComplete="off"
@@ -117,6 +129,26 @@ function NewPlanBody({
               {shown}
             </p>
           ) : null}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${ids}-name`}>{t('planner.new.name', 'Name (optional)')}</Label>
+          <Input
+            id={`${ids}-name`}
+            autoComplete="off"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${ids}-description`}>
+            {t('planner.new.description', 'Description (optional)')}
+          </Label>
+          <Textarea
+            id={`${ids}-description`}
+            rows={3}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+          />
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${ids}-project`}>{t('planner.project.label', 'Project')}</Label>
