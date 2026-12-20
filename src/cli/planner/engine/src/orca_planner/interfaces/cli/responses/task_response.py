@@ -124,6 +124,7 @@ class TaskResponse(Response):
     instances: dict[str, str] = {}
     mermaid: str = ""
     paths: tuple[str, ...] = ()
+    project: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TaskSummaryResponse(Response):
@@ -137,6 +138,7 @@ class TaskSummaryResponse(Response):
     statuses: dict[str, int]
     ready: tuple[str, ...]
     waiting: tuple[str, ...]
+    project: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TaskListResponse(Response):

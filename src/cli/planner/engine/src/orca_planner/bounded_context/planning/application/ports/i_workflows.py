@@ -12,6 +12,7 @@ from orca_planner.bounded_context.planning.application.dtos.step_dto import (
     WorkerPreferenceDto,
 )
 from orca_planner.bounded_context.planning.domain.entities.gate import Gate
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.step import Binding
 from orca_planner.utils import FrozenObject
 
@@ -95,11 +96,14 @@ class IWorkflowCatalog(Protocol):
         """Record how a task built from this workflow version ended."""
         ...
 
-    def holds(self, ref: str, task_id: str) -> ReleasedDto:
-        """What release would remove. Changes nothing."""
+    def holds(self, ref: str, task_id: str, project: ProjectRef | None = None) -> ReleasedDto:
+        """What release would remove. Changes nothing.
+
+        `project` names the project whose workflow layer holds the pin; None is the invoking one.
+        """
         ...
 
-    def release(self, ref: str, task_id: str) -> ReleasedDto:
+    def release(self, ref: str, task_id: str, project: ProjectRef | None = None) -> ReleasedDto:
         """Remove this task's pin and run records of this exact version, in every store root.
 
         Returns the files that existed at that moment.

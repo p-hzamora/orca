@@ -1,5 +1,8 @@
 """Planning's view of the workflow store: compile workflows, render briefs."""
 
+from collections.abc import Callable
+from pathlib import Path
+
 from orca_planner.bounded_context.planning.application.dtos.brief_dto import (
     BriefDto,
     DecisionBriefDto,
@@ -23,6 +26,7 @@ from orca_planner.bounded_context.planning.application.ports.i_workflows import 
 from orca_planner.bounded_context.planning.domain.entities.commit_reference import (
     CommitReference,
 )
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.workflow.application.dtos.workflow_dto import RecordsDto
 from orca_planner.bounded_context.workflow.application.handlers.step_handlers import StepService
 from orca_planner.bounded_context.workflow.application.handlers.workflow_handlers import (
@@ -85,8 +89,19 @@ def to_released_dto(records: RecordsDto) -> ReleasedDto:
 
 
 class WorkflowCatalog:
-    def __init__(self, workflows: WorkflowService) -> None:
+    def __init__(
+        self,
+        workflows: WorkflowService,
+        workflows_for: Callable[[Path], WorkflowService] | None = None,
+    ) -> None:
         self.workflows = workflows
+        self.workflows_for = workflows_for
+
+    def _service(self, project: ProjectRef | None) -> WorkflowService:
+        """The workflow layers of the task's project; the invoking project's when unknown."""
+        if project is None or self.workflows_for is None:
+            return self.workflows
+        return self.workflows_for(Path(project.display))
 
     def compile(self, ref: str, params: dict[str, str]) -> CompiledWorkflowDto:
         parsed = StepRef.parse(ref)
@@ -230,17 +245,17 @@ class WorkflowCatalog:
     def record_run(self, ref: str, run: RunDto) -> None:
         self.workflows.record_run(ref, RunRecord(**run.model_dump()))
 
-    def holds(self, ref: str, task_id: str) -> ReleasedDto:
+    def holds(self, ref: str, task_id: str, project: ProjectRef | None = None) -> ReleasedDto:
         try:
-            return to_released_dto(self.workflows.holds(ref, task_id))
+            return to_released_dto(self._service(project).holds(ref, task_id))
         except OSError as error:
             raise StoreError(
                 f"Cannot read the records of task {task_id!r} for workflow {ref!r}: {error}"
             ) from error
 
-    def release(self, ref: str, task_id: str) -> ReleasedDto:
+    def release(self, ref: str, task_id: str, project: ProjectRef | None = None) -> ReleasedDto:
         try:
-            return to_released_dto(self.workflows.release(ref, task_id))
+            return to_released_dto(self._service(project).release(ref, task_id))
         except OSError as error:
             raise StoreError(
                 f"Cannot release the records of task {task_id!r} for workflow {ref!r}: {error}"

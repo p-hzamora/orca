@@ -5,7 +5,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Final
+from typing import Final, Literal
 
 from dotenv import dotenv_values
 
@@ -37,6 +37,9 @@ from orca_planner.bounded_context.planning.application.handlers.commands.delete_
 from orca_planner.bounded_context.planning.application.handlers.commands.edit_task_handler import (
     EditTaskHandler,
 )
+from orca_planner.bounded_context.planning.application.handlers.commands.import_store_handler import (
+    ImportStoreHandler,
+)
 from orca_planner.bounded_context.planning.application.handlers.commands.keep_conclusion import (
     MemoryKeeper,
 )
@@ -64,6 +67,9 @@ from orca_planner.bounded_context.planning.application.handlers.queries.parse_ha
 from orca_planner.bounded_context.planning.application.handlers.queries.plan_instructions_handler import (
     PlanInstructionsHandler,
 )
+from orca_planner.bounded_context.planning.application.handlers.queries.preview_store_import_handler import (
+    PreviewStoreImportHandler,
+)
 from orca_planner.bounded_context.planning.application.handlers.queries.show_plan_handler import (
     ShowPlanHandler,
 )
@@ -76,9 +82,11 @@ from orca_planner.bounded_context.planning.application.handlers.queries.step_bri
 from orca_planner.bounded_context.planning.application.handlers.queries.task_events_handler import (
     TaskEventsHandler,
 )
+from orca_planner.bounded_context.planning.application.ports.i_orca_defaults import IOrcaDefaults
 from orca_planner.bounded_context.planning.application.projections.plan_diagram import (
     PlanDiagramGenerator,
 )
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.worker_model import WorkerModel
 from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
     WorkerPlacement,
@@ -95,17 +103,26 @@ from orca_planner.bounded_context.planning.infrastructure.outbound.memory.memory
     LocalArtifacts,
     NoMemory,
 )
+from orca_planner.bounded_context.planning.infrastructure.outbound.orca.defaults_adapter import (
+    OrcaDefaultsAdapter,
+)
 from orca_planner.bounded_context.planning.infrastructure.outbound.orca.workers_adapter import (
     OrcaWorkersAdapter,
 )
 from orca_planner.bounded_context.planning.infrastructure.outbound.persistence.evidence_archive import (
     EvidenceArchive,
 )
+from orca_planner.bounded_context.planning.infrastructure.outbound.persistence.evidence_import_adapter import (
+    EvidenceImportAdapter,
+)
 from orca_planner.bounded_context.planning.infrastructure.outbound.persistence.file_adapter import (
     FilePlanningAdapter,
 )
 from orca_planner.bounded_context.planning.infrastructure.outbound.persistence.sqlite_adapter import (
     SQLitePlanningAdapter,
+)
+from orca_planner.bounded_context.planning.infrastructure.outbound.persistence.store_source_adapter import (
+    StoreSourceAdapter,
 )
 from orca_planner.bounded_context.planning.infrastructure.outbound.persistence.workspace_receipts_adapter import (
     WorkspaceReceiptsAdapter,
@@ -183,6 +200,13 @@ from orca_planner.bounded_context.workflow.infrastructure.outbound.yaml_workflow
 )
 from orca_planner.exceptions.planning_errors import InvalidPlacement, UnknownWorkerModel
 from orca_planner.interfaces.cli.errors import InvalidSettings, InvalidUsage
+from orca_planner.interfaces.cli.store_location import (
+    BACKENDS,
+    StoreLayers,
+    StoreLocation,
+    host_flavour,
+    resolve_store_location,
+)
 from orca_planner.shared.orca.runner import executable
 
 
@@ -211,8 +235,6 @@ class Handlers:
 
 
 CONFIG = Path(".orca-planner/config.toml")
-BACKENDS = ("file", "sqlite")
-DEFAULT_STORES = {"file": ".orca-planner", "sqlite": ".orca-planner/plans.sqlite3"}
 
 
 def config_path(project: Path | None) -> Path:
@@ -582,10 +604,70 @@ def build_memory(*, project: Path | None = None) -> MemoryKeeper:
     return MemoryKeeper(store, LocalArtifacts())
 
 
-def make_storage(backend: str, store: Path) -> FilePlanningAdapter | SQLitePlanningAdapter:
+def make_storage(
+    backend: str, store: Path, *, read_only: bool = False
+) -> FilePlanningAdapter | SQLitePlanningAdapter:
     if backend == "sqlite":
-        return SQLitePlanningAdapter(store)
-    return FilePlanningAdapter(store)
+        return SQLitePlanningAdapter(store, read_only=read_only)
+    return FilePlanningAdapter(store, read_only=read_only)
+
+
+@dataclass(frozen=True)
+class ImportSource:
+    """A store to import from: its backend, location and the project it belongs to, if any."""
+
+    backend: Backend
+    store: Path
+    project: Path | None
+
+
+_STORE_ENV = (
+    "ORCA_PLANNER_BACKEND",
+    "ORCA_PLANNER_STORE",
+    "ORCA_PLANNER_HOME",
+    "ORCA_PLANNER_CENTRAL",
+)
+
+
+def _flavour_for_paths() -> Literal["posix", "windows"]:
+    return "windows" if host_flavour() == "windows" else "posix"
+
+
+def resolve_import_source(path: Path, backend: str | None) -> ImportSource:
+    """Work out which store `path` names: a project folder, its `.orca-planner`, or a bare store.
+
+    Raises:
+        InvalidUsage: If the path is missing or the backend is unknown.
+    """
+    if backend is not None and backend not in BACKENDS:
+        raise InvalidUsage(f"Unknown storage backend {backend!r}; use one of {BACKENDS}.")
+    path = path.absolute()
+    if not path.exists():
+        raise InvalidUsage(f"Nothing to import at {path}.")
+    if path.is_file():
+        detected = backend or "sqlite"
+        project = path.parent.parent if path.parent.name == ".orca-planner" else None
+        return ImportSource(_backend_of(detected), path, project)
+    bare = (path / "tasks").is_dir() or (path / "plans").is_dir()
+    if not bare and (path / ".orca-planner").exists():
+        layers = StoreLayers(
+            backend_option=backend,
+            store_option=None,
+            env={},
+            settings={},
+            project_storage=_project_storage(project=path),
+        )
+        found = resolve_store_location(layers, _flavour_for_paths())
+        store = Path(str(found.path))
+        return ImportSource(found.backend, store if store.is_absolute() else path / store, path)
+    project = path.parent if path.name == ".orca-planner" else None
+    chosen = _backend_of(backend or "file")
+    store = path / "plans.sqlite3" if chosen == "sqlite" else path
+    return ImportSource(chosen, store, project)
+
+
+def _backend_of(name: str) -> Backend:
+    return "sqlite" if name == "sqlite" else "file"
 
 
 @dataclass(frozen=True)
@@ -613,33 +695,74 @@ class CliState:
         except (OSError, UnicodeError) as error:
             raise InvalidSettings(f"Cannot read settings at {self.env_file}.") from error
 
-    def _resolve_store(self, settings: Mapping[str, str | None]) -> tuple[Backend, Path]:
+    def store_location(self) -> StoreLocation:
+        """Where the plans live, with the layer that decided it."""
         project = _project_storage(project=self.project)
         for key in ("backend", "path"):
             if key in project and not isinstance(project[key], str):
                 raise InvalidSettings(
                     f"[storage] {key} in {config_path(self.project)} must be a string."
                 )
-        # Each setting resolves independently: option, environment, settings file, project
-        # config, then the default.
-        backend = str(
-            self.backend
-            or os.getenv("ORCA_PLANNER_BACKEND")
-            or settings.get("ORCA_PLANNER_BACKEND")
-            or project.get("backend")
-            or "file"
+        layers = StoreLayers(
+            backend_option=self.backend,
+            store_option=str(self.store) if self.store else None,
+            env={k: v for k in _STORE_ENV if (v := os.getenv(k))},
+            settings=self._env_values(),
+            project_storage=project,
         )
-        if backend not in BACKENDS:
-            raise InvalidSettings(f"Unknown storage backend {backend!r}; use one of {BACKENDS}.")
-        # The project path describes the project backend's store (a directory for file, a
-        # database for sqlite), so it applies only when that backend was chosen.
-        project_path = project.get("path") if project.get("backend", "file") == backend else None
-        path = self.store or Path(
-            os.getenv("ORCA_PLANNER_STORE")
-            or settings.get("ORCA_PLANNER_STORE")
-            or str(project_path or DEFAULT_STORES[backend])
+        return resolve_store_location(layers, _flavour_for_paths())
+
+    def _resolve_store(self, settings: Mapping[str, str | None]) -> tuple[Backend, Path]:
+        del settings  # `store_location` reads the settings file itself
+        found = self.store_location()
+        return found.backend, Path(str(found.path))
+
+    def invoking_project(self) -> ProjectRef:
+        """The project of this invocation: the project root or cwd, without resolving symlinks."""
+        return ProjectRef.from_text(os.path.abspath(self.project or Path.cwd()), host_flavour())
+
+    def orca_defaults(self) -> IOrcaDefaults:
+        return OrcaDefaultsAdapter(self.project, lambda folder: build_orca_defaults(project=folder))
+
+    def _import_parts(
+        self, source: Path, backend: str | None
+    ) -> tuple[ImportSource, StoreSourceAdapter, StoreSourceAdapter, Path, Backend]:
+        found = resolve_import_source(source, backend)
+        target_backend, target = self._resolve_store(self._env_values())
+        if found.store.resolve() == target.resolve():
+            raise InvalidUsage("The import source is the target store.")
+        flavour = host_flavour()
+        origin = (
+            None if found.project is None else ProjectRef.from_text(str(found.project), flavour)
         )
-        return ("sqlite" if backend == "sqlite" else "file"), path
+        return (
+            found,
+            StoreSourceAdapter(found.backend, found.store, origin),
+            StoreSourceAdapter(target_backend, target),
+            target,
+            target_backend,
+        )
+
+    @staticmethod
+    def _project_key(text: str) -> str:
+        return ProjectRef.from_text(text, host_flavour()).key
+
+    def import_store_handler(self, source: Path, backend: str | None = None) -> ImportStoreHandler:
+        _, reader, snapshot, target, target_backend = self._import_parts(source, backend)
+        root = target if target_backend == "file" else target.parent
+        return ImportStoreHandler(
+            make_storage(target_backend, target),
+            reader,
+            snapshot,
+            EvidenceImportAdapter(root),
+            self._project_key,
+        )
+
+    def preview_store_import_handler(
+        self, source: Path, backend: str | None = None
+    ) -> PreviewStoreImportHandler:
+        _, reader, snapshot, _, _ = self._import_parts(source, backend)
+        return PreviewStoreImportHandler(reader, snapshot, self._project_key)
 
     def location(self) -> Location:
         """The backend, absolute store and absolute project root, resolved like `build()`."""
@@ -663,35 +786,37 @@ class CliState:
         project = self.project
         adapter = make_storage(backend, path)
         workflows = build_workflows(project=project)
-        catalog = WorkflowCatalog(workflows)
+        catalog = WorkflowCatalog(workflows, lambda folder: build_workflows(project=folder))
         installed = InstalledCapabilitiesAdapter(workflows.steps)
         memory = build_memory(project=project)
         root = path if backend == "file" else path.parent
         archive = EvidenceArchive(root)
         workflow = WorkflowHandler(adapter, catalog, memory, archive, installed=installed)
         briefs = StepBriefHandler(adapter, WorkflowBriefRenderer(), memory, plans=adapter)
-        orca = build_orca_defaults(project=project)
+        orca = build_orca_defaults(project=project)  # fail early on a bad config
+        defaults = self.orca_defaults()
+        invoking = self.invoking_project()
         workers = OrcaWorkersAdapter()
         receipts = WorkspaceReceiptsAdapter(root)
         return Handlers(
-            CreatePlanWithTaskHandler(adapter, catalog),
+            CreatePlanWithTaskHandler(adapter, catalog, invoking),
             ShowTaskHandler(adapter),
             ListTasksHandler(adapter),
             briefs,
             DecisionBriefHandler(adapter, WorkflowBriefRenderer()),
             workflow,
-            OrcaDispatchHandler(workflow, adapter, workers, briefs, orca),
+            OrcaDispatchHandler(workflow, adapter, workers, briefs, defaults),
             ParseHarnessHandler(HarnessParser()),
             TaskEventsHandler(adapter),
-            CompilePlanHandler(adapter, catalog, PlanParserAdapter()),
+            CompilePlanHandler(adapter, catalog, PlanParserAdapter(), invoking),
             ShowPlanHandler(adapter, PlanDiagramGenerator()),
             PlanInstructionsHandler(adapter, installed, orca),
             DeleteTaskHandler(adapter, catalog, archive),
             OrcaStartHandler(adapter, workers, receipts, lambda: datetime.now(UTC), orca),
             CreatePlanHandler(adapter),
-            CreateTaskHandler(adapter, catalog, PlanDiagramGenerator()),
+            CreateTaskHandler(adapter, catalog, PlanDiagramGenerator(), invoking),
             BindPlanHandler(adapter, receipts, lambda: datetime.now(UTC)),
             ListPlansHandler(adapter),
             DeletePlanHandler(adapter, catalog, archive, receipts),
-            EditTaskHandler(adapter, catalog),
+            EditTaskHandler(adapter, catalog, host_flavour()),
         )

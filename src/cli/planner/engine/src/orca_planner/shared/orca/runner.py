@@ -37,6 +37,7 @@ async def run_orca(
     *args: str,
     stdin: str | None = None,
     timeout: float = DEFAULT_TIMEOUT_SECONDS,
+    cwd: str | None = None,
 ) -> OrcaReply:
     """Run one Orca command and return its reply, even when Orca reports a failure.
 
@@ -57,6 +58,7 @@ async def run_orca(
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
+            cwd=cwd,
         )
     except OSError as error:
         raise OrcaCommandFailed(f"Cannot launch Orca: {error}", "launch") from error

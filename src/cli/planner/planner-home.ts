@@ -24,14 +24,18 @@ async function importStore(legacyHome: string, target: string): Promise<void> {
   }
 }
 
-/** Env that keeps the engine's user store in Orca's data directory; an explicit ORCA_PLANNER_HOME wins. */
+/** Tells the engine that Orca started it, so plans, tasks and evidence default to ORCA_PLANNER_HOME. */
+export const PLANNER_CENTRAL_ENV = 'ORCA_PLANNER_CENTRAL'
+
+/** Env that keeps the engine's stores in Orca's data directory; an explicit ORCA_PLANNER_HOME wins. */
 export async function plannerHomeEnv(
   userDataPath: string,
   env: NodeJS.ProcessEnv = process.env,
   legacyHome: string = join(homedir(), '.orca-planner')
 ): Promise<Record<string, string>> {
+  const central = { [PLANNER_CENTRAL_ENV]: '1' }
   if (env.ORCA_PLANNER_HOME?.trim()) {
-    return {}
+    return central
   }
   const target = join(userDataPath, 'planner')
   if (!(await exists(target)) && (await exists(legacyHome))) {
@@ -40,8 +44,20 @@ export async function plannerHomeEnv(
     await pending.finally(() => imports.delete(target))
     // Another process may have won the rename; otherwise keep using the old store, not an empty one.
     if (!(await exists(target))) {
-      return { ORCA_PLANNER_HOME: legacyHome }
+      return { ...central, ORCA_PLANNER_HOME: legacyHome }
     }
   }
-  return { ORCA_PLANNER_HOME: target }
+  return { ...central, ORCA_PLANNER_HOME: target }
+}
+
+/** Where the engine keeps plans for display: an explicit store, else the Orca-wide home. */
+export function plannerStorePath(
+  homeEnv: Record<string, string>,
+  env: NodeJS.ProcessEnv = process.env
+): string | null {
+  const store = env.ORCA_PLANNER_STORE?.trim()
+  if (store) {
+    return store
+  }
+  return homeEnv.ORCA_PLANNER_HOME?.trim() || env.ORCA_PLANNER_HOME?.trim() || null
 }

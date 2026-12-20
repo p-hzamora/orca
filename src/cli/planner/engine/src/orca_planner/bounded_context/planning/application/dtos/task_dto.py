@@ -8,6 +8,7 @@ from orca_planner.bounded_context.planning.application.dtos.step_dto import (
     StepSpecDto,
     WorkerPreferenceDto,
 )
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.task import Task
 
 
@@ -61,6 +62,14 @@ class TaskDto:
     paths: tuple[str, ...] = ()
     # Sealed, and every step and gate completed or skipped.
     finished: bool = False
+    # The project directory the task runs in; None for a task that predates projects.
+    project: str | None = None
+    project_key: str | None = None
+
+    def to_project_ref(self) -> ProjectRef | None:
+        if self.project is None or self.project_key is None:
+            return None
+        return ProjectRef(key=self.project_key, display=self.project)
 
     @classmethod
     def from_task(
@@ -117,6 +126,8 @@ class TaskDto:
             task.workflow.refs() if task.workflow and instances else (),
             instances,
             finished=task.finished,
+            project=task.project.display if task.project else None,
+            project_key=task.project.key if task.project else None,
         )
 
 
@@ -134,6 +145,7 @@ class TaskSummaryDto:
     statuses: dict[str, int]
     ready: tuple[str, ...]
     waiting: tuple[str, ...]
+    project: str | None = None
 
     @classmethod
     def from_task(cls, task: Task, *, plan_id: str | None) -> Self:
@@ -148,6 +160,7 @@ class TaskSummaryDto:
             dict(sorted(Counter(task.status(k) for k in task.steps).items())),
             task.ready,
             task.waiting,
+            task.project.display if task.project else None,
         )
 
 

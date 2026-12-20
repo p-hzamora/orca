@@ -410,3 +410,40 @@ class MissingCoordinatorRepo(MissingOrcaRepo):
             ".orca-planner/config.toml.",
             {"plan_id": plan_id},
         )
+
+
+class InvalidProject(DomainException):
+    __error_code__ = "invalid_project"
+    next_steps = ("Pass an absolute project directory, such as /work/app or C:\\work\\app.",)
+
+    def __init__(self, value: str, reason: str) -> None:
+        super().__init__(
+            f"Invalid project {value!r}: {reason}.", {"value": value, "reason": reason}
+        )
+
+
+class StoreClash(ApplicationException):
+    __error_code__ = "store_clash"
+    next_steps = (
+        "Rename the clashing plan or task in the source store, or rerun the import with "
+        "--skip-clashes to leave them out.",
+    )
+
+    def __init__(self, clashes: Sequence[Mapping[str, object]]) -> None:
+        listed = ", ".join(f"{c.get('kind')} {c.get('id')!r}" for c in clashes)
+        super().__init__(
+            f"Import stopped, nothing written: these records already exist in the target "
+            f"store with other content: {listed}.",
+            {"clashes": [dict(c) for c in clashes]},
+        )
+
+
+class ProjectUnavailable(InfrastructureException):
+    __error_code__ = "project_unavailable"
+    next_steps = (
+        "Restore the project folder, or move the task with 'orca-planner task edit TASK_ID "
+        "--project PATH' while it is unstarted.",
+    )
+
+    def __init__(self, project: str) -> None:
+        super().__init__(f"The project folder {project!r} does not exist.", {"project": project})

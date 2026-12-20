@@ -9,6 +9,7 @@ from orca_planner.bounded_context.planning.application.ports.transactions.i_plan
     IPlanningUnitOfWork,
 )
 from orca_planner.bounded_context.planning.domain.entities.plan import Plan
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.task import Task, WorkflowPin
 from orca_planner.bounded_context.planning.domain.services.transitions import transitions
 from orca_planner.exceptions.planning_errors import (
@@ -33,6 +34,7 @@ class CreatePlanWithTask:
 class CreatePlanWithTaskHandler:
     uow: IPlanningUnitOfWork
     catalog: IWorkflowCatalog
+    project: ProjectRef | None = None
 
     async def handle(self, command: CreatePlanWithTask) -> PlanDto:
         """Create an open plan and its one task in a single unit of work.
@@ -58,7 +60,9 @@ class CreatePlanWithTaskHandler:
                 params=dict(compiled.params),
                 instances=dict(compiled.instances),
             )
-        task = Task.create(command.id, command.request, hitl=command.hitl, workflow=pin)
+        task = Task.create(
+            command.id, command.request, hitl=command.hitl, workflow=pin, project=self.project
+        )
         if compiled is not None:
             task.compile(
                 [d.to_spec() for d in compiled.steps],

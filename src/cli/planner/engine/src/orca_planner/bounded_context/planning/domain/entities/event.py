@@ -8,3 +8,5 @@ class TaskEvent:
     kind: str
     node: str | None = None
     detail: dict[str, str] = field(default_factory=dict)
+    # None: the adapter stamps the time at commit. A value keeps the original (store import).
+    at: str | None = None

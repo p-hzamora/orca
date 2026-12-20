@@ -11,6 +11,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `plan list` | command | Lists every plan: `plan_id`, `open`, `hitl`, `task_count`, `finished_count`, ordered by plan ID. An empty store is an empty list, exit 0. |
 | `plan delete PLAN_ID` | command | Without `--yes`, a dry run that counts what it would remove and exits 2 with `confirmation_required`. With `--yes`, removes the plan, its tasks with their event logs and evidence, its links, the pins and run records that name them, and the workspace receipt. |
 | `task edit TASK_ID` | command | Changes `--request`, `--workflow` and `--param` of a task in place, keeping its ID, plan and links. Allowed only while nothing has started. Needs `--yes`. |
+| `store import --from PATH` | command | Copies the plans, tasks, events and evidence of another store into this one, rewriting absolute evidence paths. Preview without `--yes` (exit 2); `store_clash` on an ID with other content, `--skip-clashes` to import the rest. The source is never changed. |
 
 ## Flags
 
@@ -18,6 +19,8 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | --- | --- | --- |
 | `--force` | flag of `plan delete` | Allows deleting unfinished work (`plan_unfinished`), finished work (`plan_finished`) and a bound plan (`plan_bound`, the receipt is removed). Never overrides `plan_step_active`. |
 | `--yes` | flag of `plan delete`, `task edit` | Confirms the write. Without it `plan delete` is a dry run. |
+| `--project PATH` | flag of `task edit` | Moves an unstarted task to another project (an absolute folder). |
+| `--from PATH`, `--backend`, `--skip-clashes` | flags of `store import` | The source store, its backend, and import-the-rest on clashes. |
 | `--request FILE` | flag of `task edit` | A file with the new request. |
 | `--workflow W[@V]` | flag of `task edit` | Rebuilds the task from this workflow; `--param` values are then taken from the command only. A new workflow must still produce every output its links name. |
 | `--param NAME=VALUE` | flag of `task edit` | A workflow parameter. Without `--workflow` it overrides the current value. Repeatable. |
@@ -27,6 +30,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | Name | Kind | Where and what |
 | --- | --- | --- |
 | `plan_id` | JSON key | The plan that owns the task. In `task show --json`, in every entry of `task list --json`, in `plan list --json`, in the `plan delete` result and in the `task edit` result. Text output prints `Plan:` in `task show` and `plan:` per line in `task list`. |
+| `project` | JSON key | `task show`, `task list` and `task edit`: the task's project folder; absent for a task without one. |
 | `open` | JSON key | `plan list`: `true` until the plan is compiled (sealed). Text output prints `open` or `sealed`, and `hitl` or `no-hitl`. |
 | `hitl` | JSON key | `plan list`: whether the plan's tasks wait for a person at gates. |
 | `task_count` | JSON key | `plan list`: tasks in the plan. |

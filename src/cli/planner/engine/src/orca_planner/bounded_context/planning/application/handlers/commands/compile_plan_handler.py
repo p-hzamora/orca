@@ -15,6 +15,7 @@ from orca_planner.bounded_context.planning.application.ports.transactions.i_plan
     IPlanningUnitOfWork,
 )
 from orca_planner.bounded_context.planning.domain.entities.plan import Plan, PlanIssue
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.task import Task
 from orca_planner.bounded_context.planning.domain.services.plan_readiness import (
     check_link_outputs,
@@ -34,6 +35,7 @@ class CompilePlanHandler:
     uow: IPlanningUnitOfWork
     catalog: IWorkflowCatalog
     parser: IPlanParser
+    project: ProjectRef | None = None
 
     async def handle(self, command: CompilePlan) -> PlanDto:
         """Parse the plan file, build every task and save all of them with the plan.
@@ -63,6 +65,7 @@ class CompilePlanHandler:
                 item.params,
                 hitl=spec.hitl,
                 imports=plan.imports_of(item.id),
+                project=self.project,
             )
             issues.extend(built.issues)
             unsupplied.extend(built.unsupplied)

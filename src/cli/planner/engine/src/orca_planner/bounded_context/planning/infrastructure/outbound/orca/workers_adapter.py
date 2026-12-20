@@ -1,5 +1,6 @@
 """Orca adapter: the only module that knows Orca argv, for workers and plan workspaces."""
 
+from pathlib import Path
 from typing import Any
 
 from orca_planner.bounded_context.planning.application.dtos.brief_dto import BriefDto
@@ -9,11 +10,16 @@ from orca_planner.bounded_context.planning.application.ports.i_orca_workers impo
     WorkerReceipt,
     WorkspaceRequest,
 )
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
     WorkerPlacement,
 )
 from orca_planner.exceptions.orca_errors import OrcaCommandFailed
-from orca_planner.exceptions.planning_errors import MissingOrcaRepo, OrcaUnavailable
+from orca_planner.exceptions.planning_errors import (
+    MissingOrcaRepo,
+    OrcaUnavailable,
+    ProjectUnavailable,
+)
 from orca_planner.shared.orca.placement import OrcaPlacement
 from orca_planner.shared.orca.runner import OrcaArea, OrcaReply, executable, run_orca
 from orca_planner.shared.orca.worker_start import WorkerStartSpec, worker_start_args
@@ -33,24 +39,28 @@ def _unavailable(error: OrcaCommandFailed) -> OrcaUnavailable:
 
 
 class OrcaWorkersAdapter:
-    async def _run(self, area: OrcaArea, *args: str, stdin: str | None = None) -> OrcaReply:
+    async def _run(
+        self, area: OrcaArea, *args: str, stdin: str | None = None, cwd: str | None = None
+    ) -> OrcaReply:
         """Run one Orca command and return its reply, even when Orca reports a failure.
 
         Raises:
             OrcaUnavailable: If Orca cannot be launched, times out or prints no JSON object.
         """
         try:
-            return await run_orca(area, *args, stdin=stdin)
+            return await run_orca(area, *args, stdin=stdin, cwd=cwd)
         except OrcaCommandFailed as error:
             raise _unavailable(error) from error
 
-    async def _call(self, area: OrcaArea, *args: str, stdin: str | None = None) -> dict[str, Any]:
+    async def _call(
+        self, area: OrcaArea, *args: str, stdin: str | None = None, cwd: str | None = None
+    ) -> dict[str, Any]:
         """Run one Orca command and return its result.
 
         Raises:
             OrcaUnavailable: On any failure, including a reply that is not ok.
         """
-        reply = await self._run(area, *args, stdin=stdin)
+        reply = await self._run(area, *args, stdin=stdin, cwd=cwd)
         if not reply.ok:
             raise OrcaUnavailable(f"Orca {args[0]} failed: {str(reply.body)[:1500]}")
         result = reply.body.get("result") if reply.body is not None else None
@@ -58,7 +68,14 @@ class OrcaWorkersAdapter:
             raise OrcaUnavailable(f"Invalid Orca response to {args[0]}: no result object.")
         return result
 
-    async def start(self, dispatch: DispatchDto, brief: BriefDto) -> WorkerReceipt:
+    async def start(
+        self, dispatch: DispatchDto, brief: BriefDto, project: ProjectRef | None = None
+    ) -> WorkerReceipt:
+        cwd = None
+        if project is not None:
+            cwd = project.display
+            if not Path(cwd).is_dir():
+                raise ProjectUnavailable(cwd)
         spec = (
             "Execute this single orca-planner step in your assigned worktree. Follow the brief in "
             "its content field. "
@@ -82,7 +99,9 @@ class OrcaWorkersAdapter:
             effort=dispatch.effort,
             base=dispatch.base,
         )
-        result = await self._call("orchestration", *worker_start_args(start_spec), stdin=spec)
+        result = await self._call(
+            "orchestration", *worker_start_args(start_spec), stdin=spec, cwd=cwd
+        )
         return self._receipt(result)
 
     async def open_workspace(self, request: WorkspaceRequest) -> OpenedWorkspace:
