@@ -8,7 +8,15 @@ describe('parsePlanList [new]', () => {
       plans: [{ plan_id: 'demo', open: true, hitl: false, task_count: 2, finished_count: 0 }]
     }
     expect(parsePlanList(result)).toEqual([
-      { plan_id: 'demo', open: true, hitl: false, task_count: 2, finished_count: 0 }
+      {
+        plan_id: 'demo',
+        open: true,
+        hitl: false,
+        task_count: 2,
+        finished_count: 0,
+        name: '',
+        description: ''
+      }
     ])
   })
 
