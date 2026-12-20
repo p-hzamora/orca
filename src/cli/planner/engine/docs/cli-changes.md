@@ -10,6 +10,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | --- | --- | --- |
 | `plan list` | command | Lists every plan: `plan_id`, `open`, `hitl`, `task_count`, `finished_count`, ordered by plan ID. An empty store is an empty list, exit 0. |
 | `plan delete PLAN_ID` | command | Without `--yes`, a dry run that counts what it would remove and exits 2 with `confirmation_required`. With `--yes`, removes the plan, its tasks with their event logs and evidence, its links, the pins and run records that name them, and the workspace receipt. |
+| `plan edit PLAN_ID` | command | Changes an open plan's `--name`, `--description` and `--hitl`/`--no-hitl` in place; omitted options keep their value and the plan ID never changes. A new `hitl` is applied to every task. Same edit again: `unchanged`. |
 | `task edit TASK_ID` | command | Changes `--request`, `--workflow` and `--param` of a task in place, keeping its ID, plan and links. Allowed only while nothing has started. Needs `--yes`. |
 | `store import --from PATH` | command | Copies the plans, tasks, events and evidence of another store into this one, rewriting absolute evidence paths. Preview without `--yes` (exit 2); `store_clash` on an ID with other content, `--skip-clashes` to import the rest. The source is never changed. |
 
@@ -33,6 +34,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `project` | JSON key | `task show`, `task list` and `task edit`: the task's project folder; absent for a task without one. |
 | `open` | JSON key | `plan list`: `true` until the plan is compiled (sealed). Text output prints `open` or `sealed`, and `hitl` or `no-hitl`. |
 | `hitl` | JSON key | `plan list`: whether the plan's tasks wait for a person at gates. |
+| `name`, `description` | JSON key | `plan create`, `plan show`, `plan list` and `plan edit`: the plan's optional name and description; empty for plans stored before they existed. |
 | `task_count` | JSON key | `plan list`: tasks in the plan. |
 | `finished_count` | JSON key | `plan list`: finished tasks in the plan. |
 | `evidence_files` | JSON key | `plan delete`: archived evidence files removed (or, in a dry run, that would be). Also `tasks`, `links`, `pins`, `runs` and `receipt`. |
@@ -42,7 +44,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 
 | Name | Kind | Meaning |
 | --- | --- | --- |
-| `unchanged` | result value | A `task edit` with the same values again: nothing is written, exit 0. |
+| `unchanged` | result value | A `task edit` or `plan edit` with the same values again: nothing is written, exit 0. |
 
 ## Error codes
 
@@ -56,6 +58,9 @@ Refusals of `plan delete` fire in this order: `unknown_plan`, `plan_step_active`
 | `plan_unfinished` | error code | The plan has unfinished tasks. Repeat with `--force`. |
 | `plan_finished` | error code | Every task is finished: the plan is history. Repeat with `--force`. |
 | `plan_bound` | error code | The plan is bound to a coordinator workspace (`plan bind` raises it too for another workspace). Repeat with `--force` on `plan delete`; the receipt is removed. |
+| `plan_sealed` | error code | A `plan edit` of a plan compiled from a file. |
+| `task_started` | error code | A `plan edit --hitl`/`--no-hitl` change when a task of the plan has a step claimed, delivered or decided. |
+| `workflow_gate` | error code | A `plan edit --no-hitl` while an open decision has no `resolve` rule and no agent; `error.metadata.decisions` lists them. |
 | `confirmation_required` | error code | A `plan delete` without `--yes`, exit 2; `error.metadata` holds the counts. |
 | `task_in_plan` | error code | A `task delete` of a task in a plan. The message and next steps now name `plan delete PLAN_ID`. |
 | `task_started` | error code | A `task edit` after a claim, evidence or a resolved decision; the message gives the reason. |
