@@ -10,3 +10,4 @@ class EditedTaskDto(FrozenObject):
     plan_id: str
     outcome: Literal["edited", "unchanged"]
     workflow: str | None
+    project: str | None = None

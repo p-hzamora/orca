@@ -111,6 +111,18 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
+name = "Store import rules stay pure"
+type = "forbidden"
+source_modules = ["orca_planner.bounded_context.planning.domain.services.store_import"]
+forbidden_modules = [
+    "orca_planner.bounded_context.planning.domain.entities",
+    "orca_planner.bounded_context.planning.application",
+    "orca_planner.bounded_context.planning.infrastructure",
+    "pydantic",
+    "yaml",
+]
+
+[[tool.importlinter.contracts]]
 name = "Workflow dependencies point inward"
 type = "layers"
 layers = [

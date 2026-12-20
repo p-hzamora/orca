@@ -18,7 +18,15 @@ def transitions(before: Task | None, after: Task, cause: str | None = None) -> l
             detail["workflow"] = after.workflow.ref
             detail.update({f"param.{k}": v for k, v in after.workflow.params.items()})
         events.append(TaskEvent(kind="created", detail=detail))
-    elif before.request != after.request or before.workflow != after.workflow:
+    elif before.project != after.project:
+        events.append(
+            TaskEvent(
+                kind="project", detail={"project": after.project.display if after.project else ""}
+            )
+        )
+    if before is not None and (
+        before.request != after.request or before.workflow != after.workflow
+    ):
         edited = {
             "workflow": after.workflow.ref if after.workflow else "",
             "request": "changed" if before.request != after.request else "kept",

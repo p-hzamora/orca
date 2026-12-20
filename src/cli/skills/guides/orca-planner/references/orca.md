@@ -123,5 +123,8 @@ coordinator_effort = "high" # orca start only; defaults to effort
   `effort`; the agent is derived from the model. With neither, `orca start` is `invalid_usage`
   (`missing_worker_model`) and calls no Orca.
 - The project root is the current directory, or `--project PATH` / `ORCA_PLANNER_PROJECT`.
+- A dispatch follows the task's project: the worker starts in that folder and that project's
+  `[orca]` defaults apply, so one plan can run tasks of several projects. `orca start` uses the
+  invoking project.
 - The Orca executable is `ORCA_CLI_COMMAND` if set, else `orca-dev` in an Orca dev checkout,
   `orca-ide` on Linux, `orca` elsewhere. Never run bare `orca` on Linux outside Orca's terminals.

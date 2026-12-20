@@ -81,7 +81,7 @@ class SqlitePlanningRepositoryAdapter:
         stamp = now()
         await self.db.executemany(
             "INSERT INTO events (task_id, at, kind, node, detail) VALUES (?, ?, ?, ?, ?)",
-            [(task_id, stamp, e.kind, e.node, json.dumps(e.detail)) for e in events],
+            [(task_id, e.at or stamp, e.kind, e.node, json.dumps(e.detail)) for e in events],
         )
 
     async def delete_task(self, task_id: str) -> None:
@@ -152,8 +152,9 @@ class SqlitePlanningRepositoryAdapter:
 class SQLitePlanningAdapter:
     """A transaction per write and an independent read connection per query."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, *, read_only: bool = False) -> None:
         self.path = path
+        self.read_only = read_only
 
     @asynccontextmanager
     async def _connect(
@@ -166,7 +167,9 @@ class SQLitePlanningAdapter:
                 raise UnknownTask(f"No tasks at {self.path}.")
             if mode == "rwc":
                 self.path.parent.mkdir(parents=True, exist_ok=True)
-            uri = f"{self.path.resolve().as_uri()}?mode={mode}"
+            # immutable: a read-only source never creates -wal/-shm/-journal next to the file.
+            flags = "mode=ro&immutable=1" if self.read_only else f"mode={mode}"
+            uri = f"{self.path.resolve().as_uri()}?{flags}"
             async with aiosqlite.connect(uri, uri=True) as db:
                 yield db
         except (sqlite3.Error, OSError) as error:
@@ -176,6 +179,8 @@ class SQLitePlanningAdapter:
     async def write(
         self, *, create: bool = False
     ) -> AsyncIterator[SqlitePlanningRepositoryAdapter]:
+        if self.read_only:
+            raise StoreError(f"The plan database at {self.path} is opened read-only.")
         async with self._connect("rwc" if create else "rw") as db:
             await db.execute("BEGIN IMMEDIATE")
             if create:
@@ -197,6 +202,12 @@ class SQLitePlanningAdapter:
             yield SqlitePlanningRepositoryAdapter(db)
             await db.commit()
             # Closing the connection rolls back if the use case raises before commit.
+
+    @asynccontextmanager
+    async def reading(self) -> AsyncIterator[SqlitePlanningRepositoryAdapter]:
+        """A repository over a read connection; it never commits."""
+        async with self._connect("ro") as db:
+            yield SqlitePlanningRepositoryAdapter(db)
 
     async def _read(self, task_id: str) -> Task:
         async with self._connect("ro") as db:

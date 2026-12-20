@@ -10,6 +10,7 @@ from orca_planner.bounded_context.planning.domain.entities.identifiers import (
     ENTITY_ID,
     require_text,
 )
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.step import (
     Attempt,
     Binding,
@@ -44,6 +45,14 @@ class WorkflowPin:
         return tuple(dict.fromkeys([self.ref, *self.instances.values()]))
 
 
+def _moved(value: str, old: str, new: str) -> str:
+    """Swap the leading folder of a path-like reference, whichever separator it uses."""
+    for sep in ("/", "\\"):
+        if value == old or value.startswith(old + sep):
+            return new + value[len(old) :]
+    return value
+
+
 @dataclass
 class Task:
     id: str
@@ -61,16 +70,24 @@ class Task:
     imports: tuple[str, ...] = ()
     # Global-context names -> the producers behind them. None: every step output is global.
     exports: dict[str, tuple[Binding, ...]] | None = None
+    # The project the task runs in; None for a task created before projects were recorded.
+    project: ProjectRef | None = None
 
     @classmethod
     def create(
-        cls, task_id: str, request: str, *, hitl: bool, workflow: WorkflowPin | None = None
+        cls,
+        task_id: str,
+        request: str,
+        *,
+        hitl: bool,
+        workflow: WorkflowPin | None = None,
+        project: ProjectRef | None = None,
     ) -> "Task":
         require_text(task_id, "Task ID")
         if not TASK_ID.fullmatch(task_id):
             raise InvalidIdentifier("Task ID", task_id)
         require_text(request, "Request")
-        return cls(id=task_id, request=request, hitl=hitl, workflow=workflow)
+        return cls(id=task_id, request=request, hitl=hitl, workflow=workflow, project=project)
 
     def started_reason(self) -> str | None:
         """Why the task can no longer be rebuilt, or None while nothing has been done on it.
@@ -134,6 +151,39 @@ class Task:
         self.imports = replacement.imports
         self.exports = replacement.exports
         return True
+
+    def move_to_project(self, project: ProjectRef | None) -> bool:
+        """Point an unstarted task at another project; False when it already is there.
+
+        Raises:
+            TaskStarted: If the task has started.
+        """
+        self.ensure_unstarted()
+        if self.project == project:
+            return False
+        self.project = project
+        return True
+
+    def adopt_project(self, project: ProjectRef) -> bool:
+        """Fill the project only when none is recorded, in any state (store import)."""
+        if self.project is not None:
+            return False
+        self.project = project
+        return True
+
+    def relocate_evidence(self, old_folder: str, new_folder: str) -> int:
+        """Rewrite evidence output paths under `old_folder` to `new_folder`; returns the count."""
+        changed = 0
+        for step in self.steps.values():
+            for attempt in step.attempts:
+                if attempt.evidence is None:
+                    continue
+                for name, value in attempt.evidence.outputs.items():
+                    moved = _moved(value, old_folder, new_folder)
+                    if moved != value:
+                        attempt.evidence.outputs[name] = moved
+                        changed += 1
+        return changed
 
     @property
     def next_step(self) -> str:

@@ -1,9 +1,6 @@
 from dataclasses import dataclass
 from uuid import uuid4
 
-from orca_planner.bounded_context.planning.application.dtos.orca_defaults_dto import (
-    OrcaDefaultsDto,
-)
 from orca_planner.bounded_context.planning.application.dtos.step_dto import DispatchDto
 from orca_planner.bounded_context.planning.application.dtos.task_dto import TaskDto
 from orca_planner.bounded_context.planning.application.handlers.commands.workflow_handler import (
@@ -15,6 +12,7 @@ from orca_planner.bounded_context.planning.application.handlers.queries.step_bri
     StepBrief,
     StepBriefHandler,
 )
+from orca_planner.bounded_context.planning.application.ports.i_orca_defaults import IOrcaDefaults
 from orca_planner.bounded_context.planning.application.ports.i_orca_workers import IOrcaWorkers
 from orca_planner.bounded_context.planning.application.ports.read_repositories import (
     ITaskReadRepository,
@@ -48,7 +46,7 @@ class OrcaDispatchHandler:
     reader: ITaskReadRepository
     workers: IOrcaWorkers
     briefs: StepBriefHandler
-    defaults: OrcaDefaultsDto = OrcaDefaultsDto()
+    defaults: IOrcaDefaults
 
     @staticmethod
     def saved_dispatch(snapshot: TaskDto, command: Reconcile) -> DispatchDto:
@@ -59,12 +57,12 @@ class OrcaDispatchHandler:
                 return attempt.dispatch
         raise WorkflowGate("No matching Orca assignment in the saved task.")
 
-    async def _worker_name(self, command: StartDispatch, marker: str) -> str:
+    @staticmethod
+    def _worker_name(snapshot: TaskDto, command: StartDispatch, marker: str) -> str:
         """The step's definition (else its ID) plus the marker's last four characters.
 
         The suffix keeps names unique when a step repeats or a task is retried.
         """
-        snapshot = await self.reader.show(command.task_id)
         step = snapshot.steps.get(command.step_id)
         label = (
             step.spec.step_definition if step and step.spec.step_definition else command.step_id
@@ -73,12 +71,12 @@ class OrcaDispatchHandler:
 
     async def handle(self, command: StartDispatch | Reconcile) -> TaskDto:
         if isinstance(command, StartDispatch):
-            # Parsed and checked before any read or claim, so a bad request writes nothing.
-            placement = WorkerPlacement.parse(command.placement or self.defaults.placement.value)
+            # Parsed and checked before any claim, so a bad request writes nothing.
+            known = await self.reader.show(command.task_id)
+            defaults = self.defaults.for_project(known.to_project_ref())
+            placement = WorkerPlacement.parse(command.placement or defaults.placement.value)
             # A child also takes the repo: Orca nests it under the coordinator across repos.
-            repo = (
-                (command.repo or self.defaults.repo) if placement.accepts_creation_flags else None
-            )
+            repo = (command.repo or defaults.repo) if placement.accepts_creation_flags else None
             if placement.needs_repo and repo is None:
                 raise MissingOrcaRepo(command.step_id)
             marker = f"orca-planner-{uuid4().hex}"
@@ -86,14 +84,14 @@ class OrcaDispatchHandler:
                 step_id=command.step_id,
                 assignment=command.assignment,
                 marker=marker,
-                name=await self._worker_name(command, marker),
+                name=self._worker_name(known, command, marker),
                 run=command.run,
                 repo=repo,
                 placement=placement,
                 model=command.model,
-                base=command.base or self.defaults.base,
+                base=command.base or defaults.base,
                 effort=command.effort,
-                default=self.defaults.worker,
+                default=defaults.worker,
                 allow_missing=command.allow_missing,
             )
             snapshot = await self.workflow.handle(command.task_id, intent)
@@ -106,7 +104,7 @@ class OrcaDispatchHandler:
             brief = await self.briefs.handle(
                 StepBrief(task_id=command.task_id, step_id=command.step_id)
             )
-            receipt = await self.workers.start(dispatch, brief)
+            receipt = await self.workers.start(dispatch, brief, snapshot.to_project_ref())
         else:
             receipt = await self.workers.locate(dispatch)
         return await self.workflow.handle(

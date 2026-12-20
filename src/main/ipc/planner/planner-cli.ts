@@ -9,7 +9,7 @@ import {
   findPlannerEngineDir,
   plannerUvProgram
 } from '../../../cli/planner/planner'
-import { plannerHomeEnv } from '../../../cli/planner/planner-home'
+import { plannerHomeEnv, plannerStorePath } from '../../../cli/planner/planner-home'
 import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
 import { parseCliEnvelope, type CliEnvelope } from '../../../shared/planner/cli-envelope'
 import {
@@ -167,7 +167,9 @@ export async function readPlannerInfo(settings: PlannerSettings): Promise<Planne
     ...base,
     available: true,
     version,
-    storePath: settings.projectFolder ? path.join(settings.projectFolder, '.orca-planner') : null
+    storePath:
+      plannerStorePath(await plannerHomeEnv(app.getPath('userData'))) ??
+      (settings.projectFolder ? path.join(settings.projectFolder, '.orca-planner') : null)
   }
 }
 

@@ -2,6 +2,7 @@ from typing import Protocol
 
 from orca_planner.bounded_context.planning.application.dtos.brief_dto import BriefDto
 from orca_planner.bounded_context.planning.application.dtos.step_dto import DispatchDto
+from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.utils import FrozenObject
 
 
@@ -28,7 +29,11 @@ class OpenedWorkspace(FrozenObject):
 
 
 class IOrcaWorkers(Protocol):
-    async def start(self, dispatch: DispatchDto, brief: BriefDto) -> WorkerReceipt: ...
+    async def start(
+        self, dispatch: DispatchDto, brief: BriefDto, project: ProjectRef | None = None
+    ) -> WorkerReceipt:
+        """Start the worker with the project folder as working directory; None is the process cwd."""
+        ...
 
     async def locate(self, dispatch: DispatchDto) -> WorkerReceipt: ...
 

@@ -72,6 +72,7 @@ def describe(task: TaskResponse) -> str:
     lines = [
         f"Task {task.id} ({task.outcome})",
         _plan_line(task.plan_id),
+        *([f"Project: {task.project}"] if task.project else []),
         f"Built from {source}, {policy}",
         f"Next step: {task.next_step}",
         "",
@@ -235,7 +236,8 @@ def _edited_text(response: EditedTaskResponse) -> str:
     if response.outcome == "unchanged":
         return f"Task {response.id} (plan {response.plan_id}) is unchanged; nothing was saved."
     source = f"workflow {response.workflow}" if response.workflow else "manual decomposition"
-    return f"Edited task {response.id} (plan {response.plan_id}); built from {source}."
+    where = f" in project {response.project}" if response.project else ""
+    return f"Edited task {response.id} (plan {response.plan_id}); built from {source}{where}."
 
 
 @task_app.command()
@@ -261,18 +263,26 @@ def edit(
             "task's current value.",
         ),
     ] = None,
+    project: Annotated[
+        Path | None,
+        typer.Option(
+            "--project",
+            help="Move the task to the project in PATH, an absolute project directory.",
+        ),
+    ] = None,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Change the request or workflow of a task in an open plan, before any step is claimed,
+    """Change the request, workflow or project of a task of a task in an open plan, before any step is claimed,
     delivered or decided. Repeating an edit that changes nothing returns `unchanged`."""
-    if request is None and workflow is None and not param:
-        raise InvalidUsage("Give at least one of --request, --workflow or --param.")
+    if request is None and workflow is None and not param and project is None:
+        raise InvalidUsage("Give at least one of --request, --workflow, --param or --project.")
     command = EditTask(
         id=task_id,
         request=None if request is None else document(request),
         workflow=workflow,
         params=pairs(param, "--param"),
+        project=None if project is None else str(project.absolute()),
     )
     dto = asyncio.run(cast(CliState, ctx.obj).build().edit_task.handle(command))
     emit(EditedTaskResponse.model_validate(dto), _edited_text)
