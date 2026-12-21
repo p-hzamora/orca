@@ -9,28 +9,15 @@ This workspace has no plan store of its own. Run every orca-planner command with
 Orca runs the planner as `orca planner`: wherever this prompt or a command's output
 says `orca-planner`, run `orca planner` with the same arguments.
 
-Every task of this plan is yours: the instructions list the ready steps of every task, each naming its task. Drive all of them from here and never start another coordinator for one of its tasks.
-
-Orca Run:
-- If you have no Orca Run for plan plan-x yet, create one with: orca orchestration run-create --objective "plan plan-x" --environment local --json
-  The Run is bound to you. Its ID is the RUN_ID used below.
-- If you already created one (after a restart or a context reset), resume it with: orca orchestration run-use --id RUN_ID --environment local --json
-  Never create a second Run.
+Each task of this plan runs in its own workspace, task-TASK, with its own coordinator. You start them in dependency order. You never dispatch or record a step yourself.
 
 Loop. Repeat these steps in order until the only action left is "done":
 1. Instructions: run: orca-planner --store /store/.orca-planner --project /store instructions plan-x --json
-   Read every action it returns.
-2. Dispatch: dispatch ready steps. For each dispatch action, run the orca-planner orca dispatch command it shows: put --store /store/.orca-planner --project /store after "orca-planner", replace <run-id> with your RUN_ID, and add "--placement current" before "--yes". Workers then run in this workspace's own worktree, so a step sees the files earlier steps made and no extra checkout is created. Only when dispatch refuses with placement_outside_project, use "--placement child" for that step.
-   They share one set of files, so check each ready step's brief first. Steps whose brief says "Change no files" may run together. Any other step writes: dispatch it only when no worker is running, and dispatch nothing else until it reports.
-3. End turn: when no ready step is left to dispatch, end your turn. Orca wakes you with worker_done when a worker reports.
-4. On worker_done: build evidence.json from the worker's report (outputs keyed by output name, evidence keyed by criterion), then record the result with: orca-planner --store /store/.orca-planner --project /store step complete TASK STEP ASSIGNMENT evidence.json --yes
-   or, when the worker failed: orca-planner --store /store/.orca-planner --project /store step fail TASK STEP ASSIGNMENT "REASON" --yes
-   Then repeat from step 1.
+2. Start tasks: for every task named by an action or a blocked entry, run: orca-planner --store /store/.orca-planner --project /store orca start --task TASK --yes --json
+   It returns the receipt again when the task already has a workspace, so it never starts two. It refuses with workflow_gate while a task it depends on is unfinished: leave that one for a later round. Independent tasks run at the same time.
+3. Wait: run: orca orchestration check --wait --types handoff --timeout-ms 600000 --json
+   A task coordinator reports there. On a report or a timeout, repeat from step 1.
 
-Decisions and approvals: pass them on evidence. Nobody is waiting to be asked. When a task needs a decision or an approval, check the recorded evidence against its criteria and resolve it yourself with: orca-planner --store /store/.orca-planner --project /store decision resolve TASK NODE BRANCH --reason "WHY" --yes
-These rules replace any line of the instructions protocol that says to ask the user.
+When done: merge the branch of every task that no other task depends on into this workspace's branch (each receipt names its branch), resolve conflicts, and report the branches. Never merge into main, and do not push or open a pull request unless the plan asks for it.
 
-Worker questions: answer every question a worker asks (ask) from the plan, the step brief and the evidence already recorded.
 Escalate to the human only what you cannot resolve from the plan: say what you tried and what you need.
-
-Delivery: merge the finished work directly into main. Do not open a merge request or a pull request.

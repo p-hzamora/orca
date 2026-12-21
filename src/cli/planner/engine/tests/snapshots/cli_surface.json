@@ -81,6 +81,7 @@
   ],
   "orca start": [
     "--json",
+    "--task",
     "--yes",
     "-y",
     "plan_id"

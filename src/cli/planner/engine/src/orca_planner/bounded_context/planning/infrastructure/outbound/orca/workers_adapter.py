@@ -162,6 +162,7 @@ class OrcaWorkersAdapter:
             worktree=worktree,
             terminal=terminal if isinstance(terminal, str) else None,
             reused=False,
+            branch=_branch(result),
         )
 
     async def _find_workspace(self, name: str) -> OpenedWorkspace | None:
@@ -175,7 +176,12 @@ class OrcaWorkersAdapter:
             worktree = _nested(reply.body, "result", "worktree", "id")
             if not isinstance(worktree, str) or not worktree:
                 raise OrcaUnavailable(f"Invalid Orca response to show for worktree {name!r}.")
-            return OpenedWorkspace(worktree=worktree, terminal=None, reused=True)
+            return OpenedWorkspace(
+                worktree=worktree,
+                terminal=None,
+                reused=True,
+                branch=_branch(reply.body.get("result") if reply.body else None),
+            )
         if _is_not_found(reply):
             return None
         raise OrcaUnavailable(f"Orca show failed: {str(reply.body)[:1500]}")
@@ -250,6 +256,12 @@ def _nested(value: object, *keys: str) -> object:
             return None
         value = value.get(key)
     return value
+
+
+def _branch(result: object) -> str | None:
+    """The short branch name of the `worktree` in an Orca result, when it names one."""
+    branch = _nested(result, "worktree", "branch")
+    return branch.removeprefix("refs/heads/") or None if isinstance(branch, str) else None
 
 
 def _is_not_found(reply: OrcaReply) -> bool:

@@ -71,7 +71,7 @@ elif area == "worktree" and verb == "create":
     if os.environ.get("FAKE_ORCA_LOSE_RECEIPT"):
         sys.exit(1)
     reply({
-        "worktree": {k: row[k] for k in ("id", "name", "path")},
+        "worktree": {k: row[k] for k in ("id", "name", "path")} | {"branch": "refs/heads/" + name},
         "terminal": {"handle": f"term_{n}"},
     })
 elif verb == "worker-start":

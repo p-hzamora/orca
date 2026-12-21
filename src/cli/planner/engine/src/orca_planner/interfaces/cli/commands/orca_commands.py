@@ -1,4 +1,5 @@
 import asyncio
+import os
 from typing import Annotated, cast
 
 import typer
@@ -8,6 +9,7 @@ from orca_planner.bounded_context.planning.application.handlers.commands.orca_di
     StartDispatch,
 )
 from orca_planner.bounded_context.planning.application.handlers.commands.orca_start_handler import (
+    StartTaskWorkspace,
     StartWorkspace,
 )
 from orca_planner.exceptions.base import PlannerError
@@ -125,24 +127,41 @@ def dispatch(
 @orca_app.command()
 def start(
     ctx: typer.Context,
-    plan_id: Annotated[str, typer.Argument(help="Plan ID: one workspace named plan-<id>.")],
+    plan_id: Annotated[
+        str | None, typer.Argument(help="Plan ID: one workspace named plan-<id>.")
+    ] = None,
+    task: Annotated[
+        str | None,
+        typer.Option(help="Open the workspace task-<id> of one task instead of a plan's."),
+    ] = None,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Open one Orca workspace for a plan and launch its coordinator agent. The coordinator
-    drives every task of the plan. Running it again returns the same receipt and launches
-    nothing."""
+    """Open one Orca workspace and launch its coordinator agent. A plan's coordinator starts
+    a workspace for each task in dependency order; a task's coordinator runs its steps.
+    Running it again returns the same receipt and launches nothing."""
+    if (plan_id is None) == (task is None):
+        raise InvalidUsage("Give exactly one of PLAN_ID and --task TASK_ID.")
     state = cast(CliState, ctx.obj)
     handlers = state.build()
     location = state.location()
-    command = StartWorkspace(
-        plan_id=plan_id,
-        store=str(location.store),
-        project=str(location.project),
-        backend=location.backend,
-    )
+    where = {
+        "store": str(location.store),
+        "project": str(location.project),
+        "backend": location.backend,
+    }
+    if task is None:
+        opening = handlers.start.handle(
+            StartWorkspace.model_validate({"plan_id": plan_id, **where})
+        )
+    else:
+        report_to = os.environ.get("ORCA_TERMINAL_HANDLE") or None
+        command = StartTaskWorkspace.model_validate(
+            {"task_id": task, "report_to": report_to, **where}
+        )
+        opening = handlers.start.handle_task(command)
     try:
-        dto = asyncio.run(handlers.start.handle(command))
+        dto = asyncio.run(opening)
     except (MissingWorkerModel, UnknownWorkerModel, MissingOrcaRepo) as error:
         raise _translated(error) from error
     emit(WorkspaceReceiptResponse.model_validate(dto), workspace_text)

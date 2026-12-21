@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from rename_support import call, compile_service, request
+from rename_support import call, compile_service, complete_step, request
 from rename_support import isolated as isolated  # noqa: F401  (fixture)
 from test_orca import Orca, config
 from test_orca import orca as orca  # noqa: F401  (fixture)
@@ -98,10 +98,34 @@ def test_coordinator_prompt_is_the_v2_text_for_the_plan(
     start(capsys, "svc")
     prompt = service.worktrees[0]["prompt"]
     assert prompt.startswith(MARKER)
-    assert "dispatch ready steps" in prompt
-    assert "worker_done" in prompt
+    assert "orca start --task" in prompt
+    assert "check --wait" in prompt
     assert "instructions svc --json" in prompt
     assert "program" not in prompt.lower()
+
+
+def test_a_dependent_task_workspace_waits_for_and_starts_from_its_producer(
+    capsys: pytest.CaptureFixture[str], service: Orca
+) -> None:
+    """A task never starts without the work it depends on: refused while the producer is
+    unfinished, then based on the producer's branch, once."""
+    compile_service(capsys)
+    producer = call(capsys, "orca", "start", "--task", "api", "--yes")
+    assert (producer["name"], producer["task_id"], producer["branch"]) == (
+        "task-api", "api", "task-api",
+    )  # fmt: skip
+    error = call(capsys, "orca", "start", "--task", "backend", "--yes", code=1)
+    assert error["code"] == "workflow_gate"
+    assert error["metadata"]["waiting_for"] == ["api"]
+
+    for step in call(capsys, "task", "show", "api")["steps"]:
+        complete_step(capsys, "api", step, f"{step}-1")
+    consumer = call(capsys, "orca", "start", "--task", "backend", "--yes")
+    assert call(capsys, "orca", "start", "--task", "backend", "--yes") == consumer
+
+    assert [w["name"] for w in service.worktrees] == ["task-api", "task-backend"]
+    assert service.worktrees[1]["base"] == "task-api"
+    assert "git merge task-api" in service.worktrees[1]["prompt"]
 
 
 def test_a_task_of_a_started_plan_is_not_a_plan(

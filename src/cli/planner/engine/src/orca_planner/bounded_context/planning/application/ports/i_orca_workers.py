@@ -26,6 +26,7 @@ class OpenedWorkspace(FrozenObject):
     worktree: str
     terminal: str | None = None
     reused: bool = False
+    branch: str | None = None
 
 
 class IOrcaWorkers(Protocol):

@@ -26,7 +26,7 @@ from orca_planner.interfaces.cli.app import run
 
 RECEIPT_FIELDS = [
     "plan_id", "name", "worktree", "terminal", "store", "project", "backend",
-    "agent", "effort", "model", "repo", "launched", "template", "created_at",
+    "agent", "effort", "model", "repo", "launched", "template", "created_at", "task_id", "branch",
 ]  # fmt: skip
 BASE = '[orca]\nrepo = "id:r1"\nbase = "main"\nmodel = "claude-sonnet-5-5"\n'
 
@@ -94,6 +94,8 @@ def test_start_launches_once_and_saves_receipt(started: Started) -> None:
         "launched": True,
         "template": "coordinator_prompt@4",
         "created_at": None,
+        "task_id": None,
+        "branch": "plan-csv",
     }
     stamp = datetime.fromisoformat(receipt["created_at"])
     assert stamp.microsecond == 0 and stamp.utcoffset() == UTC.utcoffset(None)
@@ -401,12 +403,11 @@ def test_old_receipt_loads_and_new_receipt_has_agent_and_model(
         "template": "coordinator_prompt@4",
         "created_at": "2026-12-01T00:00:00+00:00",
     }
-    assert list(legacy) == RECEIPT_FIELDS
     started.workspaces.mkdir(parents=True, exist_ok=True)
     document = started.workspaces / "plan-csv.json"
     document.write_text(json.dumps(legacy, indent=2) + "\n")
 
-    assert start(started.flow, "csv") == legacy
+    assert start(started.flow, "csv") == legacy | {"task_id": None, "branch": None}
     assert started.orca.calls == []
     capsys.readouterr()
     assert run(["--store", started.flow.db, "orca", "start", "csv", "--yes"]) == 0

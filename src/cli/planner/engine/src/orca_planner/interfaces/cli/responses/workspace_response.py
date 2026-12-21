@@ -22,6 +22,8 @@ class WorkspaceReceiptResponse(Response):
     launched: bool
     template: str
     created_at: str
+    task_id: str | None = None
+    branch: str | None = None
 
 
 def workspace_text(receipt: WorkspaceReceiptResponse) -> str:
@@ -34,6 +36,7 @@ def workspace_text(receipt: WorkspaceReceiptResponse) -> str:
     lines = [
         f"Coordinator workspace {receipt.name} (plan {receipt.plan_id})",
         f"  worktree: {receipt.worktree}",
+        f"  branch: {receipt.branch or '-'}",
         f"  terminal: {receipt.terminal or '-'}",
         f"  agent: {agent}",
         f"  launched: {'yes' if receipt.launched else 'no'}",

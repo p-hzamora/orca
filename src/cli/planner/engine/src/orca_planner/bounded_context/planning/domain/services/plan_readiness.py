@@ -247,6 +247,17 @@ def _check_output(
     return issues
 
 
+def unfinished_predecessors(plan: Plan, tasks: Mapping[str, Task], task_id: str) -> tuple[str, ...]:
+    """The tasks linked into one task that are not finished, in link order.
+
+    Every link mode counts: a task with its own workspace starts from the merged work of its
+    producers, so a partial output is not enough.
+    """
+    return tuple(
+        link.from_task for link in plan.links_into(task_id) if not _finished(tasks[link.from_task])
+    )
+
+
 def cross_blockers(plan: Plan, tasks: Mapping[str, Task]) -> dict[str, tuple[str, ...]]:
     """For every pending leaf step `task:step` held back by another task, the refs it waits for.
 

@@ -826,7 +826,7 @@ class CliState:
             ShowPlanHandler(adapter, PlanDiagramGenerator()),
             PlanInstructionsHandler(adapter, installed, orca),
             DeleteTaskHandler(adapter, catalog, archive),
-            OrcaStartHandler(adapter, workers, receipts, lambda: datetime.now(UTC), orca),
+            OrcaStartHandler(adapter, workers, receipts, lambda: datetime.now(UTC), orca, defaults),
             CreatePlanHandler(adapter),
             CreateTaskHandler(adapter, catalog, PlanDiagramGenerator(), invoking),
             BindPlanHandler(adapter, receipts, lambda: datetime.now(UTC)),

@@ -20,6 +20,10 @@ def render(*args: str) -> str:
     return importlib.import_module(MODULE).render_coordinator_prompt(*args)
 
 
+def render_task(*args: str, **kwargs: object) -> str:
+    return importlib.import_module(MODULE).render_task_prompt(*args, **kwargs)
+
+
 @pytest.mark.parametrize(
     ("args", "snapshot"),
     [
@@ -45,9 +49,30 @@ def test_template_version_and_header() -> None:
     assert render(*FILE).splitlines()[0] == module.PREAMBLE_MARKER
 
 
+def test_task_prompt_matches_its_frozen_snapshot() -> None:
+    """A task's coordinator merges its predecessors before it dispatches."""
+    module = importlib.import_module(MODULE)
+    text = render_task(
+        "plan-x", "b", "/store/.orca-planner", "/store", "file",
+        predecessors=(module.Predecessor("a", "task-a"), module.Predecessor("c", None)),
+        report_to="term_1",
+    )  # fmt: skip
+    assert text == (SNAPSHOTS / "coordinator_prompt@4.task.txt").read_text()
+
+
 def test_prompt_says_dispatch_ready_steps_and_record_worker_done_in_order() -> None:
     """Kind: new. AC12. The loop names its actions in order, with the new step commands."""
     text = render(*FILE)
+    marks = (
+        "instructions plan-x --json",
+        "orca start --task TASK",
+        "check --wait",
+    )
+    positions = [text.index(mark) for mark in marks]
+    assert positions == sorted(positions)
+    assert "orca dispatch" not in text
+
+    text = render_task("plan-x", "b", "/store/.orca-planner", "/store", "file")
     marks = (
         "instructions plan-x --json",
         "dispatch ready steps",
