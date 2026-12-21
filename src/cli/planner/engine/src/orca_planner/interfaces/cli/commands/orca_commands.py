@@ -15,6 +15,7 @@ from orca_planner.exceptions.planning_errors import (
     InvalidPlacement,
     MissingOrcaRepo,
     MissingWorkerModel,
+    PlacementOutsideProject,
     UnknownWorkerModel,
 )
 from orca_planner.interfaces.cli.bootstrap import CliState
@@ -41,7 +42,7 @@ def _translated(error: PlannerError) -> PlannerError:
     metadata = {**error.metadata, "domain_code": error.error_code}
     if isinstance(error, (MissingWorkerModel, UnknownWorkerModel)):
         return InvalidUsage(error.message, metadata, next_steps=error.next_steps)
-    if isinstance(error, MissingOrcaRepo):
+    if isinstance(error, (MissingOrcaRepo, PlacementOutsideProject)):
         return InvalidUsage(error.message, metadata)
     return InvalidOrcaSetting(error.message, metadata)
 
@@ -87,8 +88,8 @@ def dispatch(
     placement: Annotated[
         str | None,
         typer.Option(
-            help="Where the worker's worktree goes: child (default, inside the coordinator's "
-            "workspace), current, or top-level (needs --repo). Defaults to placement under the "
+            help="Where the worker runs: current (default, in the coordinator's own worktree), "
+            "child (a new worktree inside it) or top-level (needs --repo). Defaults to placement under the "
             "orca table in .orca-planner/config.toml."
         ),
     ] = None,
@@ -111,7 +112,13 @@ def dispatch(
     )
     try:
         execute(ctx, command)
-    except (MissingWorkerModel, UnknownWorkerModel, MissingOrcaRepo, InvalidPlacement) as error:
+    except (
+        MissingWorkerModel,
+        UnknownWorkerModel,
+        MissingOrcaRepo,
+        InvalidPlacement,
+        PlacementOutsideProject,
+    ) as error:
         raise _translated(error) from error
 
 

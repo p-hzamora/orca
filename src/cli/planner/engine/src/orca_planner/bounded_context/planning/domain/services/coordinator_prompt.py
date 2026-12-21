@@ -1,4 +1,4 @@
-"""Coordinator prompt ``coordinator_prompt@3``: a pure renderer, no I/O, clock or environment.
+"""Coordinator prompt ``coordinator_prompt@4``: a pure renderer, no I/O, clock or environment.
 
 The prompt starts the coordinator agent of one plan workspace (``orca start``). Its text is
 domain data: tests compare the rendered output byte for byte against snapshots, so any change
@@ -10,7 +10,7 @@ from typing import Final, Literal
 
 type PromptBackend = Literal["file", "sqlite"]
 
-TEMPLATE_VERSION: Final = "coordinator_prompt@3"
+TEMPLATE_VERSION: Final = "coordinator_prompt@4"
 
 PREAMBLE_MARKER: Final = f"=== ORCA-PLANNER COORDINATOR ({TEMPLATE_VERSION}) ==="
 
@@ -18,7 +18,7 @@ PREAMBLE_MARKER: Final = f"=== ORCA-PLANNER COORDINATOR ({TEMPLATE_VERSION}) ===
 # other braces. Each element is a piece of one line of the template.
 _TEMPLATE: Final = "".join(
     (
-        "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@3) ===\n",
+        "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@4) ===\n",
         "You are the coordinator of plan {plan_id}. Run it to the end yourself: no human is",
         " in the loop, and you do not hand the work back to the session that started you.\n",
         "\n",
@@ -49,8 +49,13 @@ _TEMPLATE: Final = "".join(
         "   Read every action it returns.\n",
         "2. Dispatch: dispatch ready steps. For each dispatch action, run the orca-planner",
         ' orca dispatch command it shows: put {globals} after "orca-planner", replace',
-        ' <run-id> with your RUN_ID, and add "--placement child" before "--yes". Workers then',
-        " open inside this workspace.\n",
+        ' <run-id> with your RUN_ID, and add "--placement current" before "--yes". Workers then',
+        " run in this workspace's own worktree, so a step sees the files earlier steps made",
+        " and no extra checkout is created. Only when dispatch refuses with",
+        ' placement_outside_project, use "--placement child" for that step.\n',
+        "   They share one set of files, so check each ready step's brief first. Steps whose",
+        ' brief says "Change no files" may run together. Any other step writes: dispatch it',
+        " only when no worker is running, and dispatch nothing else until it reports.\n",
         "3. End turn: when no ready step is left to dispatch, end your turn. Orca wakes you",
         " with worker_done when a worker reports.\n",
         "4. On worker_done: build evidence.json from the worker's report (outputs keyed by",
@@ -88,7 +93,7 @@ def _global_options(*, store: str, project: str, backend: PromptBackend) -> str:
 def render_coordinator_prompt(
     plan_id: str, store: str, project: str, backend: PromptBackend
 ) -> str:
-    """Render the coordinator prompt ``coordinator_prompt@3``.
+    """Render the coordinator prompt ``coordinator_prompt@4``.
 
     The output is deterministic: the same inputs always give byte-identical text. Its first
     line is the preamble marker, every orca-planner command line carries the global

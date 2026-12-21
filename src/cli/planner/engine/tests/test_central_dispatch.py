@@ -12,10 +12,10 @@ from rename_support import call
 __all__ = ["central", "fake_orca"]
 
 
-def write_project(folder: Path, repo: str, model: str) -> None:
+def write_project(folder: Path, repo: str, model: str, placement: str = "child") -> None:
     (folder / ".orca-planner").mkdir(parents=True)
     (folder / ".orca-planner" / "config.toml").write_text(
-        f'[orca]\nrepo = "id:{repo}"\nmodel = "{model}"\n'
+        f'[orca]\nrepo = "id:{repo}"\nmodel = "{model}"\nplacement = "{placement}"\n'
     )
     (folder / "requests").mkdir()
 
@@ -87,6 +87,29 @@ def test_each_task_of_a_plan_is_dispatched_in_its_own_project(
         "claude-haiku-4-5",
     )
     assert (first["cwd"], second["cwd"]) == (str(a), str(b))
+
+
+def test_current_worker_is_refused_outside_the_tasks_project(
+    central: Central,
+    fake_orca: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A `current` worker writes into the caller's checkout, so it must be the task's."""
+    a, c = central.root / "A", central.root / "C"
+    write_project(a, "RA", "claude-sonnet-5-5", "current")
+    write_project(c, "RC", "claude-opus-4-5", "current")
+    install_user_workflows(central.home)
+    call(capsys, "plan", "create", "p", "--no-hitl", "--yes")
+    create_task(monkeypatch, capsys, a, "ta")
+
+    monkeypatch.chdir(c)
+    command = ("orca", "dispatch", "ta", "page", "as-ta", "--run", "run_1", "--yes")
+    error = call(capsys, *command, code=2)
+
+    assert error["metadata"]["domain_code"] == "placement_outside_project"
+    assert not fake_orca.exists() or starts(fake_orca) == []
+    assert call(capsys, "task", "show", "ta")["steps"]["page"]["status"] == "pending"
 
 
 def test_task_of_the_invoking_project_uses_its_defaults(

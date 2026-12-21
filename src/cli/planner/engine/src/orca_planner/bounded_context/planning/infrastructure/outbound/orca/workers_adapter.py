@@ -1,5 +1,7 @@
 """Orca adapter: the only module that knows Orca argv, for workers and plan workspaces."""
 
+import asyncio
+import os
 from pathlib import Path
 from typing import Any
 
@@ -78,7 +80,8 @@ class OrcaWorkersAdapter:
                 raise ProjectUnavailable(cwd)
         spec = (
             "Execute this single orca-planner step in your assigned worktree. Follow the brief in "
-            "its content field. "
+            "its content field. Other steps of the task may share this worktree: keep their "
+            "files, and never reset, stash or clean changes you did not make. "
             "For required GUI checks use Orca computer use. Report outputs keyed by declared "
             "output name (absolute paths or immutable references), and evidence keyed by each "
             "criterion and GUI check. Report back through worker_done. "
@@ -100,9 +103,28 @@ class OrcaWorkersAdapter:
             base=dispatch.base,
         )
         result = await self._call(
-            "orchestration", *worker_start_args(start_spec), stdin=spec, cwd=cwd
+            "orchestration",
+            *worker_start_args(start_spec),
+            stdin=spec,
+            # Orca identifies a caller with no terminal handle by its folder, so `current`
+            # must run from the coordinator's workspace, not from the project's checkout.
+            cwd=cwd if placement.accepts_creation_flags else None,
         )
         return self._receipt(result)
+
+    async def caller_shares_repository(self, project: ProjectRef) -> bool:
+        """Whether this process runs in a checkout of the project's repository.
+
+        A folder outside git is shared only from inside it. A missing folder answers True, so
+        that ``start`` reports it as unavailable.
+        """
+        folder = Path(project.display)
+        if not folder.is_dir():
+            return True
+        repository = await _git_common_dir(folder)
+        if repository is None:
+            return Path.cwd().is_relative_to(folder.resolve())
+        return repository == await _git_common_dir(Path.cwd())
 
     async def open_workspace(self, request: WorkspaceRequest) -> OpenedWorkspace:
         """Open the workspace named in the request, idempotent by name.
@@ -197,6 +219,28 @@ class OrcaWorkersAdapter:
         if len(matches) != 1:
             raise OrcaUnavailable(f"Expected one worker for {tasks[0]}; found {len(matches)}.")
         return self._receipt(matches[0])
+
+
+async def _git_common_dir(folder: Path) -> Path | None:
+    """The git directory every worktree of the folder's repository shares, or None."""
+    inherited = {"GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE"}
+    try:
+        process = await asyncio.create_subprocess_exec(
+            "git",
+            "-C",
+            str(folder),
+            "rev-parse",
+            "--git-common-dir",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+            env={key: value for key, value in os.environ.items() if key not in inherited},
+        )
+    except OSError:
+        return None
+    stdout, _ = await process.communicate()
+    if process.returncode:
+        return None
+    return (folder / stdout.decode().rstrip("\r\n")).resolve()
 
 
 def _nested(value: object, *keys: str) -> object:

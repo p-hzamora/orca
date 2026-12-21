@@ -345,6 +345,21 @@ class MissingOrcaRepo(DomainException):
         )
 
 
+class PlacementOutsideProject(DomainException):
+    __error_code__ = "placement_outside_project"
+    next_steps = (
+        "Pass --placement child or top-level with the repo of the task's project, or dispatch "
+        "from a workspace of that project.",
+    )
+
+    def __init__(self, step_id: str, project: str) -> None:
+        super().__init__(
+            f"Step {step_id!r} belongs to {project!r}, which this workspace is not a checkout "
+            "of: a current worker would write into the wrong repository.",
+            {"step_id": step_id, "project": project},
+        )
+
+
 class UnknownWorkerModel(DomainException):
     __error_code__ = "unknown_worker_model"
     next_steps = (
@@ -434,8 +449,9 @@ class InvalidPlacement(DomainException):
 
 class DispatchConflict(WorkflowGate):
     next_steps = (
-        "Pass --placement top-level to retry a dispatch reserved before placement existed, "
-        "or inspect the assignment with 'orca-planner task show TASK_ID --json'.",
+        "Retry with the placement it was reserved with: --placement child for one reserved "
+        "while child was the default, --placement top-level for one reserved before placement "
+        "existed. Or inspect the assignment with 'orca-planner task show TASK_ID --json'.",
     )
 
 

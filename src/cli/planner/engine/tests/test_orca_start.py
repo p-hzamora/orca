@@ -6,6 +6,7 @@ kind and design id in the docstring. A happy start makes two Orca calls: a read-
 """
 
 import json
+import subprocess
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -91,7 +92,7 @@ def test_start_launches_once_and_saves_receipt(started: Started) -> None:
         "model": "claude-sonnet-5-5",
         "repo": "id:r1",
         "launched": True,
-        "template": "coordinator_prompt@3",
+        "template": "coordinator_prompt@4",
         "created_at": None,
     }
     stamp = datetime.fromisoformat(receipt["created_at"])
@@ -130,7 +131,7 @@ def test_start_prints_a_text_receipt(started: Started, capsys: pytest.CaptureFix
     assert "  launched: yes" in lines
     assert not any("no agent was launched" in line for line in lines)
     assert f"  store: {Path(started.flow.db).resolve()}" in lines
-    assert "  template: coordinator_prompt@3" in lines
+    assert "  template: coordinator_prompt@4" in lines
 
 
 def test_prompt_sent_to_orca_is_the_rendered_template(started: Started) -> None:
@@ -148,11 +149,18 @@ def test_coordinator_elsewhere_sees_same_plan(
     started: Started, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:  # fmt: skip
-    """Kind: new. TC6, AC8. From another folder, the receipt's store and project find the plan."""
+    """Kind: new. TC6, AC8. From a worktree of the project, the receipt's store and project find
+    the plan, and a worker starts in that same worktree."""
     before = started.flow.call("task", "show", "csv")
     receipt = start(started.flow, "csv")
     elsewhere = tmp_path / "coordinator-wt"
-    elsewhere.mkdir()
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    for command in (
+        ["init", "-q"],
+        ["commit", "-q", "--allow-empty", "-m", "base"],
+        ["worktree", "add", "-q", str(elsewhere)],
+    ):
+        subprocess.run([*git, "-C", str(started.project), *command], check=True)
     monkeypatch.chdir(elsewhere)
     monkeypatch.setenv("ORCA_PLANNER_PROJECT", receipt["project"])
     globals_ = ["--store", receipt["store"], "--project", receipt["project"]]
@@ -168,7 +176,7 @@ def test_coordinator_elsewhere_sees_same_plan(
     capsys.readouterr()
     (worker,) = started.orca.workers
     assert (worker["agent"], worker["model"]) == ("claude", "claude-sonnet-5-5")  # `[orca]` default
-    assert worker["worktree"] == "new-child"
+    assert worker["worktree"] == "current"
     assert not (elsewhere / ".orca-planner").exists()
 
 
@@ -390,7 +398,7 @@ def test_old_receipt_loads_and_new_receipt_has_agent_and_model(
         "model": None,
         "repo": "id:r1",
         "launched": True,
-        "template": "coordinator_prompt@3",
+        "template": "coordinator_prompt@4",
         "created_at": "2026-12-01T00:00:00+00:00",
     }
     assert list(legacy) == RECEIPT_FIELDS

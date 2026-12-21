@@ -32,7 +32,7 @@ class OrcaDefaultsDto(FrozenObject):
     base: str | None = None
     model: str | None = None
     effort: str | None = None
-    placement: WorkerPlacement = WorkerPlacement.CHILD
+    placement: WorkerPlacement = WorkerPlacement.CURRENT
     coordinator_model: str | None = None
     coordinator_effort: str | None = None
 
