@@ -2,7 +2,8 @@
 
 ```text
 orca-planner orca start PLAN_ID --yes
-orca-planner orca dispatch TASK_ID STEP_ID ASSIGNMENT --run RUN_ID [--placement child|current|top-level] [--repo SELECTOR] [--model MODEL] [--effort LEVEL] [--base REF] --yes
+orca-planner orca start --task TASK_ID --yes
+orca-planner orca dispatch TASK_ID STEP_ID ASSIGNMENT --run RUN_ID [--placement current|child|top-level] [--repo SELECTOR] [--model MODEL] [--effort LEVEL] [--base REF] --yes
 orca-planner orca reconcile TASK_ID STEP_ID ASSIGNMENT --yes
 ```
 
@@ -10,15 +11,16 @@ orca-planner orca reconcile TASK_ID STEP_ID ASSIGNMENT --yes
 
 When the user says "tackle plan X", "run plan X" or "tackle the request X" (a request made with
 `plan create ID REQUEST_FILE` is a plan `ID` with one task), run
-`orca-planner orca start X --yes`, report the receipt, and stop. `orca start` always starts a
-plan. Do not dispatch steps yourself: it opens one top-level Orca worktree named `plan-<id>` and
-launches a coordinator agent in it that runs the whole plan, and its workers open inside that
-workspace as children.
+`orca-planner orca start X --yes`, report the receipt, and stop. Do not dispatch steps
+yourself: it opens one top-level Orca worktree named `plan-<id>` and launches a coordinator
+agent in it that starts one `task-<id>` workspace per task, in dependency order.
 
 - Running `orca start` again returns the same receipt and never launches a second coordinator.
   `launched: false` means it adopted an Orca worktree that already had that name; inspect it.
-- A plan gets one workspace, `plan-<id>`, and one coordinator that drives every task of the plan;
-  a task never gets a workspace of its own. An unknown plan is `unknown_plan`.
+- `orca start --task TASK_ID` opens `task-<id>` with its own coordinator and receipt. It is
+  `workflow_gate` while a task it depends on is unfinished. It starts from the first
+  producer's branch, and its coordinator merges the others before dispatching. Nothing is
+  merged into main. An unknown plan is `unknown_plan`.
 - The receipt is saved under `<store>/workspaces/plan-<id>.json` only after Orca
   succeeds. `orca_unavailable` saves nothing: retry `orca start` once Orca is back.
 - The coordinator workspace is always top-level, so it needs `repo` under `[orca]`
@@ -35,29 +37,30 @@ The Orca app can open the workspace itself and then run
 it. An agent there has no coordinator preamble: its prompt says it coordinates plan X, and
 the plan usually starts empty. Do not run `orca start`: it returns the bound receipt and
 opens nothing. For each request the user brings, turn it into a task with
-`orca-planner task create TASK_ID REQUEST_FILE --plan X --workflow NAME --yes`, then drive it with
-`orca-planner instructions X --json`: dispatch with `--placement child` and record
-results as in the loop below (reference `plans`). Binding a plan that is already bound
+`orca-planner task create TASK_ID REQUEST_FILE --plan X --workflow NAME --yes`, then drive it as
+the plan coordinator below does (reference `plans`). Binding a plan that is already bound
 elsewhere is `plan_bound`; a workspace coordinates one plan, so binding it to a second
 is `workspace_bound`.
 
 ## You are the coordinator: follow the loop
 
-An agent whose prompt starts with the coordinator preamble
+`orca start` launches two kinds of coordinator; follow the prompt you were given, never the
+"tackle plan" rule above, and put its global options (`--store ... --project ...`) right after
+`orca-planner` on every command.
 
 ```text
-=== ORCA-PLANNER COORDINATOR (coordinator_prompt@3) ===
+=== ORCA-PLANNER COORDINATOR (coordinator_prompt@4) ===
+=== ORCA-PLANNER TASK COORDINATOR (coordinator_prompt@4) ===
 ```
 
-is the coordinator that `orca start` launched. Follow that coordinator prompt, not the
-"tackle plan" rule above: never run `orca start` from it. Put the global options the prompt
-gives (`--store ... --project ...`) right after `orca-planner` on every command, then loop:
+The **plan coordinator** runs `instructions PLAN_ID`, runs `orca start --task TASK` for every
+task named there, waits for reports, and repeats. It dispatches no step.
 
-1. `instructions PLAN_ID` and read every action.
-2. Dispatch every ready step with the `orca dispatch` command it shows, adding
-   `--placement child`, so the worker opens inside this workspace.
-3. End your turn when nothing ready is left. Orca wakes you with `worker_done`.
-4. On `worker_done`, record `step complete` (or `step fail`), then repeat from 1.
+The **task coordinator** merges the branches its prompt names, then loops: `instructions`,
+dispatch its own task's ready steps with `--placement current`, end its turn, record each
+`worker_done`. The workers share one worktree: steps whose brief says "Change no files" may
+run together; any other step runs alone. It commits the work and reports to the plan
+coordinator.
 
 Decisions and approvals pass on recorded evidence: resolve them yourself. Escalate to the human
 only what the plan cannot answer.
@@ -69,17 +72,20 @@ only what the plan cannot answer.
   `worker_done`.
 - `dispatch` claims the step, saves the dispatch intent, starts one worker with the brief, and
   saves the receipt. Repeating it never starts a second worker.
-- `--placement` says where the worker's worktree goes: `child` (default, a new worktree inside
-  the coordinator's workspace), `current` (the coordinator's own worktree), or `top-level` (a
-  new root worktree). Only `top-level` needs a repo: find it with `repo list --json` and pass
+- `--placement` says where the worker runs: `current` (default, the coordinator's own
+  worktree), `child` (a new worktree inside the coordinator's workspace), or `top-level` (a new
+  root worktree). Only `top-level` needs a repo: find it with `repo list --json` and pass
   `--repo id:REPO_ID`, or set `repo` under `[orca]`. `--base` applies to `child` and
   `top-level`. Without a repo, `top-level` is `invalid_usage` (`missing_orca_repo`); nothing is
-  claimed. An unknown placement is `invalid_settings`.
-- An assignment reserved before placement existed reads as top-level, so retrying it under the
-  `child` default is refused as a conflict (`workflow_gate`): pass `--placement top-level` to
-  retry a dispatch reserved before placement existed.
+  claimed. An unknown placement is `invalid_settings`. `current` run outside a checkout of the
+  task's repository is `invalid_usage` (`placement_outside_project`): pass `child` or
+  `top-level`.
+- Retry an older assignment with the placement it was reserved with, or it is refused
+  (`workflow_gate`): `--placement child` while that was the default, `--placement top-level`
+  to retry a dispatch reserved before placement existed.
 - When Orca wakes you with the worker's `worker_done`, write the evidence file and run
-  `step complete` (or `step fail`). Remove the worker's worktree once its evidence is archived.
+  `step complete` (or `step fail`). A `child` or `top-level` worker has its own worktree: remove
+  it once its evidence is archived. Never remove the worktree a `current` worker ran in: it is yours.
   Workers write outputs in their own worktree or a temporary folder, never in the
   coordinator's plan store, and read inputs without changing them. `worker_done` reports
   each output as an absolute path or `branch@sha`; pass those values to `step complete` unchanged.
@@ -105,7 +111,7 @@ So `instructions` prints complete dispatch commands and `orca start` needs no fl
 ```toml
 # .orca-planner/config.toml
 [orca]
-placement = "child" # --placement: child (default) | current | top-level
+placement = "current" # --placement: current (default) | child | top-level
 repo = "id:REPO_ID" # --repo, for top-level workers and the coordinator workspace
 base = "main" # --base
 model = "claude-sonnet-5-5" # --model, after the node and step definition worker

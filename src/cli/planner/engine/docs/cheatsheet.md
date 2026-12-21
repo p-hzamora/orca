@@ -239,12 +239,12 @@ task belongs to exactly one plan.
 
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
-| `orca start` | `PLAN_ID` | `--yes` | Always starts a plan: creates one top-level Orca worktree named `plan-<id>`, launches the coordinator agent in it with the `coordinator_prompt@3` prompt (absolute store and project paths, the dispatch loop), and saves a receipt `plan-<id>.json` under `<store>/workspaces/`. Repeating it returns the same receipt and launches nothing. Needs `[orca] repo`. An unknown plan is `unknown_plan`; a plan bound to a workspace with `plan bind` returns that receipt and opens nothing. |
-| `orca dispatch` | `TASK_ID STEP_ID ASSIGNMENT` | `--run RUN_ID`, `--placement child\|current\|top-level` (default `[orca] placement`, else `child`), `--repo SELECTOR` (needed for `top-level`; a `child` in another repository than the coordinator takes it too and still nests under the coordinator; optional when `[orca] repo` is set), `--model MODEL` (optional when the node, the step definition or `[orca]` names a model; the Orca agent is derived from its prefix), `--effort LEVEL`, `--base REF` (not for `current`), `--allow-missing`, `--yes` | Claims the step (same `missing_requirements` refusal as `step claim`; no worker starts), saves the dispatch intent, starts one Orca worker with the brief (a child worktree of the coordinator's workspace by default), and saves the receipt. Repeating it starts no second worker. An assignment reserved before placement existed needs `--placement top-level` to retry. |
+| `orca start` | `PLAN_ID`, or none with `--task` | `--task TASK_ID`, `--yes` | Creates one top-level Orca worktree (`plan-<id>` or `task-<id>`), launches its coordinator with the `coordinator_prompt@4` prompt and saves a receipt of the same name under `<store>/workspaces/`. Repeating it returns the receipt and launches nothing. A plan coordinator starts task workspaces; a task coordinator runs the steps. `--task` is refused (`workflow_gate`) while a task it depends on is unfinished, starts from the first producer's branch, and tells its coordinator to merge the others. Needs `[orca] repo`. A plan bound with `plan bind` returns that receipt and opens nothing. |
+| `orca dispatch` | `TASK_ID STEP_ID ASSIGNMENT` | `--run RUN_ID`, `--placement child\|current\|top-level` (default `[orca] placement`, else `current`), `--repo SELECTOR` (needed for `top-level`; a `child` in another repository than the coordinator takes it too; optional when `[orca] repo` is set), `--model MODEL` (optional when the node, the step definition or `[orca]` names a model; the Orca agent is derived from its prefix), `--effort LEVEL`, `--base REF` (not for `current`), `--allow-missing`, `--yes` | Claims the step (same `missing_requirements` refusal as `step claim`; no worker starts), saves the dispatch intent, starts one Orca worker with the brief (in the coordinator's own worktree by default; `current` outside a checkout of the task's repository is `placement_outside_project`), and saves the receipt. Repeating it starts no second worker. Retry an older assignment with the placement it was reserved with: `child` while that was the default, `top-level` before placement existed. |
 | `orca reconcile` | `TASK_ID STEP_ID ASSIGNMENT` | `--yes` | Finds a worker whose receipt was lost and attaches it without starting another. |
 
-"Tackle plan X" means `orca start X --yes`, then stop: the coordinator it launches runs the
-plan. The coordinator workspace is always top-level; workers nest inside it as children.
+"Tackle plan X" means `orca start X --yes`, then stop: the coordinator it launches starts one
+`task-<id>` workspace per task.
 
 The Orca executable is `ORCA_CLI_COMMAND` if set, otherwise `orca-dev` in an Orca dev
 checkout, `orca-ide` on Linux, `orca` elsewhere. Create a Run first with
@@ -538,7 +538,7 @@ provider = "anthropic"                  # API reader only
 model = "claude-sonnet-5-5"
 
 [orca]                                  # defaults for orca dispatch, instructions and orca start
-placement = "child"                     # --placement: child (default) | current | top-level
+placement = "current"                   # --placement: current (default) | child | top-level
 repo = "id:REPO_ID"                     # --repo, for top-level workers and orca start
 base = "main"                           # --base
 model = "claude-sonnet-5-5"             # --model: flag > node worker > step definition worker > this
