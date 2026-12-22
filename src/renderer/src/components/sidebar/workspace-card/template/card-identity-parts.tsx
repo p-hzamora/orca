@@ -16,6 +16,7 @@ import {
 } from '../identity/worktree-card-header-items'
 import { WorktreeCardNotificationsMutedBadge } from '../identity/WorktreeCardNotificationsMutedBadge'
 import { PlannerPlanBadge } from '@/components/planner'
+import { WorktreeCardWslBridgeOfflineBadge } from '../identity/WorktreeCardWslBridgeOfflineBadge'
 import { Badge } from '@/components/ui/badge'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
@@ -335,6 +336,9 @@ export const CARD_IDENTITY_PARTS = {
   )),
   PlannerPlan: part([], (_props, _children, card) => (
     <PlannerPlanBadge worktreeId={card.worktree.id} />
+  )),
+  WslBridgeOffline: part([], (_props, _children, card) => (
+    <WorktreeCardWslBridgeOfflineBadge repo={card.repo} path={card.worktree.path} />
   )),
   DeleteQuickAction: part([], (_props, _children, card) => (
     <WorktreeCardDeleteQuickAction
