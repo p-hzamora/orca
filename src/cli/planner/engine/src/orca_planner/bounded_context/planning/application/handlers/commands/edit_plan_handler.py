@@ -16,6 +16,7 @@ class EditPlan(FrozenObject):
     name: str | None = None  # None keeps it; "" clears it
     description: str | None = None
     hitl: bool | None = None
+    parallel_tasks: bool | None = None
 
 
 @dataclass
@@ -62,6 +63,7 @@ class EditPlanHandler:
                     name=command.name,
                     description=command.description,
                     hitl=command.hitl,
+                    parallel_tasks=command.parallel_tasks,
                 )
                 if not result.changed:
                     return PlanDto.from_plan(plan, members, "unchanged")

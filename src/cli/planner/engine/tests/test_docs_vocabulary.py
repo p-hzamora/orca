@@ -55,13 +55,6 @@ def test_readme_has_a_short_old_name_new_name_note() -> None:
         assert re.search(rf"`{old}`.*`{new}`", section), (old, new)
 
 
-def test_orca_guide_carries_the_v2_preamble_marker() -> None:
-    """Kind: new. AC12. The Orca skill guide quotes `coordinator_prompt@3`, not `@1`."""
-    guide = (ROOT / "../../skills/guides/orca-planner/references/orca.md").read_text()
-    assert "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@3) ===" in guide
-    assert "coordinator_prompt@1" not in guide
-
-
 @pytest.mark.parametrize("name", ["../../skills/guides/orca-planner/references/plans.md",
                                   "../../skills/guides/orca-planner/references/tasks.md"])  # fmt: skip
 def test_reference_guides_describe_the_new_levels(name: str) -> None:

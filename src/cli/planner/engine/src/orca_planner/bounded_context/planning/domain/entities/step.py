@@ -146,6 +146,15 @@ class Attempt:
     evidence: Evidence | None = None
     failure: str | None = None
     dispatch: Dispatch | None = None
+    # Files of the shared worktree this attempt is changing; they count only while it is claimed.
+    locks: tuple[str, ...] = ()
+    # The checkout it works in; None when Orca makes one for it, or in older records.
+    worktree: str | None = None
+
+    @property
+    def shares_worktree(self) -> bool:
+        """Whether it runs in the task's own worktree; a claim without a dispatch does."""
+        return self.dispatch is None or self.dispatch.placement is WorkerPlacement.CURRENT
 
 
 @dataclass(slots=True, kw_only=True)

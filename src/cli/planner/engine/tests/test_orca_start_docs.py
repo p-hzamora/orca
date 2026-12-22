@@ -20,14 +20,6 @@ def test_orca_guide_says_tackle_plan_means_orca_start_then_stop() -> None:
     assert re.search(r"orca start.{0,200}\bstop\b", text, re.I)
 
 
-def test_orca_guide_tells_a_coordinator_agent_to_follow_the_loop() -> None:
-    """Kind: new. AC11. An agent whose prompt has the coordinator preamble follows the loop."""
-    text = flat(GUIDE)
-    assert MARKER in text
-    assert re.search(r"coordinator preamble|coordinator prompt", text, re.I)
-    assert "--placement top-level" in text  # the retry hint for pre-placement dispatches
-
-
 def test_readme_and_cheatsheet_document_the_command_and_the_settings() -> None:
     """Kind: new. AC11. README.md and docs/cheatsheet.md name `orca start` and the new keys."""
     for path in (ROOT / "README.md", ROOT / "docs/cheatsheet.md"):

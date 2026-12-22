@@ -242,7 +242,7 @@ def test_bind_saves_the_receipt_start_would_write(capsys: pytest.CaptureFixture[
     receipt = bind(capsys, "wt_abc")
     assert list(receipt) == [
         "plan_id", "name", "worktree", "terminal", "store", "project", "backend",
-        "agent", "effort", "model", "repo", "launched", "template", "created_at",
+        "agent", "effort", "model", "repo", "launched", "template", "created_at", "task_id", "branch",
     ]  # fmt: skip
     assert (receipt["plan_id"], receipt["worktree"]) == ("svc", "wt_abc")
     assert "kind" not in receipt and "subject" not in receipt

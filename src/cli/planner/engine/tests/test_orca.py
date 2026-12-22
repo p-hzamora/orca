@@ -1,6 +1,7 @@
 """P5: Orca dispatch, coordinator restart, and reconciliation against a fake Orca CLI."""
 
 import json
+import shlex
 import sqlite3
 import stat
 import sys
@@ -10,6 +11,8 @@ from typing import Any
 
 import pytest
 from test_workflow import Workflow, finish
+
+from orca_planner.interfaces.cli.app import run
 
 FAKE_ORCA = """\
 import json, os, sys
@@ -65,13 +68,14 @@ elif area == "worktree" and verb == "create":
         "model": opts.get("--model"),
         "prompt": opts.get("--prompt"),
         "no_parent": "--no-parent" in args,
+        "parent": opts.get("--parent-worktree"),
     }
     state["worktrees"].append(row)
     save()
     if os.environ.get("FAKE_ORCA_LOSE_RECEIPT"):
         sys.exit(1)
     reply({
-        "worktree": {k: row[k] for k in ("id", "name", "path")},
+        "worktree": {k: row[k] for k in ("id", "name", "path")} | {"branch": "refs/heads/" + name},
         "terminal": {"handle": f"term_{n}"},
     })
 elif verb == "worker-start":
@@ -280,7 +284,8 @@ def test_dispatch_roots_survive_restart_without_duplicate_workers(
 ) -> None:
     """Kind: new (was guard). Dispatching through `--model` survives a restart without a repeat."""
     for task in ("parser", "fixtures"):
-        assert dispatch(flow, task, task + "-1", "--base", "main")["outcome"] == "saved"
+        placed = ("--placement", "child", "--base", "main")
+        assert dispatch(flow, task, task + "-1", *placed)["outcome"] == "saved"
     assert [w["title"] for w in orca.workers] == [
         attempt(flow, t)["dispatch"]["marker"] for t in ("parser", "fixtures")
     ]
@@ -291,7 +296,8 @@ def test_dispatch_roots_survive_restart_without_duplicate_workers(
 
     # Each CLI call is a fresh coordinator: repeating the dispatch recovers, not relaunches.
     for task in ("parser", "fixtures"):
-        assert dispatch(flow, task, task + "-1", "--base", "main")["outcome"] == "unchanged"
+        placed = ("--placement", "child", "--base", "main")
+        assert dispatch(flow, task, task + "-1", *placed)["outcome"] == "unchanged"
     assert len(orca.workers) == 2
     assert dispatch(flow, "import", "import-1", code=1)["code"] == "workflow_gate"
     assert len(orca.workers) == 2
@@ -365,25 +371,47 @@ def test_join_dispatches_only_after_both_results_are_recorded(flow: Workflow, or
     finish(flow, "fixtures", "f-1")
     dispatch(flow, "import", "i-1")
     assert len(orca.workers) == 3
-    brief = json.loads(orca.specs[-1].split("\n", 1)[1])
+    brief = json.loads(orca.specs[-1][orca.specs[-1].index("\n{") :])
     assert brief["upstream_outputs"] == {
         key: {key + ".py": f"artifact/{key}.py"} for key in ("fixtures", "parser")
     }
 
 
+def test_the_lock_command_a_worker_is_given_runs_as_written(
+    flow: Workflow,
+    orca: Orca,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A worker sits in a folder with no plan store, so its command must name the store."""
+    dispatch(flow, "parser", "p-1", "--placement", "current")
+    (line,) = [x for x in orca.specs[-1].splitlines() if x.startswith("1. Lock")]
+    command = line[line.index("orca planner ") :].replace("PATH...", "src/a.py")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    with monkeypatch.context() as patch:
+        patch.chdir(elsewhere)
+        patch.delenv("ORCA_PLANNER_STORE", raising=False)
+        patch.delenv("ORCA_PLANNER_BACKEND", raising=False)
+        assert run(shlex.split(command)[2:]) == 0
+    capsys.readouterr()
+    assert attempt(flow, "parser")["locks"] == ["src/a.py"]
+
+
 # ----------------------------------------------------------------- plan-workspace: placement
 
 
-def test_default_placement_starts_worker_as_child(
+def test_default_placement_starts_worker_in_the_current_workspace(
     flow: Workflow, orca: Orca, project: Path
 ) -> None:
-    """Kind: new. TC1, AC1. No config, no flag, no repo: the worker opens as a child."""
+    """Kind: new. No config, no flag, no repo: the worker creates no worktree."""
     result = dispatch_bare(flow)
     assert result["outcome"] == "saved"
     (worker,) = orca.workers
-    assert worker["worktree"] == "new-child"
+    assert worker["worktree"] == "current"
     assert worker["repo"] is None
-    assert attempt(flow, "parser")["dispatch"]["placement"] == "child"
+    assert attempt(flow, "parser")["dispatch"]["placement"] == "current"
 
 
 @pytest.mark.parametrize(
@@ -405,7 +433,7 @@ def test_default_placement_starts_worker_as_child(
             id="flag-top-level",
         ),
         pytest.param(
-            None, None, ("--repo", "path:/repo"), "child",
+            "child", None, ("--repo", "path:/repo"), "child",
             {"worktree": "new-child", "repo": "path:/repo", "base": None},
             id="child-passes-repo",
         ),
@@ -415,7 +443,7 @@ def test_default_placement_starts_worker_as_child(
             id="child-without-repo-stays-in-coordinator-repo",
         ),
         pytest.param(
-            None, None, ("--base", "main"), "child",
+            "child", None, ("--base", "main"), "child",
             {"worktree": "new-child", "repo": None, "base": "main"},
             id="child-passes-base",
         ),
@@ -507,10 +535,10 @@ def test_a_different_placement_for_one_assignment_is_refused_with_a_retry_hint(
 ) -> None:
     """Kind: new. Contract 2 and 6. Placement is part of the assignment's identity."""
     dispatch_bare(flow)
-    error = dispatch_bare(flow, "--placement", "current", code=1)
+    error = dispatch_bare(flow, "--placement", "child", code=1)
     assert error["code"] == "workflow_gate"
     assert "different placement" in error["message"]
-    assert any("--placement top-level" in step for step in error["next_steps"])
+    assert any("--placement child" in step for step in error["next_steps"])
     assert len(orca.workers) == 1
 
 

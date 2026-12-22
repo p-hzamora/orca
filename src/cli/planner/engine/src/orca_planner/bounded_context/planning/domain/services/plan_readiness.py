@@ -169,7 +169,7 @@ def _blockers(
     found: dict[str, None] = dict.fromkeys(waits or ())
     held = waits is not None
     writes = tasks[task_id].steps[step_id].spec.writes
-    if writes:
+    if writes and not plan.parallel_tasks:
         order = plan.order()
         mine = _reach(graph, (task_id, step_id))
         for other_id in order[: order.index(task_id)]:
@@ -247,6 +247,17 @@ def _check_output(
     return issues
 
 
+def unfinished_predecessors(plan: Plan, tasks: Mapping[str, Task], task_id: str) -> tuple[str, ...]:
+    """The tasks linked into one task that are not finished, in link order.
+
+    Every link mode counts: a task with its own workspace starts from the merged work of its
+    producers, so a partial output is not enough.
+    """
+    return tuple(
+        link.from_task for link in plan.links_into(task_id) if not _finished(tasks[link.from_task])
+    )
+
+
 def cross_blockers(plan: Plan, tasks: Mapping[str, Task]) -> dict[str, tuple[str, ...]]:
     """For every pending leaf step `task:step` held back by another task, the refs it waits for.
 
@@ -264,6 +275,27 @@ def cross_blockers(plan: Plan, tasks: Mapping[str, Task]) -> dict[str, tuple[str
             if blockers is not None:
                 found[f"{task_id}:{key}"] = blockers
     return found
+
+
+def same_worktree_writers(
+    plan: Plan, tasks: Mapping[str, Task], task_id: str, step_id: str, worktree: str
+) -> tuple[str, ...]:
+    """Running steps of other tasks that write the step's paths in the same worktree.
+
+    A plan with `parallel_tasks` lets overlapping tasks run together because each has its own
+    worktree. Two tasks run from one checkout do not, and file locks stop at the task.
+    """
+    writes = tasks[task_id].steps[step_id].spec.writes
+    return tuple(
+        f"{other_id}:{key}"
+        for other_id in plan.order()
+        if other_id != task_id
+        for key, step in tasks[other_id].steps.items()
+        if step.status == "claimed"
+        and (attempt := step.current) is not None
+        and attempt.worktree == worktree
+        and conflicts(writes, step.spec.writes)
+    )
 
 
 def cross_blockers_of(

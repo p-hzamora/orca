@@ -1,4 +1,4 @@
-"""The coordinator prompt `coordinator_prompt@3` (contract 2.8): AC7, AC12.
+"""The coordinator prompt `coordinator_prompt@5` (contract 2.8): AC7, AC12.
 
 The snapshots were written by hand from the contract's frozen template and are never
 regenerated from the renderer. `PromptSubject` is gone: the prompt is always for a plan.
@@ -20,11 +20,15 @@ def render(*args: str) -> str:
     return importlib.import_module(MODULE).render_coordinator_prompt(*args)
 
 
+def render_task(*args: str, **kwargs: object) -> str:
+    return importlib.import_module(MODULE).render_task_prompt(*args, **kwargs)
+
+
 @pytest.mark.parametrize(
     ("args", "snapshot"),
     [
-        pytest.param(FILE, "coordinator_prompt@3.plan.txt", id="file"),
-        pytest.param(SQLITE, "coordinator_prompt@3.plan.sqlite.txt", id="sqlite"),
+        pytest.param(FILE, "coordinator_prompt@5.plan.txt", id="file"),
+        pytest.param(SQLITE, "coordinator_prompt@5.plan.sqlite.txt", id="sqlite"),
     ],
 )
 def test_prompt_matches_the_frozen_snapshot_and_is_deterministic(
@@ -38,16 +42,37 @@ def test_prompt_matches_the_frozen_snapshot_and_is_deterministic(
 
 
 def test_template_version_and_header() -> None:
-    """Kind: new. AC12. Version bumped to @2; the header and the preamble marker carry it."""
+    """Kind: new. AC12. Version bumped to @5; the header and the preamble marker carry it."""
     module = importlib.import_module(MODULE)
-    assert module.TEMPLATE_VERSION == "coordinator_prompt@3"
-    assert module.PREAMBLE_MARKER == "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@3) ==="
+    assert module.TEMPLATE_VERSION == "coordinator_prompt@5"
+    assert module.PREAMBLE_MARKER == "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@5) ==="
     assert render(*FILE).splitlines()[0] == module.PREAMBLE_MARKER
+
+
+def test_task_prompt_matches_its_frozen_snapshot() -> None:
+    """A task's coordinator merges its predecessors before it dispatches."""
+    module = importlib.import_module(MODULE)
+    text = render_task(
+        "plan-x", "b", "/store/.orca-planner", "/store", "file",
+        predecessors=(module.Predecessor("a", "task-a"), module.Predecessor("c", None)),
+        report_to="term_1",
+    )  # fmt: skip
+    assert text == (SNAPSHOTS / "coordinator_prompt@5.task.txt").read_text()
 
 
 def test_prompt_says_dispatch_ready_steps_and_record_worker_done_in_order() -> None:
     """Kind: new. AC12. The loop names its actions in order, with the new step commands."""
     text = render(*FILE)
+    marks = (
+        "instructions plan-x --json",
+        "orca start --task TASK",
+        "check --wait",
+    )
+    positions = [text.index(mark) for mark in marks]
+    assert positions == sorted(positions)
+    assert "orca dispatch" not in text
+
+    text = render_task("plan-x", "b", "/store/.orca-planner", "/store", "file")
     marks = (
         "instructions plan-x --json",
         "dispatch ready steps",

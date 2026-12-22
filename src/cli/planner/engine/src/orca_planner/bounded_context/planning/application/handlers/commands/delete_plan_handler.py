@@ -125,6 +125,9 @@ class DeletePlanHandler:
         if receipt:
             self.receipts.remove(plan.id)
         for task_id in tasks:
+            if self.receipts.find(task_id, "task") is not None:
+                async with self.receipts.exclusive(task_id, "task"):
+                    self.receipts.remove(task_id, "task")
             await repository.delete_task(task_id)
         # The plan goes last: a crash before this leaves the plan, and a repeat finishes.
         await repository.delete_plan(plan.id)

@@ -130,7 +130,7 @@ def test_dispatch_without_any_repo_is_a_usage_error(
     capsys: pytest.CaptureFixture[str],
     orca: Orca,  # noqa: F811  (fixture)
 ) -> None:
-    """Kind: new. R1.8: only a top-level placement needs a repo; the default child needs none."""
+    """Kind: new. R1.8: only a top-level placement needs a repo; the default current needs none."""
     single(step_worker="{model: claude-sonnet-5-5}")
     make_plan(capsys)
     error = dispatch_bare(capsys, "--placement", "top-level", code=2)
@@ -140,7 +140,7 @@ def test_dispatch_without_any_repo_is_a_usage_error(
     assert call(capsys, "task", "show", "p")["steps"]["t"]["status"] == "pending"
     dispatch_bare(capsys)
     (start,) = orca.starts
-    assert orca.option(start, "--worktree") == "new-child"
+    assert orca.option(start, "--worktree") == "current"
     assert orca.option(start, "--repo") is None
     assert orca.option(start, "--agent") == "claude"
     assert orca.option(start, "--model") == "claude-sonnet-5-5"
@@ -202,7 +202,9 @@ def test_instructions_omit_repo_and_base_for_current_placement(
 
 def test_instructions_keep_base_for_child_placement(capsys: pytest.CaptureFixture[str]) -> None:
     """Kind: new. R1.8. A child worktree takes a base but no repo."""
-    config('[orca]\nrepo = "id:r1"\nbase = "main"\nmodel = "claude-sonnet-5-5"\n')
+    config(
+        '[orca]\nrepo = "id:r1"\nbase = "main"\nmodel = "claude-sonnet-5-5"\nplacement = "child"\n'
+    )
     single()
     make_plan(capsys)
     assert dispatch_command(capsys) == (
@@ -228,7 +230,7 @@ def test_coordinator_keys_are_valid_and_never_reach_the_worker_choice(
     assert orca.option(start, "--agent") == "claude"
     assert orca.option(start, "--model") == "claude-sonnet-5-5"
     assert orca.option(start, "--effort") is None
-    assert orca.option(start, "--worktree") == "new-child"
+    assert orca.option(start, "--worktree") == "current"
 
 
 @pytest.mark.parametrize(

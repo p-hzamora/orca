@@ -474,21 +474,22 @@ Coordinator workspace plan-issue-42 (plan issue-42)
   launched: yes
   store: /home/me/project/.orca-planner
   project: /home/me/project
-  template: coordinator_prompt@3
+  template: coordinator_prompt@5
   started: 2026-12-14T20:20:06+00:00
 ```
 
 `orca start` needs `repo` (and a model) under `[orca]` in `.orca-planner/config.toml`. It
 opens one top-level Orca worktree named `plan-issue-42`, starts the coordinator agent in it
-with the fixed `coordinator_prompt@3` prompt, and saves the receipt as
+with the fixed `coordinator_prompt@5` prompt, and saves the receipt as
 `.orca-planner/workspaces/plan-issue-42.json`. Running it again prints the same receipt and
 calls nothing in Orca. The prompt gives the coordinator the absolute plan store and project
 root: its own worktree has no `.orca-planner`, so it runs every command as
-`orca-planner --store STORE --project PROJECT ...` and sees the same plan. Then it loops:
-`instructions`, dispatch every ready step, end its turn, record each `worker_done` with
-`step complete`, repeat. Decisions and approvals pass on evidence. A plan of several tasks is
-started the same way: `orca start svc --yes` opens one `plan-svc` workspace whose coordinator drives
-every task of the plan.
+`orca-planner --store STORE --project PROJECT ...` and sees the same plan. It does not run
+steps itself: for each task whose producers are finished it runs `orca start --task TASK --yes`,
+which opens a `task-TASK` workspace. That coordinator merges its producers' branches,
+dispatches each ready step into its own worktree, records every `worker_done` with
+`step complete`, commits, and reports back. Decisions and approvals pass on evidence. Nothing
+is merged into main.
 
 The coordinator dispatches each step itself. orca-planner claims the step, starts one worker
 with the brief, and saves the receipt:
@@ -501,20 +502,21 @@ orca-planner orca dispatch issue-42 impl  impl-1  --run RUN_ID --model claude-so
 orca-planner step complete issue-42 tests tests-1 evidence-tests.json --yes
 ```
 
-By default each worker opens as a child worktree of the caller's workspace
-(`--placement child`, Orca's `--worktree new-child`), so a plan adds one entry to the Orca
-sidebar, not one per step. `--placement current` runs the worker in the caller's own
-worktree. A child whose step works in another repository than the coordinator takes
-`--repo id:REPO_ID` (or `[orca] repo`) and still nests under the coordinator's workspace, so a
-plan that spans two repositories stays one entry in the sidebar. `--placement top-level` opens
-a new root worktree, the old behaviour, and is the only placement that needs a repo:
+By default each worker runs in the caller's own worktree (`--placement current`, Orca's
+`--worktree current`), so steps see each other's files and no extra checkout is created.
+Steps may run at the same time: each worker is told to lock the files it changes with
+`step lock`, and `step locks TASK_ID` shows who holds what. `--placement child` opens a new worktree nested under
+the caller's workspace; give it `--repo id:REPO_ID` (or `[orca] repo`) when the step works in
+another repository. `current` is refused with `placement_outside_project` when you dispatch
+from outside a checkout of the task's repository. `--placement top-level` opens a new root
+worktree and needs a repo:
 
 ```sh
 orca-dev repo list --json                                                                 # gives REPO_ID
 orca-planner orca dispatch issue-42 tests tests-1 --run RUN_ID --placement top-level --repo id:REPO_ID --model claude-sonnet-5-5 --yes
 ```
 
-Set the default with `placement = "child" | "current" | "top-level"` under `[orca]`. Any
+Set the default with `placement = "current" | "child" | "top-level"` under `[orca]`. Any
 other value is refused with `invalid_settings` before anything is claimed.
 
 Repeating a dispatch never starts a second worker, and repeating it with another placement

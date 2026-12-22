@@ -107,6 +107,7 @@ class AttemptDto(FrozenObject):
     evidence: EvidenceDto | None
     failure: str | None
     dispatch: DispatchDto | None
+    locks: tuple[str, ...] = ()
 
 
 class StepDto(FrozenObject):

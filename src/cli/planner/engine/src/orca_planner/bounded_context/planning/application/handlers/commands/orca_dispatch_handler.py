@@ -20,7 +20,14 @@ from orca_planner.bounded_context.planning.application.ports.read_repositories i
 from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
     WorkerPlacement,
 )
-from orca_planner.exceptions.planning_errors import MissingOrcaRepo, WorkflowGate
+from orca_planner.bounded_context.planning.domain.services.worktree_rules import (
+    render_worktree_rules,
+)
+from orca_planner.exceptions.planning_errors import (
+    MissingOrcaRepo,
+    PlacementOutsideProject,
+    WorkflowGate,
+)
 from orca_planner.utils import FrozenObject
 
 
@@ -47,6 +54,7 @@ class OrcaDispatchHandler:
     workers: IOrcaWorkers
     briefs: StepBriefHandler
     defaults: IOrcaDefaults
+    options: str = ""  # the --store and --project a worker needs to reach this plan
 
     @staticmethod
     def saved_dispatch(snapshot: TaskDto, command: Reconcile) -> DispatchDto:
@@ -79,6 +87,13 @@ class OrcaDispatchHandler:
             repo = (command.repo or defaults.repo) if placement.accepts_creation_flags else None
             if placement.needs_repo and repo is None:
                 raise MissingOrcaRepo(command.step_id)
+            project = known.to_project_ref()
+            if (
+                placement is WorkerPlacement.CURRENT
+                and project is not None
+                and not await self.workers.caller_shares_repository(project)
+            ):
+                raise PlacementOutsideProject(command.step_id, project.display)
             marker = f"orca-planner-{uuid4().hex}"
             intent = ReserveDispatch(
                 step_id=command.step_id,
@@ -104,7 +119,14 @@ class OrcaDispatchHandler:
             brief = await self.briefs.handle(
                 StepBrief(task_id=command.task_id, step_id=command.step_id)
             )
-            receipt = await self.workers.start(dispatch, brief, snapshot.to_project_ref())
+            rules = (
+                render_worktree_rules(
+                    command.task_id, command.step_id, command.assignment, self.options
+                )
+                if dispatch.placement is WorkerPlacement.CURRENT
+                else ""
+            )
+            receipt = await self.workers.start(dispatch, brief, snapshot.to_project_ref(), rules)
         else:
             receipt = await self.workers.locate(dispatch)
         return await self.workflow.handle(

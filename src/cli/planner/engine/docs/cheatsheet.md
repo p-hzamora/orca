@@ -82,7 +82,11 @@ A step is **ready** when it is pending, not skipped, not split, and nothing bloc
 It waits only on:
 
 1. unfinished prerequisites (`requires`, including a decision or an approval);
-2. an earlier step, in dependency order, whose `writes` overlap its own.
+2. what a link of the plan requires, and earlier *tasks* whose `writes` overlap its own
+   (not with `parallel_tasks`).
+
+Steps of one task whose `writes` overlap are ready together: their workers share a worktree and
+lock each file while they change it (`step lock`).
 
 A gate (decision or approval) counts as passed only after it is resolved and everything
 before it is done.
@@ -168,12 +172,12 @@ workflow, and a **step** is what one worker runs. Plan commands live under `plan
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
 | `plan compile` | `FILE` | `--yes` | Checks the whole plan file, creates every task with the file's `hitl`, records the links. Nothing is created when any check fails (`invalid_plan`, every problem in `metadata.errors`). A task that another plan owns, or that exists with other inputs, is `task_exists`. Same file again: `unchanged`; a different file with the same ID: `plan_exists`. A file with `diagram:` is refused (`invalid_plan_file`): use `links:`. |
-| `plan create` | `PLAN_ID` | `--hitl`/`--no-hitl` (required), `--yes` | Creates an open plan with no tasks (`open: true`). Same setting again: `unchanged`; another setting, or a compiled plan: `plan_exists`. |
-| `plan create` | `PLAN_ID REQUEST_FILE` | `--hitl`/`--no-hitl` (required), `--workflow ID[@V]`, `--param NAME=VALUE` (repeatable), `--yes` | The one-task shortcut: an open plan and one task, both with ID `PLAN_ID`. With `--workflow` the task builds its steps and gates, pins the version, settles rule-based decisions and seals. Without it the task starts empty. `--workflow` or `--param` without a request file is `invalid_usage`. |
+| `plan create` | `PLAN_ID` | `--hitl`/`--no-hitl` (required), `--parallel-tasks`, `--yes` | Creates an open plan with no tasks (`open: true`). Same setting again: `unchanged`; another setting, or a compiled plan: `plan_exists`. |
+| `plan create` | `PLAN_ID REQUEST_FILE` | `--hitl`/`--no-hitl` (required), `--parallel-tasks`, `--workflow ID[@V]`, `--param NAME=VALUE` (repeatable), `--yes` | The one-task shortcut: an open plan and one task, both with ID `PLAN_ID`. With `--workflow` the task builds its steps and gates, pins the version, settles rule-based decisions and seals. Without it the task starts empty. `--workflow` or `--param` without a request file is `invalid_usage`. |
 | `plan bind` | `PLAN_ID` | `--workspace WORKTREE_ID, REPO_ID::ABSOLUTE_PATH or ABSOLUTE_PATH`, `--yes` | Saves the receipt `orca start` writes (`launched: false`, `template: bound`, null `agent`/`repo`); `orca start` then returns it and opens nothing. Same workspace again: the receipt; another: `plan_bound`; a workspace already bound to another plan: `workspace_bound` (`metadata` {workspace, plan}). |
 | `plan list` | — | — | Every plan, ordered by ID: `plan_id`, `open` (true until compiled), `hitl`, `task_count`, `finished_count`. An empty store is an empty list, exit 0. |
 | `plan delete` | `PLAN_ID` | `--force`, `--yes` | Removes the plan, its tasks with their event logs and evidence, its links, the pins and run records that name them and its workspace receipt. Without `--yes` it counts what it would remove and exits 2 with `confirmation_required`; nothing changes. Refusals in order: `unknown_plan`; a claimed step (`plan_step_active`, even with `--force`); unfinished tasks (`plan_unfinished`) or finished ones (`plan_finished`); a bound plan (`plan_bound`). `--force` allows the last three. |
-| `plan edit` | `PLAN_ID` | `--name TEXT`, `--description TEXT`, `--hitl`/`--no-hitl` | Changes an open plan in place; omitted options keep their value, the plan ID never changes, and `""` clears a name or description. A new `hitl` is applied to every task. Same edit again: `unchanged`. Refused with nothing changed: a sealed plan (`plan_sealed`); a `hitl` change when a task has a step claimed, delivered or decided (`task_started`); `--no-hitl` when an open decision has no `resolve` rule and no agent (`workflow_gate`). |
+| `plan edit` | `PLAN_ID` | `--name TEXT`, `--description TEXT`, `--hitl`/`--no-hitl`, `--parallel-tasks`/`--no-parallel-tasks` | Changes an open plan in place; omitted options keep their value, the plan ID never changes, and `""` clears a name or description. A new `hitl` is applied to every task. `parallel_tasks` may change while tasks run. Same edit again: `unchanged`. Refused with nothing changed: a sealed plan (`plan_sealed`); a `hitl` change when a task has a step claimed, delivered or decided (`task_started`); `--no-hitl` when an open decision has no `resolve` rule and no agent (`workflow_gate`). |
 | `plan show` | `PLAN_ID` | `--mermaid` | Order, links (`from_task`, `to_task`, `outputs`, `mode`, `metadata`), `ready` and `blocked` as `TASK:STEP`, each task's steps with qualified blockers, and `mermaid`: the diagram generated from the links. `--mermaid` prints only the diagram. |
 
 A link names the outputs a consumer task takes from a producer task, and a `mode`:
@@ -183,8 +187,11 @@ A link names the outputs a consumer task takes from a producer task, and a `mode
 - `after-task`: every pending step of the consumer waits until the whole producer task is finished
   (sealed, with every step and gate completed or skipped).
 
-Steps of different tasks whose `writes` overlap run in plan order. A failed producer blocks its
-consumers and write-ordered successors; unrelated tasks keep running. `step claim` enforces all of
+Steps of different tasks whose `writes` overlap run in plan order. With the plan's
+`parallel_tasks` they run together, each task in its own worktree (`orca start`), and the
+coordinator resolves the merge conflicts. Two tasks run from one checkout still take turns
+(`workflow_gate`). Links always hold. Plan order does not carry work over: only a link makes a
+task start from another's branch. A failed producer blocks its consumers and write-ordered successors; unrelated tasks keep running. `step claim` enforces all of
 this; `task show` and `step brief` are task-local, so drive a plan with
 `instructions PLAN_ID` and `plan show`.
 
@@ -214,6 +221,9 @@ task belongs to exactly one plan.
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
 | `step put` | `TASK_ID FILE` | `--yes` | Adds or replaces a step in an unsealed task (step JSON below). |
+| `step lock` | `TASK_ID STEP_ID ASSIGNMENT PATH...` | `--wait SECONDS` (0 to 100), `--yes` | Locks repository-relative files, folders or globs for a running step, all or none; `.` is the whole worktree and `@commit` guards git's index. Another step holds one: `paths_locked` (`metadata.holders`). Waiting for files while holding some: `lock_wait_refused`. Outside the step's `writes`: `workflow_gate`. |
+| `step unlock` | `TASK_ID STEP_ID ASSIGNMENT [PATH...]` | `--yes` | Releases the named locks, or all of them. `step complete` and `step fail` release them too. |
+| `step locks` | `TASK_ID` | — | Every lock in force: `path`, `step`, `assignment`, `worker`. |
 | `step split` | `TASK_ID STEP_ID FILE` | `--reason TEXT` (required), `--yes` | Splits a pending step into the children listed in FILE (a JSON list). The children together must cover the parent's outputs and checks and stay inside its `writes`. Each child inherits the parent's `bindings` and resolves its other inputs from the steps it requires (see [split bindings](design/split-bindings/guide.md)); an input nobody provides refuses the split. The same file again is `unchanged`. |
 | `step brief` | `TASK_ID STEP_ID` | — | The executor brief. The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks. Text mode prints the Markdown; `--json` adds `inputs`, `upstream_outputs`, `prior_conclusions`, `warnings` and `upstream_commits` (upstream outputs given as `branch@sha`, as `{step: {output: {branch, commit}}}`). A brief with outputs tells the executor to write them in its own worktree or a temporary folder, never under the plan store, to treat inputs as read-only, and to report each output as an absolute path or `branch@sha`. A `branch@sha` upstream output is shown as `branch@sha (commit SHA on branch BRANCH)`. |
 | `step claim` | `TASK_ID STEP_ID ASSIGNMENT` | `--worker NAME` (required), `--allow-missing`, `--yes` | Claims a ready step. Refused with `missing_requirements` when a required skill or agent is not installed, unless `--allow-missing`. Exactly one of two racing claims wins. Use a new assignment ID for every attempt. |
@@ -239,12 +249,12 @@ task belongs to exactly one plan.
 
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
-| `orca start` | `PLAN_ID` | `--yes` | Always starts a plan: creates one top-level Orca worktree named `plan-<id>`, launches the coordinator agent in it with the `coordinator_prompt@3` prompt (absolute store and project paths, the dispatch loop), and saves a receipt `plan-<id>.json` under `<store>/workspaces/`. Repeating it returns the same receipt and launches nothing. Needs `[orca] repo`. An unknown plan is `unknown_plan`; a plan bound to a workspace with `plan bind` returns that receipt and opens nothing. |
-| `orca dispatch` | `TASK_ID STEP_ID ASSIGNMENT` | `--run RUN_ID`, `--placement child\|current\|top-level` (default `[orca] placement`, else `child`), `--repo SELECTOR` (needed for `top-level`; a `child` in another repository than the coordinator takes it too and still nests under the coordinator; optional when `[orca] repo` is set), `--model MODEL` (optional when the node, the step definition or `[orca]` names a model; the Orca agent is derived from its prefix), `--effort LEVEL`, `--base REF` (not for `current`), `--allow-missing`, `--yes` | Claims the step (same `missing_requirements` refusal as `step claim`; no worker starts), saves the dispatch intent, starts one Orca worker with the brief (a child worktree of the coordinator's workspace by default), and saves the receipt. Repeating it starts no second worker. An assignment reserved before placement existed needs `--placement top-level` to retry. |
+| `orca start` | `PLAN_ID`, or none with `--task` | `--task TASK_ID`, `--yes` | Creates one Orca worktree (`plan-<id>`, top-level, or `task-<id>`, a child of the plan's workspace when it has one), launches its coordinator with the `coordinator_prompt@5` prompt and saves a receipt of the same name under `<store>/workspaces/`. Repeating it returns the receipt and launches nothing. A plan coordinator starts task workspaces; a task coordinator runs the steps. `--task` is refused (`workflow_gate`) while a task it depends on is unfinished, starts from the first producer's branch, and tells its coordinator to merge the others. Needs `[orca] repo`. A plan bound with `plan bind` returns that receipt and opens nothing. |
+| `orca dispatch` | `TASK_ID STEP_ID ASSIGNMENT` | `--run RUN_ID`, `--placement child\|current\|top-level` (default `[orca] placement`, else `current`), `--repo SELECTOR` (needed for `top-level`; a `child` in another repository than the coordinator takes it too; optional when `[orca] repo` is set), `--model MODEL` (optional when the node, the step definition or `[orca]` names a model; the Orca agent is derived from its prefix), `--effort LEVEL`, `--base REF` (not for `current`), `--allow-missing`, `--yes` | Claims the step (same `missing_requirements` refusal as `step claim`; no worker starts), saves the dispatch intent, starts one Orca worker with the brief (in the coordinator's own worktree by default; `current` outside a checkout of the task's repository is `placement_outside_project`), and saves the receipt. Repeating it starts no second worker. Retry an older assignment with the placement it was reserved with: `child` while that was the default, `top-level` before placement existed. |
 | `orca reconcile` | `TASK_ID STEP_ID ASSIGNMENT` | `--yes` | Finds a worker whose receipt was lost and attaches it without starting another. |
 
-"Tackle plan X" means `orca start X --yes`, then stop: the coordinator it launches runs the
-plan. The coordinator workspace is always top-level; workers nest inside it as children.
+"Tackle plan X" means `orca start X --yes`, then stop: the coordinator it launches starts one
+`task-<id>` workspace per task.
 
 The Orca executable is `ORCA_CLI_COMMAND` if set, otherwise `orca-dev` in an Orca dev
 checkout, `orca-ide` on Linux, `orca` elsewhere. Create a Run first with
@@ -422,6 +432,7 @@ step definitions only (no sub-workflow roles).
 version: 1              # optional; must be 1
 id: svc
 hitl: false             # required, for every task of the plan
+parallel_tasks: false   # optional; true: tasks that write the same files run together
 tasks:
   api:
     request: requests/api.md     # relative to the plan file
@@ -538,7 +549,7 @@ provider = "anthropic"                  # API reader only
 model = "claude-sonnet-5-5"
 
 [orca]                                  # defaults for orca dispatch, instructions and orca start
-placement = "child"                     # --placement: child (default) | current | top-level
+placement = "current"                   # --placement: current (default) | child | top-level
 repo = "id:REPO_ID"                     # --repo, for top-level workers and orca start
 base = "main"                           # --base
 model = "claude-sonnet-5-5"             # --model: flag > node worker > step definition worker > this

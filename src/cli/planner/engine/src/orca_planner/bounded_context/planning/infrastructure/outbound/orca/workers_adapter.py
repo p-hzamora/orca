@@ -1,6 +1,8 @@
 """Orca adapter: the only module that knows Orca argv, for workers and plan workspaces."""
 
-from pathlib import Path
+import asyncio
+import os
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from orca_planner.bounded_context.planning.application.dtos.brief_dto import BriefDto
@@ -69,7 +71,11 @@ class OrcaWorkersAdapter:
         return result
 
     async def start(
-        self, dispatch: DispatchDto, brief: BriefDto, project: ProjectRef | None = None
+        self,
+        dispatch: DispatchDto,
+        brief: BriefDto,
+        project: ProjectRef | None = None,
+        rules: str = "",
     ) -> WorkerReceipt:
         cwd = None
         if project is not None:
@@ -78,11 +84,13 @@ class OrcaWorkersAdapter:
                 raise ProjectUnavailable(cwd)
         spec = (
             "Execute this single orca-planner step in your assigned worktree. Follow the brief in "
-            "its content field. "
+            "its content field. Other steps of the task may share this worktree: keep their "
+            "files, and never reset, stash or clean changes you did not make. "
             "For required GUI checks use Orca computer use. Report outputs keyed by declared "
             "output name (absolute paths or immutable references), and evidence keyed by each "
             "criterion and GUI check. Report back through worker_done. "
             "The coordinator records the result in orca-planner.\n"
+            + (f"\n{rules}\n\n" if rules else "")
             + brief.model_dump_json(indent=2)
         )
         placement = dispatch.placement
@@ -100,9 +108,28 @@ class OrcaWorkersAdapter:
             base=dispatch.base,
         )
         result = await self._call(
-            "orchestration", *worker_start_args(start_spec), stdin=spec, cwd=cwd
+            "orchestration",
+            *worker_start_args(start_spec),
+            stdin=spec,
+            # Orca identifies a caller with no terminal handle by its folder, so `current`
+            # must run from the coordinator's workspace, not from the project's checkout.
+            cwd=cwd if placement.accepts_creation_flags else None,
         )
         return self._receipt(result)
+
+    async def caller_shares_repository(self, project: ProjectRef) -> bool:
+        """Whether this process runs in a checkout of the project's repository.
+
+        A folder outside git is shared only from inside it. A missing folder answers True, so
+        that ``start`` reports it as unavailable.
+        """
+        folder = Path(project.display)
+        if not folder.is_dir():
+            return True
+        repository = await _git_common_dir(folder)
+        if repository is None:
+            return Path.cwd().is_relative_to(folder.resolve())
+        return repository == await _git_common_dir(Path.cwd())
 
     async def open_workspace(self, request: WorkspaceRequest) -> OpenedWorkspace:
         """Open the workspace named in the request, idempotent by name.
@@ -124,7 +151,11 @@ class OrcaWorkersAdapter:
         args.extend(["--model", request.model])
         if request.effort:
             args.extend(["--effort", request.effort])
-        args.extend(["--prompt", request.prompt, "--no-parent"])
+        args.extend(["--prompt", request.prompt])
+        if request.parent is None:
+            args.append("--no-parent")
+        else:
+            args.extend(["--parent-worktree", _worktree_selector(request.parent)])
         try:
             result = await self._call("worktree", *args)
         except OrcaUnavailable:
@@ -140,6 +171,7 @@ class OrcaWorkersAdapter:
             worktree=worktree,
             terminal=terminal if isinstance(terminal, str) else None,
             reused=False,
+            branch=_branch(result),
         )
 
     async def _find_workspace(self, name: str) -> OpenedWorkspace | None:
@@ -153,7 +185,12 @@ class OrcaWorkersAdapter:
             worktree = _nested(reply.body, "result", "worktree", "id")
             if not isinstance(worktree, str) or not worktree:
                 raise OrcaUnavailable(f"Invalid Orca response to show for worktree {name!r}.")
-            return OpenedWorkspace(worktree=worktree, terminal=None, reused=True)
+            return OpenedWorkspace(
+                worktree=worktree,
+                terminal=None,
+                reused=True,
+                branch=_branch(reply.body.get("result") if reply.body else None),
+            )
         if _is_not_found(reply):
             return None
         raise OrcaUnavailable(f"Orca show failed: {str(reply.body)[:1500]}")
@@ -199,6 +236,34 @@ class OrcaWorkersAdapter:
         return self._receipt(matches[0])
 
 
+async def _git_common_dir(folder: Path) -> Path | None:
+    """The git directory every worktree of the folder's repository shares, or None."""
+    inherited = {"GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE"}
+    try:
+        process = await asyncio.create_subprocess_exec(
+            "git",
+            "-C",
+            str(folder),
+            "rev-parse",
+            "--git-common-dir",
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+            env={key: value for key, value in os.environ.items() if key not in inherited},
+        )
+    except OSError:
+        return None
+    stdout, _ = await process.communicate()
+    if process.returncode:
+        return None
+    return (folder / stdout.decode().rstrip("\r\n")).resolve()
+
+
+def _worktree_selector(worktree: str) -> str:
+    """Orca's selector for a receipt's worktree: `plan bind` also records a plain path."""
+    is_path = PurePosixPath(worktree).is_absolute() or PureWindowsPath(worktree).is_absolute()
+    return f"path:{worktree}" if is_path else f"id:{worktree}"
+
+
 def _nested(value: object, *keys: str) -> object:
     """Walk nested JSON objects by key; None as soon as a level is not an object or lacks it."""
     for key in keys:
@@ -206,6 +271,12 @@ def _nested(value: object, *keys: str) -> object:
             return None
         value = value.get(key)
     return value
+
+
+def _branch(result: object) -> str | None:
+    """The short branch name of the `worktree` in an Orca result, when it names one."""
+    branch = _nested(result, "worktree", "branch")
+    return branch.removeprefix("refs/heads/") or None if isinstance(branch, str) else None
 
 
 def _is_not_found(reply: OrcaReply) -> bool:

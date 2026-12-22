@@ -29,7 +29,17 @@ orca planner instructions csv-import
 orca planner orca start csv-import --yes
 ```
 
-`orca planner orca start` creates one top-level Orca worktree for the plan, launches a coordinator agent in it, and lets the coordinator dispatch each ready step to a worker. Plans, tasks and evidence live in the `planner` folder of Orca's data directory (see [Where plans live](#where-plans-live)); project workflow files stay in `.orca-planner/` in the project. The engine ships no workflows: write your own, or start from the `feature-tdd` example in the engine's `examples/` folder. The full command and file reference is the engine's `docs/cheatsheet.md`.
+`orca planner orca start` creates one top-level Orca worktree for the plan and launches a coordinator agent in it. Plans, tasks and evidence live in the `planner` folder of Orca's data directory (see [Where plans live](#where-plans-live)); project workflow files stay in `.orca-planner/` in the project. The engine ships no workflows: write your own, or start from the `feature-tdd` example in the engine's `examples/` folder. The full command and file reference is the engine's `docs/cheatsheet.md`.
+
+## Workspaces and workers
+
+- The **plan coordinator** (`plan-<id>`) starts one workspace per task, `task-<id>`, nested under its own, once the tasks it depends on are finished. Independent tasks run at the same time in separate worktrees. You can also start one yourself with `orca planner orca start --task TASK_ID --yes`.
+- Each **task coordinator** runs its task's steps as workers inside its own worktree, so a step sees the files earlier steps made. Ready steps run at the same time: each worker locks the files it changes, so two steps never edit the same file at once. `orca planner step locks TASK_ID` shows who holds what.
+- A dependent task's worktree starts from its producer's branch, and its coordinator merges any other producers first. Orca Planner never merges into your main branch. Resolving merge conflicts is left to the coordinator agent.
+- Tasks that change the same files take turns, in plan order, unless the plan has `--parallel-tasks` (`parallel_tasks: true` in a plan file). Then they run at the same time in their own worktrees, and the plan coordinator merges them at the end, keeping what both asked for. A link between two tasks is always respected. Taking turns does not avoid conflicts by itself: only a link makes a task start from another's work.
+- Step workers create no worktree unless you ask with `--placement child` or `--placement top-level`.
+
+These are instructions to agents, carried by the coordinator prompts. The planner itself enforces the task order and refuses `current` outside the task's repository; it keeps the file locks and refuses a second holder, but it cannot stop an agent that edits a file without asking, and it does not enforce the commits or the merges.
 
 ## Name, describe and edit a plan
 
@@ -40,13 +50,14 @@ orca planner plan create csv-import --name "CSV import" --description "Bulk impo
 orca planner plan list
 ```
 
-Repeating `plan create` with the same name and description reports `unchanged`; a different name, description or `--hitl` setting is `plan_exists`.
+Repeating `plan create` with the same settings reports `unchanged`; a different name, description, `--hitl` or `--parallel-tasks` setting is `plan_exists`.
 
 Change an open plan with `plan edit`. Omitted options keep their value, and the plan ID never changes:
 
 ```bash
 orca planner plan edit csv-import --description "Bulk import, v2" --yes
 orca planner plan edit csv-import --no-hitl --yes
+orca planner plan edit csv-import --parallel-tasks --yes
 ```
 
 `--hitl` or `--no-hitl` applies to every task of the plan, so the plan and its tasks stay equal. An empty `--name ""` or `--description ""` clears the value. With no option, the command exits 2 with `invalid_usage`. Repeating an edit reports `unchanged` and writes nothing.
@@ -92,7 +103,7 @@ Plan and task IDs are one namespace per store. An ID that already exists with id
 
 - **Local only.** The engine runs on the machine where you type the command, against the project folder it finds there. The CLI spawns the engine as a local process; it is not routed through a paired remote server or SSH host.
 - **No model calls from the engine.** The one exception is importing a workflow from a raster image, which needs the optional `vision` extra and an Anthropic API key.
-- **`orca start` needs a repo.** The coordinator workspace is a top-level worktree, so set `[orca] repo` in `.orca-planner/config.toml`.
+- **`orca start` needs a repo.** A coordinator workspace is a top-level worktree, so set `[orca] repo` in `.orca-planner/config.toml`.
 - **No mobile surface.** Use the desktop app or the CLI.
 - **`uv` is a hard dependency.** Offline machines need `uv` and the engine's wheels cached beforehand.
 

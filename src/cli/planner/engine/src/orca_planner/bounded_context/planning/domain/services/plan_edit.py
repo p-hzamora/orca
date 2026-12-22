@@ -33,6 +33,7 @@ class PlanEdit:
         name: str | None,
         description: str | None,
         hitl: bool | None,
+        parallel_tasks: bool | None = None,
     ) -> PlanEditResult:
         """Apply the edit to copies, or raise the first refusal that applies.
 
@@ -45,6 +46,8 @@ class PlanEdit:
             name: The new name; None keeps it, "" clears it.
             description: The new description; None keeps it, "" clears it.
             hitl: The new setting for the plan and every task; None keeps it.
+            parallel_tasks: The new setting for the plan; None keeps it. Tasks hold no copy, so
+                it may change while they run.
 
         Raises:
             SealedPlanEdit: If the plan is not open.
@@ -64,7 +67,9 @@ class PlanEdit:
             waiting = [f"{task.id}:{key}" for task in retarget for key in task.open_decisions()]
             if waiting:
                 raise PlanDecisionsNeedPerson(plan.id, waiting)
-        edited = plan.edited(name=name, description=description, hitl=hitl)
+        edited = plan.edited(
+            name=name, description=description, hitl=hitl, parallel_tasks=parallel_tasks
+        )
         changed: list[Task] = []
         for task in retarget:
             copy = deepcopy(task)

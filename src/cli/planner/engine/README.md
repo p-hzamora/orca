@@ -98,21 +98,24 @@ In Orca, one command hands a whole plan to a coordinator agent:
 uv run orca-planner orca start csv-import --yes
 ```
 
-`orca start PLAN_ID` always starts a plan. It creates one top-level Orca worktree named
-`plan-<id>`, launches the coordinator agent in it with a fixed, versioned prompt
-(`coordinator_prompt@3`), and saves a
-receipt under `<store>/workspaces/`. Running it again returns the same receipt and never
-launches a second coordinator. The coordinator gets the plan store and the project root as
-absolute paths, so it reads the same plan from its own worktree, and loops: `instructions`,
-dispatch every ready step, end its turn, record each `worker_done`, repeat. Workers open
-inside its workspace as children, so a plan adds one entry to the Orca sidebar, not one per
-step. Configure it under `[orca]` in `.orca-planner/config.toml`:
+`orca start PLAN_ID` creates one top-level Orca worktree named `plan-<id>`, and
+`orca start --task TASK_ID` one named `task-<id>`. Each launches a coordinator agent with a
+fixed, versioned prompt (`coordinator_prompt@5`) and saves a receipt under
+`<store>/workspaces/`. Running it again returns the same receipt and never launches a second
+coordinator.
+
+The plan coordinator only orders work: it starts a task workspace for each task whose
+producers are finished, so independent tasks run at the same time in separate worktrees. A
+task's coordinator first merges the branches of the tasks it depends on, then dispatches its
+steps into its own worktree, so steps share files and create no extra checkout. Ready
+steps run at the same time, and each worker locks the files it changes. Nothing is merged into main.
+Configure it under `[orca]` in `.orca-planner/config.toml`:
 
 ```toml
 [orca]
 repo = "id:REPO_ID"           # the coordinator workspace is top-level and needs a repo
 model = "claude-sonnet-5-5"   # worker model, and the coordinator's unless overridden
-placement = "child"           # where workers go: child (default) | current | top-level
+placement = "current"         # where workers go: current (default) | child | top-level
 coordinator_model = "claude-opus-5-5"  # orca start only; also coordinator_effort
 ```
 
@@ -139,14 +142,16 @@ Rename `agent = "claude"` to `model = "claude-sonnet-5-5"`, and `coordinator_age
 (`invalid_step` / `invalid_workflow`); use `worker: {model: ...}`. Receipts saved by an earlier
 `orca start` still load.
 
-`orca dispatch --placement` overrides `placement` for one step; only `top-level` needs
-`--repo`. A `child` takes `--repo` too when the step works in another repository than the
-coordinator: the worker still nests under the coordinator's workspace. Pass `--project PATH` (or `ORCA_PLANNER_PROJECT`) to use a project's config from
+`orca dispatch --placement` overrides `placement` for one step. `child` and `top-level` create
+a worktree; only `top-level` needs `--repo`, and a `child` takes it when the step works in
+another repository than the coordinator. `current` is refused (`placement_outside_project`)
+when you run it outside a checkout of the task's repository. Pass `--project PATH` (or
+`ORCA_PLANNER_PROJECT`) to use a project's config from
 another directory. [docs/design/plan-workspace/guide.md](docs/design/plan-workspace/guide.md)
 covers the errors, recovery, code layout and tests.
 
-Steps run in parallel unless a real constraint orders them: a prerequisite edge, or an
-earlier step whose `writes` overlap theirs. `workflow validate` warns about edges between
+Steps run in parallel unless a prerequisite edge orders them; those that write the same
+files lock each file while they change it. `workflow validate` warns about edges between
 steps that share no data and no write paths, and rejects a step definition whose inputs no earlier node
 produces. A pending step can be divided into tracked child steps with `step split`; the
 parent completes once all of its children do. Each child inherits the parent's inputs and
@@ -403,7 +408,8 @@ uv run orca-planner plan bind svc --workspace WORKTREE_ID --yes
 
 `task create` is refused on a compiled plan (`plan_sealed`).
 
-Overlapping `writes` across tasks run in plan order, a failed producer blocks only what
+Tasks whose `writes` overlap run in plan order, or together in separate worktrees with
+`plan edit svc --parallel-tasks --yes`; the coordinator merges them and resolves conflicts. A failed producer blocks only what
 depends on it, and the consumer's brief reads the producer's archived output. See
 [docs/cheatsheet.md](docs/cheatsheet.md#plan-tasks-linked-by-outputs) and the design in
 [docs/design/plans/](docs/design/plans/).

@@ -6,9 +6,9 @@ below when the work spans several tasks.
 
 ```text
 orca-planner plan compile FILE --yes
-orca-planner plan create PLAN_ID --hitl|--no-hitl [--name TEXT] [--description TEXT] --yes
+orca-planner plan create PLAN_ID --hitl|--no-hitl [--parallel-tasks] [--name TEXT] [--description TEXT] --yes
 orca-planner plan create PLAN_ID REQUEST_FILE --hitl|--no-hitl --workflow W[@V] --yes   # one-task shortcut
-orca-planner plan edit PLAN_ID [--name TEXT] [--description TEXT] [--hitl|--no-hitl] --yes
+orca-planner plan edit PLAN_ID [--name TEXT] [--description TEXT] [--hitl|--no-hitl] [--parallel-tasks|--no-parallel-tasks] --yes
 orca-planner task create TASK_ID REQUEST_FILE --plan PLAN_ID [--workflow W[@V]] [--param NAME=VALUE ...] [--takes FROM_TASK:OUTPUT ...] --yes
 orca-planner plan bind PLAN_ID --workspace WORKTREE_ID_OR_ABSOLUTE_PATH --yes
 orca-planner plan show PLAN_ID [--mermaid]
@@ -25,7 +25,7 @@ when requests arrive one at a time.
 
 When your prompt says you coordinate plan X, X was made with `plan create` and its
 workspace was bound with `plan bind`. You do not compile anything and you never run
-`orca start`. For each request the user brings:
+`orca start X`: this workspace is the plan's. For each request the user brings:
 
 1. Save the request in a UTF-8 file.
 2. Turn it into a task: `orca-planner task create TASK_ID REQUEST_FILE --plan X --workflow NAME --yes`.
@@ -34,6 +34,10 @@ workspace was bound with `plan bind`. You do not compile anything and you never 
    `task create` has no such flag.
 3. Drive it: `orca-planner instructions X --json`, and act on every action as for a
    task (reference `instructions`). Repeat until the only action is `done`.
+   When X holds more than one unfinished task, give each its own worktree instead of
+   dispatching its steps here: `orca-planner orca start --task TASK --yes`, then wait and merge as
+   the plan coordinator does (reference `orca`). Tasks that change the same files run at the same
+   time only that way, and only with X's `--parallel-tasks`.
 
 On an empty plan `instructions X` returns one `wait` action whose command is the
 `task create --plan` template: wait for a request. When a task finishes, the plan is still open:
@@ -44,7 +48,7 @@ the next request is another `task create`.
 - `plan create PLAN_ID`: makes the plan with no tasks. `--hitl` or `--no-hitl` is required and
   applies to every task added later. `--name` and `--description` are optional text, stored as
   given; an empty value means unset, and plans made before they existed read as empty. Same
-  settings again: `unchanged`; another `--hitl`, `--name` or `--description` (so repeating a
+  settings again: `unchanged`; another `--hitl`, `--parallel-tasks`, `--name` or `--description` (so repeating a
   create without `--name` on a named plan too), or an ID that `compile` made: `plan_exists`.
 - `task create --plan`: creates the task, adds it to the plan and records the links with
   `compile`'s checks: no cycle (links only point into the new task from tasks already in the
@@ -73,6 +77,7 @@ the next request is another `task create`.
 version: 1 # optional; must be 1
 id: svc
 hitl: false # required; applies to every task
+parallel_tasks: false # optional; true: tasks that write the same files run together
 tasks:
   api:
     request: requests/api.md # relative to the plan file
@@ -116,7 +121,12 @@ Relations are written once, in `links:`; `plan show` generates the Mermaid diagr
 - With sub-workflows a link names only global-context outputs: top-level ones and those a
   sub-workflow publishes in its `outputs:`. An inner private output is refused as not declared.
   An inner step that takes an imported output needs the name in the top workflow's `inputs:`.
-- Steps of different tasks whose `writes` overlap run in plan order. A failed producer blocks
+- Steps of different tasks whose `writes` overlap run in plan order. With `parallel_tasks` they run
+  together, each task in its own worktree (`orca start --task`), and the coordinator merges them
+  and resolves the conflicts. Links always hold. Set it when tasks touch the same files but do
+  not need each other's work; use a link when one does, because plan order alone does not carry
+  work over. Two tasks run from one checkout still take turns (`workflow_gate`): to run them
+  together, start each with `orca start --task`. A failed producer blocks
   its consumers; unrelated tasks keep running.
 - Drive with `instructions PLAN_ID` and `plan show`: each action names its `task`, blockers are
   `TASK:STEP`. `task show` and `step brief` are task-local and do not see cross-task blockers;
@@ -127,7 +137,8 @@ Relations are written once, in `links:`; `plan show` generates the Mermaid diagr
 
 - `plan edit PLAN_ID` changes an open plan; the ID never changes. Omitted options keep their
   value; an empty `--name ""` or `--description ""` clears it. At least one option is needed
-  (`invalid_usage`, exit 2). `--hitl`/`--no-hitl` applies to every task of the plan. The result is
+  (`invalid_usage`, exit 2). `--hitl`/`--no-hitl` applies to every task of the plan;
+  `--parallel-tasks` may change while tasks run. The result is
   the plan view with `outcome` `saved`, or `unchanged` when nothing differs (nothing is written).
   Turning hitl on reopens approvals that passed on evidence without a person. Refusals change
   nothing, in order: `unknown_plan`; `plan_sealed` (a compiled plan, even for a name change);

@@ -19,7 +19,7 @@ from orca_planner.bounded_context.planning.domain.entities.link import (
 from orca_planner.exceptions.planning_errors import InvalidPlanFile
 
 _OUTPUT = re.compile(r"[A-Za-z0-9_.-]+")
-_TOP_LEVEL = {"version", "id", "hitl", "tasks", "links"}
+_TOP_LEVEL = {"version", "id", "hitl", "parallel_tasks", "tasks", "links"}
 _TASK_KEYS = {"request", "workflow", "params"}
 _LINK_KEYS = {"from", "to", "outputs", "mode", "metadata"}
 _DIAGRAM_REMOVED = (
@@ -98,6 +98,8 @@ class PlanParserAdapter:
             add(None, "'id' must be a string")
         if not isinstance(document.get("hitl"), bool):
             add(None, "'hitl' must be true or false")
+        if not isinstance(document.get("parallel_tasks", False), bool):
+            add(None, "'parallel_tasks' must be true or false")
         entries = document.get("tasks")
         if not isinstance(entries, dict) or not entries:
             add(None, "'tasks' must be a map of task ID to task details")
@@ -122,6 +124,7 @@ class PlanParserAdapter:
             hitl=document["hitl"],
             tasks=tuple(specs),
             links=tuple(links),
+            parallel_tasks=document.get("parallel_tasks", False),
         )
 
     @staticmethod

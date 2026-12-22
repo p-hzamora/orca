@@ -51,7 +51,9 @@ class CompilePlanHandler:
         links = [link.to_link() for link in spec.links]
         if structural := Plan.check(task_ids, links):
             raise self._invalid(spec, structural)
-        plan = Plan.create(spec.id, hitl=spec.hitl, tasks=task_ids, links=links)
+        plan = Plan.create(
+            spec.id, hitl=spec.hitl, tasks=task_ids, links=links, parallel_tasks=spec.parallel_tasks
+        )
 
         issues: list[PlanIssue] = []
         unsupplied: list[PlanIssue] = []

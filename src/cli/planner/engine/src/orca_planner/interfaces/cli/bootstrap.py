@@ -94,6 +94,9 @@ from orca_planner.bounded_context.planning.domain.entities.worker_model import W
 from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
     WorkerPlacement,
 )
+from orca_planner.bounded_context.planning.domain.services.coordinator_prompt import (
+    global_options,
+)
 from orca_planner.bounded_context.planning.infrastructure.inbound.harness_parser import (
     HarnessParser,
 )
@@ -693,6 +696,12 @@ class Location:
     project: Path
 
 
+def checkout_root(folder: Path) -> Path:
+    """The Git checkout that holds the folder, or the folder itself outside Git."""
+    start = folder.resolve()
+    return next((at for at in (start, *start.parents) if (at / ".git").exists()), start)
+
+
 @dataclass(frozen=True)
 class CliState:
     store: Path | None
@@ -787,6 +796,11 @@ class CliState:
             project=(self.project or Path.cwd()).resolve(),
         )
 
+    def _options(self) -> str:
+        """The global options that reach this store and project from any folder."""
+        at = self.location()
+        return global_options(store=str(at.store), project=str(at.project), backend=at.backend)
+
     def build_image_import(self, options: ReaderOptions | None = None) -> ImageImportService:
         """The image import service; builds no planning adapter and creates no plan store."""
         return build_image_import(
@@ -805,7 +819,14 @@ class CliState:
         memory = build_memory(project=project)
         root = path if backend == "file" else path.parent
         archive = EvidenceArchive(root)
-        workflow = WorkflowHandler(adapter, catalog, memory, archive, installed=installed)
+        workflow = WorkflowHandler(
+            adapter,
+            catalog,
+            memory,
+            archive,
+            installed=installed,
+            worktree=str(checkout_root(Path.cwd())),
+        )
         briefs = StepBriefHandler(adapter, WorkflowBriefRenderer(), memory, plans=adapter)
         orca = build_orca_defaults(project=project)  # fail early on a bad config
         defaults = self.orca_defaults()
@@ -819,14 +840,14 @@ class CliState:
             briefs,
             DecisionBriefHandler(adapter, WorkflowBriefRenderer()),
             workflow,
-            OrcaDispatchHandler(workflow, adapter, workers, briefs, defaults),
+            OrcaDispatchHandler(workflow, adapter, workers, briefs, defaults, self._options()),
             ParseHarnessHandler(HarnessParser()),
             TaskEventsHandler(adapter),
             CompilePlanHandler(adapter, catalog, PlanParserAdapter(), invoking),
             ShowPlanHandler(adapter, PlanDiagramGenerator()),
             PlanInstructionsHandler(adapter, installed, orca),
             DeleteTaskHandler(adapter, catalog, archive),
-            OrcaStartHandler(adapter, workers, receipts, lambda: datetime.now(UTC), orca),
+            OrcaStartHandler(adapter, workers, receipts, lambda: datetime.now(UTC), orca, defaults),
             CreatePlanHandler(adapter),
             CreateTaskHandler(adapter, catalog, PlanDiagramGenerator(), invoking),
             BindPlanHandler(adapter, receipts, lambda: datetime.now(UTC)),

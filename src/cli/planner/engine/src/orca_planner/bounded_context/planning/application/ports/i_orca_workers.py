@@ -20,19 +20,30 @@ class WorkspaceRequest(FrozenObject):
     effort: str | None
     model: str
     prompt: str
+    parent: str | None = None  # Orca worktree ID to nest under; None opens a root
 
 
 class OpenedWorkspace(FrozenObject):
     worktree: str
     terminal: str | None = None
     reused: bool = False
+    branch: str | None = None
 
 
 class IOrcaWorkers(Protocol):
     async def start(
-        self, dispatch: DispatchDto, brief: BriefDto, project: ProjectRef | None = None
+        self,
+        dispatch: DispatchDto,
+        brief: BriefDto,
+        project: ProjectRef | None = None,
+        rules: str = "",
     ) -> WorkerReceipt:
-        """Start the worker with the project folder as working directory; None is the process cwd."""
+        """Start the worker. One that opens a worktree starts from the project folder; a
+        current one from the process cwd, which Orca reads as the caller's workspace."""
+        ...
+
+    async def caller_shares_repository(self, project: ProjectRef) -> bool:
+        """Whether a current worker would work in a checkout of the project's repository."""
         ...
 
     async def locate(self, dispatch: DispatchDto) -> WorkerReceipt: ...

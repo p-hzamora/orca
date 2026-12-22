@@ -1,4 +1,4 @@
-"""The record of a coordinator workspace started for a plan."""
+"""The record of a coordinator workspace started for a plan or for one of its tasks."""
 
 from typing import Literal
 
@@ -28,3 +28,6 @@ class WorkspaceReceiptDto(FrozenObject):
     launched: bool
     template: str
     created_at: str
+    # Set only for a task workspace; `branch` is what a dependent task merges.
+    task_id: str | None = None
+    branch: str | None = None

@@ -74,8 +74,8 @@ forwards to the planner engine), and `orca-planner skills get orca-planner` is `
    `task events TASK_ID --json` to see what happened.
 
 Everything that can run in parallel is ready at once: a step waits only for its prerequisites,
-for earlier steps whose `writes` overlap its own and, across tasks, for what a link of the plan
-requires.
+and, across tasks, for what a link of the plan requires and for earlier tasks that write the same
+files (not with the plan's `--parallel-tasks`).
 
 ## Coordinate Orca workers
 
@@ -86,7 +86,8 @@ coordinator: it plans, dispatches, records and answers the user. Workers do the 
 - Load the `orchestration` skill once, before the first dispatch: it creates the Orca run
   (`<run-id>`) and explains how `worker_done` wakes you.
 - Dispatch every `dispatch` action of one `instructions` result together, so parallel steps run at
-  once. Then stop and give the user control: say what is running, and answer their questions
+  once. When they belong to several tasks, start each task in its own worktree instead
+  (`orca start --task TASK`, reference `plans`). Then stop and give the user control: say what is running, and answer their questions
   about the plan while the workers work.
 - When a worker reports, record it (`step complete` or `step fail`), rerun `instructions`, and
   dispatch what became ready.

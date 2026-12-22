@@ -1,4 +1,4 @@
-"""Coordinator workspace receipts kept as one JSON document per plan."""
+"""Coordinator workspace receipts kept as one JSON document per plan or task."""
 
 import asyncio
 import fcntl
@@ -13,6 +13,9 @@ from pydantic import ValidationError
 
 from orca_planner.bounded_context.planning.application.dtos.workspace_receipt_dto import (
     WorkspaceReceiptDto,
+)
+from orca_planner.bounded_context.planning.application.ports.i_workspace_receipts import (
+    ReceiptKind,
 )
 from orca_planner.bounded_context.planning.domain.entities.plan import PLAN_ID
 from orca_planner.exceptions.planning_errors import StoreError
@@ -29,9 +32,9 @@ def _lock(path: Path) -> IO[str]:
 
 
 class WorkspaceReceiptsAdapter:
-    """Stores receipts under `<root>/workspaces/plan-<id>.json`.
+    """Stores receipts under `<root>/workspaces/{plan,task}-<id>.json`.
 
-    Locks live next to that folder, as `<root>/.workspaces-plan-<id>.lock`, so a start
+    Locks live next to that folder, as `<root>/.workspaces-{plan,task}-<id>.lock`, so a start
     that fails before saving leaves nothing under `workspaces/`.
 
     Attributes:
@@ -47,8 +50,8 @@ class WorkspaceReceiptsAdapter:
     def _valid(plan_id: str) -> bool:
         return PLAN_ID.fullmatch(plan_id) is not None
 
-    def _document(self, plan_id: str) -> Path:
-        return self.folder / f"plan-{plan_id}.json"
+    def _document(self, subject: str, kind: ReceiptKind) -> Path:
+        return self.folder / f"{kind}-{subject}.json"
 
     async def _acquire(self, path: Path) -> IO[str]:
         # flock blocks, so wait for it off the event loop. If the wait is cancelled, the thread
@@ -63,7 +66,7 @@ class WorkspaceReceiptsAdapter:
             raise
 
     @asynccontextmanager
-    async def exclusive(self, plan_id: str) -> AsyncIterator[None]:
+    async def exclusive(self, plan_id: str, kind: ReceiptKind = "plan") -> AsyncIterator[None]:
         """Hold the exclusive lock of one plan for the duration of the block.
 
         Raises:
@@ -73,7 +76,7 @@ class WorkspaceReceiptsAdapter:
             raise StoreError(f"Cannot lock the workspace of plan {plan_id!r}: invalid ID.")
         try:
             self.root.mkdir(parents=True, exist_ok=True)
-            lock = await self._acquire(self.root / f".workspaces-plan-{plan_id}.lock")
+            lock = await self._acquire(self.root / f".workspaces-{kind}-{plan_id}.lock")
         except OSError as error:
             raise StoreError(
                 f"Cannot lock the workspace of plan {plan_id!r} at {self.root}: {error}"
@@ -83,7 +86,7 @@ class WorkspaceReceiptsAdapter:
         finally:
             lock.close()  # closing the descriptor releases the lock
 
-    def find(self, plan_id: str) -> WorkspaceReceiptDto | None:
+    def find(self, plan_id: str, kind: ReceiptKind = "plan") -> WorkspaceReceiptDto | None:
         """The stored receipt of the plan, or None when it has none.
 
         Raises:
@@ -91,7 +94,7 @@ class WorkspaceReceiptsAdapter:
         """
         if not self._valid(plan_id):
             return None
-        path = self._document(plan_id)
+        path = self._document(plan_id, kind)
         try:
             content = path.read_text(encoding="utf-8")
         except FileNotFoundError:
@@ -117,7 +120,7 @@ class WorkspaceReceiptsAdapter:
         ]
         return [receipt for receipt in found if receipt is not None]
 
-    def remove(self, plan_id: str) -> bool:
+    def remove(self, plan_id: str, kind: ReceiptKind = "plan") -> bool:
         """Delete the plan's receipt; the caller holds `exclusive`. Idempotent.
 
         Returns:
@@ -128,7 +131,7 @@ class WorkspaceReceiptsAdapter:
         """
         if not self._valid(plan_id):
             return False
-        path = self._document(plan_id)
+        path = self._document(plan_id, kind)
         try:
             path.unlink()
         except FileNotFoundError:
@@ -150,15 +153,19 @@ class WorkspaceReceiptsAdapter:
             raise StoreError(
                 f"Cannot save the workspace receipt of plan {receipt.plan_id!r}: invalid ID."
             )
-        stored = self.find(receipt.plan_id)
+        kind: ReceiptKind = "plan" if receipt.task_id is None else "task"
+        subject = receipt.task_id or receipt.plan_id
+        if not self._valid(subject):
+            raise StoreError(f"Cannot save the workspace receipt of {subject!r}: invalid ID.")
+        stored = self.find(subject, kind)
         if stored is not None:
             return stored
-        path = self._document(receipt.plan_id)
+        path = self._document(subject, kind)
         created = not self.folder.is_dir()
         temp: Path | None = None
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
-            temp = self.folder / f".plan-{receipt.plan_id}.{secrets.token_hex(8)}.tmp"
+            temp = self.folder / f".{kind}-{subject}.{secrets.token_hex(8)}.tmp"
             with temp.open("x", encoding="utf-8") as file:
                 file.write(receipt.model_dump_json(indent=2) + "\n")
                 file.flush()

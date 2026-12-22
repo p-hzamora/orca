@@ -44,6 +44,7 @@ def test_old_plan_json_loads_with_empty_name_and_description(
     plan = asyncio.run(read())
     assert (plan.id, plan.hitl, plan.open) == ("p1", True, True)  # type: ignore[attr-defined]
     assert (plan.name, plan.description) == ("", "")  # type: ignore[attr-defined]
+    assert plan.parallel_tasks is False  # type: ignore[attr-defined]
 
 
 def test_old_plan_json_appears_in_plan_summaries_with_empty_name_and_description(
