@@ -94,6 +94,9 @@ from orca_planner.bounded_context.planning.domain.entities.worker_model import W
 from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
     WorkerPlacement,
 )
+from orca_planner.bounded_context.planning.domain.services.coordinator_prompt import (
+    global_options,
+)
 from orca_planner.bounded_context.planning.infrastructure.inbound.harness_parser import (
     HarnessParser,
 )
@@ -787,6 +790,11 @@ class CliState:
             project=(self.project or Path.cwd()).resolve(),
         )
 
+    def _options(self) -> str:
+        """The global options that reach this store and project from any folder."""
+        at = self.location()
+        return global_options(store=str(at.store), project=str(at.project), backend=at.backend)
+
     def build_image_import(self, options: ReaderOptions | None = None) -> ImageImportService:
         """The image import service; builds no planning adapter and creates no plan store."""
         return build_image_import(
@@ -819,7 +827,7 @@ class CliState:
             briefs,
             DecisionBriefHandler(adapter, WorkflowBriefRenderer()),
             workflow,
-            OrcaDispatchHandler(workflow, adapter, workers, briefs, defaults),
+            OrcaDispatchHandler(workflow, adapter, workers, briefs, defaults, self._options()),
             ParseHarnessHandler(HarnessParser()),
             TaskEventsHandler(adapter),
             CompilePlanHandler(adapter, catalog, PlanParserAdapter(), invoking),

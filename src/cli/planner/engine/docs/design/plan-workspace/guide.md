@@ -13,8 +13,9 @@ design with nested worktrees and are kept as history.
 
 - **Workers** default to `--placement current`: no extra checkout, and a step sees the files
   earlier steps made. `child` and `top-level` are opt-ins.
-- **Writers are serialized.** Steps whose brief says "Change no files" (profiles `review`,
-  `research`, `verify`) may run together; any other step runs alone. This is a prompt rule.
+- **Writers lock files.** Ready steps run together, also when their `writes` overlap. Each
+  worker locks the files it changes (`step lock`) and takes `@commit` to stage and commit. The
+  engine keeps the locks; that workers ask for them is a prompt rule.
 - **`current` is checked.** `dispatch` refuses it (`placement_outside_project`) unless the
   caller's folder is a checkout of the task's repository (same git common directory; for a
   folder outside git, inside the project folder).
@@ -116,7 +117,7 @@ All paths are under `src/orca_planner/`.
 | --- | --- |
 | `WorkerPlacement` value object | `bounded_context/planning/domain/entities/worker_placement.py` |
 | `Dispatch.placement`, optional `repo` | `bounded_context/planning/domain/entities/step.py` |
-| Prompt renderer and templates `coordinator_prompt@4` | `bounded_context/planning/domain/services/coordinator_prompt.py` |
+| Prompt renderer and templates `coordinator_prompt@5` | `bounded_context/planning/domain/services/coordinator_prompt.py` |
 | `[orca]` defaults with placement and coordinator keys | `bounded_context/planning/application/dtos/orca_defaults_dto.py` |
 | Receipt DTO | `bounded_context/planning/application/dtos/workspace_receipt_dto.py` |
 | Ports | `bounded_context/planning/application/ports/i_orca_workers.py`, `i_workspace_receipts.py` |
@@ -158,7 +159,7 @@ uv run ruff check .
 | `tests/test_orca_start.py` | One launch and a receipt, idempotent re-run, adoption after a lost reply, `orca_unavailable` saves nothing, coordinator settings, the store seen from another directory |
 | `tests/test_orca_start_plan.py` | `plan-<id>` workspace; `task-<id>` order, base and merge |
 | `tests/test_central_dispatch.py` | Project defaults; `current` refused outside the task's project |
-| `tests/test_coordinator_prompt_v2.py` | Loop order, store on every command, determinism, snapshots `tests/snapshots/coordinator_prompt@4.*.txt` |
+| `tests/test_coordinator_prompt_v2.py` | Loop order, store on every command, determinism, snapshots `tests/snapshots/coordinator_prompt@5.*.txt` |
 | `tests/test_orca_start_docs.py` | The skill guide, README and cheatsheet name the command and the settings |
 
 To try it by hand without a real Orca, copy the fake out of the tests and point orca-planner

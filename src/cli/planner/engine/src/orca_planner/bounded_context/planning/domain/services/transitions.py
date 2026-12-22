@@ -115,6 +115,15 @@ def _attempt_events(key: str, before: Step | None, step: Step) -> list[TaskEvent
                     },
                 )
             )
+        held = prior.locks if prior else ()
+        for kind, paths in (
+            ("locked", [x for x in attempt.locks if x not in held]),
+            ("unlocked", [x for x in held if x not in attempt.locks]),
+        ):
+            if paths:
+                events.append(
+                    TaskEvent(kind=kind, node=key, detail=ids | {"paths": ", ".join(paths)})
+                )
         if attempt.evidence and not (prior and prior.evidence):
             events.append(TaskEvent(kind="completed", node=key, detail=ids))
         if attempt.failure and not (prior and prior.failure):

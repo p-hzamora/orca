@@ -447,6 +447,40 @@ class InvalidPlacement(DomainException):
         )
 
 
+class InvalidLockPath(DomainException):
+    __error_code__ = "invalid_lock_path"
+    next_steps = ("Give a path relative to the repository root, `.` for all of it, or @commit.",)
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"{path!r} is not a path inside the repository.", {"path": path})
+
+
+class PathsLocked(DomainException):
+    __error_code__ = "paths_locked"
+    next_steps = (
+        "Work on other files, or run the same command again with --wait SECONDS.",
+        "See every lock with 'orca-planner step locks TASK_ID'.",
+    )
+
+    def __init__(self, holders: Sequence[Mapping[str, str]]) -> None:
+        named = ", ".join(f"{h['path']} (step {h['step']}, {h['assignment']})" for h in holders)
+        super().__init__(f"Locked by another step: {named}.", {"holders": list(holders)})
+
+
+class LockWaitRefused(DomainException):
+    __error_code__ = "lock_wait_refused"
+    next_steps = (
+        "Commit your work, release it with 'orca-planner step unlock', then lock every path "
+        "you need in one call.",
+    )
+
+    def __init__(self, held: Sequence[str]) -> None:
+        super().__init__(
+            f"Waiting while holding {list(held)} could block both steps forever.",
+            {"held": list(held)},
+        )
+
+
 class DispatchConflict(WorkflowGate):
     next_steps = (
         "Retry with the placement it was reserved with: --placement child for one reserved "

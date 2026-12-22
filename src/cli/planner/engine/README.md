@@ -100,15 +100,15 @@ uv run orca-planner orca start csv-import --yes
 
 `orca start PLAN_ID` creates one top-level Orca worktree named `plan-<id>`, and
 `orca start --task TASK_ID` one named `task-<id>`. Each launches a coordinator agent with a
-fixed, versioned prompt (`coordinator_prompt@4`) and saves a receipt under
+fixed, versioned prompt (`coordinator_prompt@5`) and saves a receipt under
 `<store>/workspaces/`. Running it again returns the same receipt and never launches a second
 coordinator.
 
 The plan coordinator only orders work: it starts a task workspace for each task whose
 producers are finished, so independent tasks run at the same time in separate worktrees. A
 task's coordinator first merges the branches of the tasks it depends on, then dispatches its
-steps into its own worktree, so steps share files and create no extra checkout. Steps that
-change files run one at a time; read-only steps may run together. Nothing is merged into main.
+steps into its own worktree, so steps share files and create no extra checkout. Ready
+steps run at the same time, and each worker locks the files it changes. Nothing is merged into main.
 Configure it under `[orca]` in `.orca-planner/config.toml`:
 
 ```toml

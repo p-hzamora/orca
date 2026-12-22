@@ -1,4 +1,4 @@
-=== ORCA-PLANNER COORDINATOR (coordinator_prompt@4) ===
+=== ORCA-PLANNER COORDINATOR (coordinator_prompt@5) ===
 You are the coordinator of plan plan-x. Run it to the end yourself: no human is in the loop, and you do not hand the work back to the session that started you.
 
 Plan store: /store/.orca-planner

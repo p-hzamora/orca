@@ -82,7 +82,10 @@ A step is **ready** when it is pending, not skipped, not split, and nothing bloc
 It waits only on:
 
 1. unfinished prerequisites (`requires`, including a decision or an approval);
-2. an earlier step, in dependency order, whose `writes` overlap its own.
+2. what a link of the plan requires, and earlier *tasks* whose `writes` overlap its own.
+
+Steps of one task whose `writes` overlap are ready together: their workers share a worktree and
+lock each file while they change it (`step lock`).
 
 A gate (decision or approval) counts as passed only after it is resolved and everything
 before it is done.
@@ -214,6 +217,9 @@ task belongs to exactly one plan.
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
 | `step put` | `TASK_ID FILE` | `--yes` | Adds or replaces a step in an unsealed task (step JSON below). |
+| `step lock` | `TASK_ID STEP_ID ASSIGNMENT PATH...` | `--wait SECONDS` (0 to 100), `--yes` | Locks repository-relative files, folders or globs for a running step, all or none; `.` is the whole worktree and `@commit` guards git's index. Another step holds one: `paths_locked` (`metadata.holders`). Waiting for files while holding some: `lock_wait_refused`. Outside the step's `writes`: `workflow_gate`. |
+| `step unlock` | `TASK_ID STEP_ID ASSIGNMENT [PATH...]` | `--yes` | Releases the named locks, or all of them. `step complete` and `step fail` release them too. |
+| `step locks` | `TASK_ID` | — | Every lock in force: `path`, `step`, `assignment`, `worker`. |
 | `step split` | `TASK_ID STEP_ID FILE` | `--reason TEXT` (required), `--yes` | Splits a pending step into the children listed in FILE (a JSON list). The children together must cover the parent's outputs and checks and stay inside its `writes`. Each child inherits the parent's `bindings` and resolves its other inputs from the steps it requires (see [split bindings](design/split-bindings/guide.md)); an input nobody provides refuses the split. The same file again is `unchanged`. |
 | `step brief` | `TASK_ID STEP_ID` | — | The executor brief. The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks. Text mode prints the Markdown; `--json` adds `inputs`, `upstream_outputs`, `prior_conclusions`, `warnings` and `upstream_commits` (upstream outputs given as `branch@sha`, as `{step: {output: {branch, commit}}}`). A brief with outputs tells the executor to write them in its own worktree or a temporary folder, never under the plan store, to treat inputs as read-only, and to report each output as an absolute path or `branch@sha`. A `branch@sha` upstream output is shown as `branch@sha (commit SHA on branch BRANCH)`. |
 | `step claim` | `TASK_ID STEP_ID ASSIGNMENT` | `--worker NAME` (required), `--allow-missing`, `--yes` | Claims a ready step. Refused with `missing_requirements` when a required skill or agent is not installed, unless `--allow-missing`. Exactly one of two racing claims wins. Use a new assignment ID for every attempt. |
@@ -239,7 +245,7 @@ task belongs to exactly one plan.
 
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
-| `orca start` | `PLAN_ID`, or none with `--task` | `--task TASK_ID`, `--yes` | Creates one Orca worktree (`plan-<id>`, top-level, or `task-<id>`, a child of the plan's workspace when it has one), launches its coordinator with the `coordinator_prompt@4` prompt and saves a receipt of the same name under `<store>/workspaces/`. Repeating it returns the receipt and launches nothing. A plan coordinator starts task workspaces; a task coordinator runs the steps. `--task` is refused (`workflow_gate`) while a task it depends on is unfinished, starts from the first producer's branch, and tells its coordinator to merge the others. Needs `[orca] repo`. A plan bound with `plan bind` returns that receipt and opens nothing. |
+| `orca start` | `PLAN_ID`, or none with `--task` | `--task TASK_ID`, `--yes` | Creates one Orca worktree (`plan-<id>`, top-level, or `task-<id>`, a child of the plan's workspace when it has one), launches its coordinator with the `coordinator_prompt@5` prompt and saves a receipt of the same name under `<store>/workspaces/`. Repeating it returns the receipt and launches nothing. A plan coordinator starts task workspaces; a task coordinator runs the steps. `--task` is refused (`workflow_gate`) while a task it depends on is unfinished, starts from the first producer's branch, and tells its coordinator to merge the others. Needs `[orca] repo`. A plan bound with `plan bind` returns that receipt and opens nothing. |
 | `orca dispatch` | `TASK_ID STEP_ID ASSIGNMENT` | `--run RUN_ID`, `--placement child\|current\|top-level` (default `[orca] placement`, else `current`), `--repo SELECTOR` (needed for `top-level`; a `child` in another repository than the coordinator takes it too; optional when `[orca] repo` is set), `--model MODEL` (optional when the node, the step definition or `[orca]` names a model; the Orca agent is derived from its prefix), `--effort LEVEL`, `--base REF` (not for `current`), `--allow-missing`, `--yes` | Claims the step (same `missing_requirements` refusal as `step claim`; no worker starts), saves the dispatch intent, starts one Orca worker with the brief (in the coordinator's own worktree by default; `current` outside a checkout of the task's repository is `placement_outside_project`), and saves the receipt. Repeating it starts no second worker. Retry an older assignment with the placement it was reserved with: `child` while that was the default, `top-level` before placement existed. |
 | `orca reconcile` | `TASK_ID STEP_ID ASSIGNMENT` | `--yes` | Finds a worker whose receipt was lost and attaches it without starting another. |
 

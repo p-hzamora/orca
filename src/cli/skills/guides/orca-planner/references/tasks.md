@@ -163,8 +163,9 @@ temporary folder) and complete again; nothing is archived.
 CHILDREN_FILE is a JSON list of steps (shape in reference `diagrams`). Children start
 after the parent's prerequisites, may `require` only siblings, and inherit `step_definition`, `params`,
 `skills` and `agents`. Together they must produce every parent output and cover every done-when
-check, stay inside the parent's `writes`, and siblings that may run at once must write different
-paths. `--reason` is kept with the task.
+check, and stay inside the parent's `writes`. Siblings that write the same paths run together and
+lock each file while they change it (reference `orca`); give them separate paths where you can, so
+they do not queue. `--reason` is kept with the task.
 
 Inputs: a child inherits the parent's `bindings`, then each declared input still unbound resolves
 to the nearest required step that outputs it: the parent's prerequisites and the siblings the

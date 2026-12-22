@@ -1,4 +1,4 @@
-"""Coordinator prompt ``coordinator_prompt@4``: a pure renderer, no I/O, clock or environment.
+"""Coordinator prompt ``coordinator_prompt@5``: a pure renderer, no I/O, clock or environment.
 
 The prompts start the coordinator agent of a plan workspace (``orca start``) or of one task's
 workspace (``orca start --task``). Their text is
@@ -12,7 +12,7 @@ from typing import Final, Literal
 
 type PromptBackend = Literal["file", "sqlite"]
 
-TEMPLATE_VERSION: Final = "coordinator_prompt@4"
+TEMPLATE_VERSION: Final = "coordinator_prompt@5"
 
 PREAMBLE_MARKER: Final = f"=== ORCA-PLANNER COORDINATOR ({TEMPLATE_VERSION}) ==="
 
@@ -54,7 +54,7 @@ _ESCALATE: Final = "".join(
 )
 _TEMPLATE: Final = "".join(
     (
-        "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@4) ===\n",
+        "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@5) ===\n",
         "You are the coordinator of plan {plan_id}. Run it to the end yourself: no human is",
         " in the loop, and you do not hand the work back to the session that started you.\n",
         "\n",
@@ -85,7 +85,7 @@ _TEMPLATE: Final = "".join(
 
 _TASK_TEMPLATE: Final = "".join(
     (
-        "=== ORCA-PLANNER TASK COORDINATOR (coordinator_prompt@4) ===\n",
+        "=== ORCA-PLANNER TASK COORDINATOR (coordinator_prompt@5) ===\n",
         "You are the coordinator of task {task_id} of plan {plan_id}. Run this task to the end",
         " yourself: no human is in the loop. Other tasks have their own coordinators: never",
         " start, dispatch or record them.\n",
@@ -110,9 +110,10 @@ _TASK_TEMPLATE: Final = "".join(
         " run in this workspace's own worktree, so a step sees the files earlier steps made",
         " and no extra checkout is created. Only when dispatch refuses with",
         ' placement_outside_project, use "--placement child" for that step.\n',
-        "   They share one set of files, so check each ready step's brief first. Steps whose",
-        ' brief says "Change no files" may run together. Any other step writes: dispatch it',
-        " only when no worker is running, and dispatch nothing else until it reports.\n",
+        "   Dispatch every ready step now, with at most four workers running; start the rest as",
+        " those report. They share one set of files, and each worker locks the files it",
+        " changes: `orca-planner {globals} step locks {task_id}` shows who holds what. A step",
+        " refused with workflow_gate waits for a later round.\n",
         "3. End turn: when no ready step is left to dispatch, end your turn. Orca wakes you",
         " with worker_done when a worker reports.\n",
         "4. On worker_done: build evidence.json from the worker's report (outputs keyed by",
@@ -120,6 +121,8 @@ _TASK_TEMPLATE: Final = "".join(
         " orca-planner {globals} step complete TASK STEP ASSIGNMENT evidence.json --yes\n",
         "   or, when the worker failed: orca-planner {globals} step fail TASK STEP ASSIGNMENT",
         ' "REASON" --yes\n',
+        "   Either one releases the worker's locks. A worker that failed may leave half-made",
+        " edits: commit or restore exactly those files before you retry the step.\n",
         "   Then repeat from step 1.\n",
         "\n",
         _DECIDE,
@@ -161,7 +164,7 @@ def _merge_section(predecessors: tuple[Predecessor, ...]) -> str:
     return "".join(lines)
 
 
-def _global_options(*, store: str, project: str, backend: PromptBackend) -> str:
+def global_options(*, store: str, project: str, backend: PromptBackend) -> str:
     """Return the orca-planner global options that point at the shared store and project."""
     options: str = f"--store {shlex.quote(store)} --project {shlex.quote(project)}"
     if backend == "sqlite":
@@ -172,7 +175,7 @@ def _global_options(*, store: str, project: str, backend: PromptBackend) -> str:
 def render_coordinator_prompt(
     plan_id: str, store: str, project: str, backend: PromptBackend
 ) -> str:
-    """Render the coordinator prompt ``coordinator_prompt@4``.
+    """Render the coordinator prompt ``coordinator_prompt@5``.
 
     The output is deterministic: the same inputs always give byte-identical text. Its first
     line is the preamble marker, every orca-planner command line carries the global
@@ -193,7 +196,7 @@ def render_coordinator_prompt(
             store=store,
             project=project,
             backend=backend,
-            globals=_global_options(store=store, project=project, backend=backend),
+            globals=global_options(store=store, project=project, backend=backend),
         ).rstrip("\n")
         + "\n"
     )
@@ -236,7 +239,7 @@ def render_task_prompt(
         "store": store,
         "project": project,
         "backend": backend,
-        "globals": _global_options(store=store, project=project, backend=backend),
+        "globals": global_options(store=store, project=project, backend=backend),
     }
     return (
         _TASK_TEMPLATE.format(**fields, merge=_merge_section(predecessors), report=report).rstrip(

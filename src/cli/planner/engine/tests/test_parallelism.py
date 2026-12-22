@@ -95,29 +95,29 @@ def test_docs_and_conclude_are_ready_together_after_verify(
     assert sorted(finish(capsys, "verify")["ready"]) == ["conclude", "docs"]
 
 
-def test_overlapping_writes_run_one_after_the_other(capsys: pytest.CaptureFixture[str]) -> None:
+def test_steps_that_write_the_same_paths_are_ready_together(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     plan = manual(
         capsys,
         definition("parser", writes=["src/importer/**"]),
         definition("cli", writes=["src/importer/cli.py"]),
         definition("fixtures", writes=["tests/fixtures/**"]),
     )
-    assert plan["ready"] == ["parser", "fixtures"]
-    assert plan["steps"]["cli"]["blockers"] == ["parser"]
-    assert finish(capsys, "parser")["ready"] == ["cli", "fixtures"]
+    assert plan["ready"] == ["parser", "cli", "fixtures"]
 
 
-def test_ordered_tasks_never_wait_on_each_other_twice(capsys: pytest.CaptureFixture[str]) -> None:
+def test_only_edges_order_steps_that_write_the_same_paths(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     plan = manual(
         capsys,
         definition("late", "early", writes=["src/**"]),
         definition("early", writes=["src/**"]),
         definition("other", writes=["src/a.py"]),
     )
-    assert plan["ready"] == ["early"]
-    assert plan["steps"]["other"]["blockers"] == ["early", "late"]
-    finish(capsys, "early")
-    assert finish(capsys, "late")["ready"] == ["other"]
+    assert plan["ready"] == ["early", "other"]
+    assert plan["steps"]["late"]["blockers"] == ["early"]
 
 
 def test_split_children_run_in_parallel_and_complete_the_parent(
@@ -164,7 +164,7 @@ def test_split_children_run_in_parallel_and_complete_the_parent(
     assert "  split: parser and CLI are independent\n  parser: Do parser (completed)" in text
 
 
-def test_a_split_must_cover_the_parent_and_keep_siblings_apart(
+def test_a_split_must_cover_the_parent(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     manual(capsys, definition("impl", writes=["src/**"], outputs=["parser", "command"]))
@@ -179,13 +179,7 @@ def test_a_split_must_cover_the_parent_and_keep_siblings_apart(
     assert "no child covers the parent's outputs ['command']" in error["message"]
     bad[1] = definition("command", writes=["src/importer/cli.py"], outputs=["command"])
     Path("split.json").write_text(json.dumps(bad))
-    error = call(capsys, *args, code=1)
-    assert error["metadata"]["conflicts"] == ["parser and command both write ['src/importer/**']"]
-    shown = call(capsys, "task", "show", "csv")
-    assert list(shown["steps"]) == ["impl"] and shown["ready"] == ["impl"]
-    bad[1] = definition("command", "parser", writes=["src/importer/cli.py"], outputs=["command"])
-    Path("split.json").write_text(json.dumps(bad))
-    assert call(capsys, *args)["ready"] == ["parser"]
+    assert call(capsys, *args)["ready"] == ["parser", "command"]
 
 
 def test_only_pending_tasks_split(capsys: pytest.CaptureFixture[str]) -> None:

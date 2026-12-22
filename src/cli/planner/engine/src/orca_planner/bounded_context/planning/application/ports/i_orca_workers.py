@@ -32,7 +32,11 @@ class OpenedWorkspace(FrozenObject):
 
 class IOrcaWorkers(Protocol):
     async def start(
-        self, dispatch: DispatchDto, brief: BriefDto, project: ProjectRef | None = None
+        self,
+        dispatch: DispatchDto,
+        brief: BriefDto,
+        project: ProjectRef | None = None,
+        rules: str = "",
     ) -> WorkerReceipt:
         """Start the worker. One that opens a worktree starts from the project folder; a
         current one from the process cwd, which Orca reads as the caller's workspace."""

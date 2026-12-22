@@ -92,7 +92,7 @@ def test_start_launches_once_and_saves_receipt(started: Started) -> None:
         "model": "claude-sonnet-5-5",
         "repo": "id:r1",
         "launched": True,
-        "template": "coordinator_prompt@4",
+        "template": "coordinator_prompt@5",
         "created_at": None,
         "task_id": None,
         "branch": "plan-csv",
@@ -133,7 +133,7 @@ def test_start_prints_a_text_receipt(started: Started, capsys: pytest.CaptureFix
     assert "  launched: yes" in lines
     assert not any("no agent was launched" in line for line in lines)
     assert f"  store: {Path(started.flow.db).resolve()}" in lines
-    assert "  template: coordinator_prompt@4" in lines
+    assert "  template: coordinator_prompt@5" in lines
 
 
 def test_prompt_sent_to_orca_is_the_rendered_template(started: Started) -> None:
@@ -400,7 +400,7 @@ def test_old_receipt_loads_and_new_receipt_has_agent_and_model(
         "model": None,
         "repo": "id:r1",
         "launched": True,
-        "template": "coordinator_prompt@4",
+        "template": "coordinator_prompt@5",
         "created_at": "2026-12-01T00:00:00+00:00",
     }
     started.workspaces.mkdir(parents=True, exist_ok=True)

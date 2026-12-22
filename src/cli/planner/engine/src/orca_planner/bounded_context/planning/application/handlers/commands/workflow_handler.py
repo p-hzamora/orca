@@ -137,6 +137,25 @@ class RetryStep(FrozenObject):
         return task.retry(self.step_id, self.assignment)
 
 
+class LockPaths(FrozenObject):
+    step_id: str
+    assignment: str
+    paths: tuple[str, ...]
+    waiting: bool = False
+
+    def apply(self, task: Task) -> bool:
+        return task.lock(self.step_id, self.assignment, self.paths, waiting=self.waiting)
+
+
+class UnlockPaths(FrozenObject):
+    step_id: str
+    assignment: str
+    paths: tuple[str, ...] = ()
+
+    def apply(self, task: Task) -> bool:
+        return task.unlock(self.step_id, self.assignment, self.paths)
+
+
 class ReserveDispatch(FrozenObject):
     step_id: str
     assignment: str

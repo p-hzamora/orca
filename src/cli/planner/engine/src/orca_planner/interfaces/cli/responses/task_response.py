@@ -78,6 +78,19 @@ class AttemptResponse(Response):
     evidence: EvidenceResponse | None
     failure: str | None
     dispatch: DispatchResponse | None
+    locks: tuple[str, ...] = ()
+
+
+class LockResponse(Response):
+    path: str
+    step: str
+    assignment: str
+    worker: str
+
+
+class LocksResponse(Response):
+    task_id: str
+    locks: tuple[LockResponse, ...]
 
 
 class StepResponse(Response):

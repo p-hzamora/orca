@@ -359,7 +359,7 @@ def test_c_input_no_one_provides_is_refused(
     error = split(capsys, "p", "c.json", code=1)
     assert error["code"] == "workflow_gate"
     assert error["message"] == f"Cannot split impl.impl: {fragment}."
-    assert error["metadata"] == {"conflicts": [], "missing_inputs": missing}
+    assert error["metadata"] == {"missing_inputs": missing}
     assert call(capsys, "task", "show", "p") == before
     assert event_count(capsys, "p") == events
 

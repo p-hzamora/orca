@@ -5,6 +5,12 @@ from dataclasses import dataclass, field, replace
 from graphlib import CycleError, TopologicalSorter
 from typing import Final
 
+from orca_planner.bounded_context.planning.domain.entities.file_lock import (
+    COMMIT_LOCK,
+    LockHolder,
+    clashing,
+    lock_path,
+)
 from orca_planner.bounded_context.planning.domain.entities.gate import Gate
 from orca_planner.bounded_context.planning.domain.entities.identifiers import (
     ENTITY_ID,
@@ -19,10 +25,15 @@ from orca_planner.bounded_context.planning.domain.entities.step import (
     Step,
     StepSpec,
 )
+from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
+    WorkerPlacement,
+)
 from orca_planner.exceptions.planning_errors import (
     DispatchConflict,
     InvalidIdentifier,
+    LockWaitRefused,
     MissingOrcaRepo,
+    PathsLocked,
     TaskStarted,
     WorkflowGate,
 )
@@ -545,33 +556,80 @@ class Task:
                 frontier.extend(self._requires(node))
         return seen
 
-    def _write_conflicts(self, key: str) -> tuple[str, ...]:
-        """Earlier steps that may run at the same time as this one and write the same paths.
-
-        Two such steps run one after the other in dependency order, so the extra waits never
-        form a cycle.
-        """
+    def _separate_writers(self, key: str, *, shares_worktree: bool) -> tuple[str, ...]:
+        """Running steps that write the same paths in another worktree, where no lock reaches."""
         writes = self.steps[key].spec.writes
-        if not writes:
-            return ()
-        order = self._order()
-        position = order.index(key)
-        ancestors = self._ancestors(key)
-        skipped = self.skipped
-        found: list[str] = []
-        for other in order[:position]:
-            step = self.steps.get(other)
-            if (
-                step is None
-                or step.children
-                or other in ancestors
-                or other in skipped
-                or key in self._ancestors(other)
-                or not conflicts(writes, step.spec.writes)
-            ):
-                continue
-            found.append(other)
-        return tuple(found)
+        return tuple(
+            other
+            for other, step in self.steps.items()
+            if other != key
+            and step.status == "claimed"
+            and (attempt := step.current) is not None
+            and not (shares_worktree and attempt.shares_worktree)
+            and conflicts(writes, step.spec.writes)
+        )
+
+    @property
+    def locks(self) -> tuple[LockHolder, ...]:
+        """Every lock in force: those of the attempts still running in the task's worktree."""
+        return tuple(
+            LockHolder(path=path, step=key, assignment=attempt.assignment)
+            for key, step in self.steps.items()
+            if step.status == "claimed" and (attempt := step.current) is not None
+            for path in attempt.locks
+        )
+
+    def lock(self, key: str, assignment: str, paths: tuple[str, ...], *, waiting: bool) -> bool:
+        """Give a running step every path it asks for, or none.
+
+        A step that holds files may wait only for the commit lock, and whoever holds that one
+        waits for nothing, so no two steps can wait for each other.
+
+        Raises:
+            InvalidLockPath: If a path is not inside the repository.
+            WorkflowGate: If the attempt is not running, or a path is outside the step's `writes`.
+            LockWaitRefused: If the paths are taken and the step would wait while it holds locks.
+            PathsLocked: If another step holds one of the paths.
+        """
+        attempt = self._running(key, assignment)
+        wanted = tuple(dict.fromkeys(lock_path(p) for p in paths))
+        if not wanted:
+            raise WorkflowGate("Name at least one path to lock.")
+        if COMMIT_LOCK in wanted and len(wanted) > 1:
+            raise WorkflowGate(f"Lock {COMMIT_LOCK} on its own, after the files are edited.")
+        writes = self.steps[key].spec.writes
+        files = [p for p in wanted if p != COMMIT_LOCK]
+        if writes and (out := [p for p in files if not any(within(p, w) for w in writes)]):
+            raise WorkflowGate(f"Step {key!r} may only change {list(writes)}, not {out}.")
+        fresh = tuple(p for p in wanted if p not in attempt.locks)
+        if not fresh:
+            return False
+        if attempt.shares_worktree:
+            others = tuple(h for h in self.locks if h.step != key)
+            if held := clashing(fresh, others):
+                if waiting and attempt.locks and (files or COMMIT_LOCK in attempt.locks):
+                    raise LockWaitRefused(attempt.locks)
+                raise PathsLocked(
+                    [{"path": h.path, "step": h.step, "assignment": h.assignment} for h in held]
+                )
+        attempt.locks = (*attempt.locks, *fresh)
+        return True
+
+    def unlock(self, key: str, assignment: str, paths: tuple[str, ...]) -> bool:
+        """Release the named locks of a running step, or all of them when none is named."""
+        attempt = self._running(key, assignment)
+        released = {lock_path(p) for p in paths}
+        kept = tuple(p for p in attempt.locks if released and p not in released)
+        if kept == attempt.locks:
+            return False
+        attempt.locks = kept
+        return True
+
+    def _running(self, key: str, assignment: str) -> Attempt:
+        attempt = self.step(key).assigned(assignment)
+        if self.steps[key].status != "claimed":
+            raise WorkflowGate(f"Step {key!r} is not running, so it holds no locks.")
+        return attempt
 
     def blockers(self, key: str) -> tuple[str, ...]:
         if key in self.skipped:
@@ -579,8 +637,7 @@ class Task:
         step = self.steps[key]
         if step.children:
             return tuple(c for c in step.children if not self._done(c))
-        waits = (*step.spec.requires, *self._write_conflicts(key))
-        return self._unfinished(waits)
+        return self._unfinished(step.spec.requires)
 
     @property
     def waiting(self) -> tuple[str, ...]:
@@ -631,7 +688,7 @@ class Task:
 
         Children start after the parent's prerequisites, may order themselves among each
         other, and must together produce every output and cover every done-when check of the
-        parent. Siblings that could run at the same time must write different paths.
+        parent. Siblings that write the same paths lock each file while they change it.
         """
         require_text(reason, "Split reason")
         step = self.step(key)
@@ -676,27 +733,14 @@ class Task:
             self.steps[child.id] = Step(spec=child)
         step.children = tuple(ids)
         step.split_reason = reason
-        clashes: list[str] = []
-        for i, a in enumerate(children):
-            for b in children[i + 1 :]:
-                shared = conflicts(a.writes, b.writes)
-                if (
-                    shared
-                    and a.id not in self._ancestors(b.id)
-                    and b.id not in self._ancestors(a.id)
-                ):
-                    clashes.append(f"{a.id} and {b.id} both write {sorted({x for x, _ in shared})}")
         missing = self._missing_inputs(ids)
-        if clashes or missing:
+        if missing:
             for child_id in ids:
                 del self.steps[child_id]
             step.children, step.split_reason = (), None
-            details = clashes + [
-                f"{k} needs {v}, which no earlier step produces" for k, v in missing.items()
-            ]
+            details = [f"{k} needs {v}, which no earlier step produces" for k, v in missing.items()]
             raise WorkflowGate(
-                f"Cannot split {key}: " + "; ".join(details) + ".",
-                {"conflicts": clashes, "missing_inputs": missing},
+                f"Cannot split {key}: " + "; ".join(details) + ".", {"missing_inputs": missing}
             )
         return True
 
@@ -1007,6 +1051,7 @@ class Task:
             for value in section.values():
                 require_text(value, "Evidence")
         attempt.evidence = evidence
+        attempt.locks = ()
         self.settle()
         return True
 
@@ -1019,6 +1064,7 @@ class Task:
         if step.status != "claimed":
             raise WorkflowGate("Only an active assignment can report a failure.")
         attempt.failure = reason
+        attempt.locks = ()
         return True
 
     def retry(self, key: str, assignment: str) -> bool:
@@ -1039,6 +1085,14 @@ class Task:
     def reserve_dispatch(self, key: str, assignment: str, intent: Dispatch) -> bool:
         if intent.placement.needs_repo and intent.repo is None:
             raise MissingOrcaRepo(key)
+        shares = intent.placement is WorkerPlacement.CURRENT
+        if (current := self.step(key).current) is None or current.assignment != assignment:
+            if busy := self._separate_writers(key, shares_worktree=shares):
+                raise WorkflowGate(
+                    f"Step {key!r} writes the same paths as {list(busy)}, running in another "
+                    "worktree. Dispatch both with --placement current, or wait.",
+                    {"waiting_for": list(busy)},
+                )
         fresh = self.claim(key, assignment, intent.agent)
         attempt = self.step(key).assigned(assignment)
         if fresh:

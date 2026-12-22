@@ -71,7 +71,11 @@ class OrcaWorkersAdapter:
         return result
 
     async def start(
-        self, dispatch: DispatchDto, brief: BriefDto, project: ProjectRef | None = None
+        self,
+        dispatch: DispatchDto,
+        brief: BriefDto,
+        project: ProjectRef | None = None,
+        rules: str = "",
     ) -> WorkerReceipt:
         cwd = None
         if project is not None:
@@ -86,6 +90,7 @@ class OrcaWorkersAdapter:
             "output name (absolute paths or immutable references), and evidence keyed by each "
             "criterion and GUI check. Report back through worker_done. "
             "The coordinator records the result in orca-planner.\n"
+            + (f"\n{rules}\n\n" if rules else "")
             + brief.model_dump_json(indent=2)
         )
         placement = dispatch.placement

@@ -474,13 +474,13 @@ Coordinator workspace plan-issue-42 (plan issue-42)
   launched: yes
   store: /home/me/project/.orca-planner
   project: /home/me/project
-  template: coordinator_prompt@4
+  template: coordinator_prompt@5
   started: 2026-12-14T20:20:06+00:00
 ```
 
 `orca start` needs `repo` (and a model) under `[orca]` in `.orca-planner/config.toml`. It
 opens one top-level Orca worktree named `plan-issue-42`, starts the coordinator agent in it
-with the fixed `coordinator_prompt@4` prompt, and saves the receipt as
+with the fixed `coordinator_prompt@5` prompt, and saves the receipt as
 `.orca-planner/workspaces/plan-issue-42.json`. Running it again prints the same receipt and
 calls nothing in Orca. The prompt gives the coordinator the absolute plan store and project
 root: its own worktree has no `.orca-planner`, so it runs every command as
@@ -503,8 +503,9 @@ orca-planner step complete issue-42 tests tests-1 evidence-tests.json --yes
 ```
 
 By default each worker runs in the caller's own worktree (`--placement current`, Orca's
-`--worktree current`), so steps see each other's files and no extra checkout is created. Run
-steps that change files one at a time. `--placement child` opens a new worktree nested under
+`--worktree current`), so steps see each other's files and no extra checkout is created.
+Steps may run at the same time: each worker is told to lock the files it changes with
+`step lock`, and `step locks TASK_ID` shows who holds what. `--placement child` opens a new worktree nested under
 the caller's workspace; give it `--repo id:REPO_ID` (or `[orca] repo`) when the step works in
 another repository. `current` is refused with `placement_outside_project` when you dispatch
 from outside a checkout of the task's repository. `--placement top-level` opens a new root

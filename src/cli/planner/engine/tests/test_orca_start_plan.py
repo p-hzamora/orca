@@ -15,7 +15,7 @@ from test_orca import Orca, config
 from test_orca import orca as orca  # noqa: F401  (fixture)
 
 BASE = '[orca]\nrepo = "id:r1"\nbase = "main"\nmodel = "claude-sonnet-5-5"\n'
-MARKER = "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@4) ==="
+MARKER = "=== ORCA-PLANNER COORDINATOR (coordinator_prompt@5) ==="
 
 
 @pytest.fixture
@@ -86,7 +86,7 @@ def test_receipt_has_the_new_fields_and_template(
     receipt = start(capsys, "svc")
     assert list(receipt)[:3] == ["plan_id", "name", "worktree"]
     assert "kind" not in receipt and "subject" not in receipt
-    assert receipt["template"] == "coordinator_prompt@4"
+    assert receipt["template"] == "coordinator_prompt@5"
     assert receipt["launched"] is True
 
 

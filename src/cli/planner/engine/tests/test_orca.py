@@ -1,6 +1,7 @@
 """P5: Orca dispatch, coordinator restart, and reconciliation against a fake Orca CLI."""
 
 import json
+import shlex
 import sqlite3
 import stat
 import sys
@@ -10,6 +11,8 @@ from typing import Any
 
 import pytest
 from test_workflow import Workflow, finish
+
+from orca_planner.interfaces.cli.app import run
 
 FAKE_ORCA = """\
 import json, os, sys
@@ -368,10 +371,32 @@ def test_join_dispatches_only_after_both_results_are_recorded(flow: Workflow, or
     finish(flow, "fixtures", "f-1")
     dispatch(flow, "import", "i-1")
     assert len(orca.workers) == 3
-    brief = json.loads(orca.specs[-1].split("\n", 1)[1])
+    brief = json.loads(orca.specs[-1][orca.specs[-1].index("\n{") :])
     assert brief["upstream_outputs"] == {
         key: {key + ".py": f"artifact/{key}.py"} for key in ("fixtures", "parser")
     }
+
+
+def test_the_lock_command_a_worker_is_given_runs_as_written(
+    flow: Workflow,
+    orca: Orca,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A worker sits in a folder with no plan store, so its command must name the store."""
+    dispatch(flow, "parser", "p-1", "--placement", "current")
+    (line,) = [x for x in orca.specs[-1].splitlines() if x.startswith("1. Lock")]
+    command = line[line.index("orca planner ") :].replace("PATH...", "src/a.py")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    with monkeypatch.context() as patch:
+        patch.chdir(elsewhere)
+        patch.delenv("ORCA_PLANNER_STORE", raising=False)
+        patch.delenv("ORCA_PLANNER_BACKEND", raising=False)
+        assert run(shlex.split(command)[2:]) == 0
+    capsys.readouterr()
+    assert attempt(flow, "parser")["locks"] == ["src/a.py"]
 
 
 # ----------------------------------------------------------------- plan-workspace: placement

@@ -184,6 +184,20 @@
     "step_id",
     "task_id"
   ],
+  "step lock": [
+    "--json",
+    "--wait",
+    "--yes",
+    "-y",
+    "assignment",
+    "paths",
+    "step_id",
+    "task_id"
+  ],
+  "step locks": [
+    "--json",
+    "task_id"
+  ],
   "step put": [
     "--json",
     "--yes",
@@ -205,6 +219,15 @@
     "--yes",
     "-y",
     "file",
+    "step_id",
+    "task_id"
+  ],
+  "step unlock": [
+    "--json",
+    "--yes",
+    "-y",
+    "assignment",
+    "paths",
     "step_id",
     "task_id"
   ],

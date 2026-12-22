@@ -50,8 +50,8 @@ is `workspace_bound`.
 `orca-planner` on every command.
 
 ```text
-=== ORCA-PLANNER COORDINATOR (coordinator_prompt@4) ===
-=== ORCA-PLANNER TASK COORDINATOR (coordinator_prompt@4) ===
+=== ORCA-PLANNER COORDINATOR (coordinator_prompt@5) ===
+=== ORCA-PLANNER TASK COORDINATOR (coordinator_prompt@5) ===
 ```
 
 The **plan coordinator** runs `instructions PLAN_ID`, runs `orca start --task TASK` for every
@@ -59,8 +59,8 @@ task named there, waits for reports, and repeats. It dispatches no step.
 
 The **task coordinator** merges the branches its prompt names, then loops: `instructions`,
 dispatch its own task's ready steps with `--placement current`, end its turn, record each
-`worker_done`. The workers share one worktree: steps whose brief says "Change no files" may
-run together; any other step runs alone. It commits the work and reports to the plan
+`worker_done`. The workers share one worktree and run at the same time, about four at
+once; each locks the files it changes (see "Shared worktree"). It commits the work and reports to the plan
 coordinator.
 
 Decisions and approvals pass on recorded evidence: resolve them yourself. Escalate to the human
@@ -104,6 +104,31 @@ only what the plan cannot answer.
   any model of its agent.
 - `reconcile` attaches a worker whose receipt was lost (coordinator crash, timeout) without
   starting another. Run it before retrying after `orca_unavailable`.
+
+## Shared worktree: file locks
+
+Workers dispatched with `current` get these rules and complete commands in their prompt:
+
+```text
+orca-planner step lock TASK STEP ASSIGNMENT PATH... [--wait SECONDS] --yes
+orca-planner step unlock TASK STEP ASSIGNMENT [PATH...] --yes
+orca-planner step locks TASK
+```
+
+- A worker locks every file of an edit in one call, all or none, then reads them again, edits,
+  commits and unlocks. `paths_locked` names the step that holds one.
+- `--wait` is refused (`lock_wait_refused`) while the worker already holds files, so two workers
+  never wait for each other. Only `@commit` may be waited for while holding files.
+- `@commit` guards git's one index: a worker takes it to stage and commit its own paths.
+- `step complete` and `step fail` release the step's locks. For a worker that died, run
+  `step fail`, then commit or restore the files it left half edited before `step retry`.
+- A step with `writes` can lock only paths inside them.
+- Locks are an agreement between workers, not a file system guard. A test that runs while others
+  edit can fail for their half-made change, so verify in a step that comes after every writer. In
+  a repository whose commit hook runs `lint-staged`, a failing hook resets the whole worktree
+  before it restores it and can lose edits made in between: workers run the checks first.
+- A `child` or `top-level` worker has its own files. It cannot run while a step with overlapping
+  `writes` runs in another worktree (`workflow_gate`).
 
 ## Project defaults
 
