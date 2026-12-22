@@ -33,7 +33,7 @@ orca planner orca start csv-import --yes
 
 ## Workspaces and workers
 
-- The **plan coordinator** (`plan-<id>`) starts one workspace per task, `task-<id>`, once the tasks it depends on are finished. Independent tasks run at the same time in separate worktrees. You can also start one yourself with `orca planner orca start --task TASK_ID --yes`.
+- The **plan coordinator** (`plan-<id>`) starts one workspace per task, `task-<id>`, nested under its own, once the tasks it depends on are finished. Independent tasks run at the same time in separate worktrees. You can also start one yourself with `orca planner orca start --task TASK_ID --yes`.
 - Each **task coordinator** runs its task's steps as workers inside its own worktree, so a step sees the files earlier steps made. Steps that change files run one at a time; read-only steps may run together.
 - A dependent task's worktree starts from its producer's branch, and its coordinator merges any other producers first. Orca Planner never merges into your main branch. Resolving merge conflicts is left to the coordinator agent.
 - Step workers create no worktree unless you ask with `--placement child` or `--placement top-level`.

@@ -75,7 +75,8 @@ class OrcaStartHandler:
     async def handle_task(self, command: StartTaskWorkspace) -> WorkspaceReceiptDto:
         """Return the receipt of the task's workspace, opening it when there is none.
 
-        The workspace starts from the branch of the first task it depends on; the prompt has
+        It nests under the plan's workspace when the plan has one, else it is a root. The
+        workspace starts from the branch of the first task it depends on; the prompt has
         the coordinator merge the others before it dispatches.
 
         Raises:
@@ -140,6 +141,7 @@ class OrcaStartHandler:
             report_to=command.report_to,
         )
         name = f"task-{command.task_id}"
+        plan_receipt = self.receipts.find(plan.id)
         opened = await self.workers.open_workspace(
             WorkspaceRequest(
                 name=name,
@@ -149,6 +151,7 @@ class OrcaStartHandler:
                 effort=coordinator.effort,
                 model=coordinator.model,
                 prompt=prompt,
+                parent=None if plan_receipt is None else plan_receipt.worktree,
             )
         )
         return self.receipts.save(

@@ -2,7 +2,7 @@
 
 import asyncio
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from orca_planner.bounded_context.planning.application.dtos.brief_dto import BriefDto
@@ -146,7 +146,11 @@ class OrcaWorkersAdapter:
         args.extend(["--model", request.model])
         if request.effort:
             args.extend(["--effort", request.effort])
-        args.extend(["--prompt", request.prompt, "--no-parent"])
+        args.extend(["--prompt", request.prompt])
+        if request.parent is None:
+            args.append("--no-parent")
+        else:
+            args.extend(["--parent-worktree", _worktree_selector(request.parent)])
         try:
             result = await self._call("worktree", *args)
         except OrcaUnavailable:
@@ -247,6 +251,12 @@ async def _git_common_dir(folder: Path) -> Path | None:
     if process.returncode:
         return None
     return (folder / stdout.decode().rstrip("\r\n")).resolve()
+
+
+def _worktree_selector(worktree: str) -> str:
+    """Orca's selector for a receipt's worktree: `plan bind` also records a plain path."""
+    is_path = PurePosixPath(worktree).is_absolute() or PureWindowsPath(worktree).is_absolute()
+    return f"path:{worktree}" if is_path else f"id:{worktree}"
 
 
 def _nested(value: object, *keys: str) -> object:

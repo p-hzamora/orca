@@ -17,13 +17,14 @@ agent in it that starts one `task-<id>` workspace per task, in dependency order.
 
 - Running `orca start` again returns the same receipt and never launches a second coordinator.
   `launched: false` means it adopted an Orca worktree that already had that name; inspect it.
-- `orca start --task TASK_ID` opens `task-<id>` with its own coordinator and receipt. It is
+- `orca start --task TASK_ID` opens `task-<id>`, nested under the plan's workspace when it has
+  one, with its own coordinator and receipt. It is
   `workflow_gate` while a task it depends on is unfinished. It starts from the first
   producer's branch, and its coordinator merges the others before dispatching. Nothing is
   merged into main. An unknown plan is `unknown_plan`.
 - The receipt is saved under `<store>/workspaces/plan-<id>.json` only after Orca
   succeeds. `orca_unavailable` saves nothing: retry `orca start` once Orca is back.
-- The coordinator workspace is always top-level, so it needs `repo` under `[orca]`
+- The plan coordinator's workspace is always top-level, so it needs `repo` under `[orca]`
   (`missing_orca_repo` otherwise).
 - `orca start` passes the plan store and the project root as absolute paths (`--store`,
   `--project`, and `--backend sqlite` when used), so the coordinator reads the same plan from

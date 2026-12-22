@@ -20,6 +20,7 @@ class WorkspaceRequest(FrozenObject):
     effort: str | None
     model: str
     prompt: str
+    parent: str | None = None  # Orca worktree ID to nest under; None opens a root
 
 
 class OpenedWorkspace(FrozenObject):

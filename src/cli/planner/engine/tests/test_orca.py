@@ -65,6 +65,7 @@ elif area == "worktree" and verb == "create":
         "model": opts.get("--model"),
         "prompt": opts.get("--prompt"),
         "no_parent": "--no-parent" in args,
+        "parent": opts.get("--parent-worktree"),
     }
     state["worktrees"].append(row)
     save()

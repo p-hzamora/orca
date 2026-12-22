@@ -128,6 +128,26 @@ def test_a_dependent_task_workspace_waits_for_and_starts_from_its_producer(
     assert "git merge task-api" in service.worktrees[1]["prompt"]
 
 
+def test_a_task_workspace_nests_under_the_plan_workspace(
+    capsys: pytest.CaptureFixture[str], service: Orca
+) -> None:
+    """The plan's worktree is the parent of its tasks' worktrees, also when it was bound."""
+    compile_service(capsys)
+    call(capsys, "plan", "bind", "svc", "--workspace", "repo::/plan", "--yes")
+    call(capsys, "orca", "start", "--task", "api", "--yes")
+    (task,) = service.worktrees
+    assert (task["parent"], task["no_parent"]) == ("id:repo::/plan", False)
+
+
+def test_a_task_workspace_nests_under_a_workspace_bound_by_path(
+    capsys: pytest.CaptureFixture[str], service: Orca, isolated: Path
+) -> None:
+    compile_service(capsys)
+    call(capsys, "plan", "bind", "svc", "--workspace", str(isolated), "--yes")
+    call(capsys, "orca", "start", "--task", "api", "--yes")
+    assert service.worktrees[-1]["parent"] == f"path:{isolated}"
+
+
 def test_a_task_of_a_started_plan_is_not_a_plan(
     capsys: pytest.CaptureFixture[str], service: Orca
 ) -> None:
