@@ -148,6 +148,8 @@ class Attempt:
     dispatch: Dispatch | None = None
     # Files of the shared worktree this attempt is changing; they count only while it is claimed.
     locks: tuple[str, ...] = ()
+    # The checkout it works in; None when Orca makes one for it, or in older records.
+    worktree: str | None = None
 
     @property
     def shares_worktree(self) -> bool:

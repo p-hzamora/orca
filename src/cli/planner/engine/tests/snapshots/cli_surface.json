@@ -106,6 +106,8 @@
     "--json",
     "--name",
     "--no-hitl",
+    "--no-parallel-tasks",
+    "--parallel-tasks",
     "--param",
     "--workflow",
     "--yes",
@@ -126,6 +128,8 @@
     "--json",
     "--name",
     "--no-hitl",
+    "--no-parallel-tasks",
+    "--parallel-tasks",
     "--yes",
     "-y",
     "plan_id"

@@ -43,6 +43,7 @@ class PlanResponse(Response):
     name: str
     description: str
     hitl: bool
+    parallel_tasks: bool
     open: bool
     order: tuple[str, ...]
     links: tuple[LinkResponse, ...]
@@ -60,6 +61,7 @@ class PlanResponse(Response):
             name=dto.name,
             description=dto.description,
             hitl=dto.hitl,
+            parallel_tasks=dto.parallel_tasks,
             open=dto.open,
             order=dto.order,
             links=tuple(to_link_response(link) for link in dto.links),

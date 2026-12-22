@@ -57,6 +57,7 @@ class PlanSpecDto(FrozenObject):
     hitl: bool
     tasks: tuple[TaskSpecDto, ...]  # file order
     links: tuple[LinkDto, ...]
+    parallel_tasks: bool = False
 
 
 class PlanDiagramDto(FrozenObject):
@@ -121,6 +122,7 @@ class PlanDto:
     outcome: Literal["saved", "unchanged", "current"]
     name: str = ""
     description: str = ""
+    parallel_tasks: bool = False
     mermaid: str = ""  # the generated link diagram; filled by `ShowPlanHandler`
 
     @classmethod
@@ -169,4 +171,5 @@ class PlanDto:
             outcome=outcome,
             name=plan.name,
             description=plan.description,
+            parallel_tasks=plan.parallel_tasks,
         )

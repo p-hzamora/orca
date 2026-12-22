@@ -50,6 +50,8 @@ class Plan:
     open: bool = False  # True when tasks may still be added
     name: str = ""  # empty = unset
     description: str = ""  # empty = unset
+    # Tasks that write the same files run together, each in its own worktree; merged later.
+    parallel_tasks: bool = False
 
     @classmethod
     def check(
@@ -131,7 +133,13 @@ class Plan:
 
     @classmethod
     def create(
-        cls, plan_id: str, *, hitl: bool, tasks: Sequence[str], links: Sequence[Link]
+        cls,
+        plan_id: str,
+        *,
+        hitl: bool,
+        tasks: Sequence[str],
+        links: Sequence[Link],
+        parallel_tasks: bool = False,
     ) -> "Plan":
         """Validate the ID, then `check`; raise InvalidPlan listing every issue.
 
@@ -145,10 +153,24 @@ class Plan:
             raise InvalidIdentifier("Plan ID", plan_id)
         if issues := cls.check(tasks, links):
             raise InvalidPlan.of([issue.as_error() for issue in issues])
-        return cls(id=plan_id, hitl=hitl, tasks=tuple(tasks), links=tuple(links))
+        return cls(
+            id=plan_id,
+            hitl=hitl,
+            tasks=tuple(tasks),
+            links=tuple(links),
+            parallel_tasks=parallel_tasks,
+        )
 
     @classmethod
-    def empty(cls, plan_id: str, *, hitl: bool, name: str = "", description: str = "") -> "Plan":
+    def empty(
+        cls,
+        plan_id: str,
+        *,
+        hitl: bool,
+        name: str = "",
+        description: str = "",
+        parallel_tasks: bool = False,
+    ) -> "Plan":
         """An open plan with no tasks; only the ID is checked. Text is stored verbatim."""
         require_text(plan_id, "Plan ID")
         if not PLAN_ID.fullmatch(plan_id):
@@ -161,6 +183,7 @@ class Plan:
             open=True,
             name=name,
             description=description,
+            parallel_tasks=parallel_tasks,
         )
 
     def ensure_editable(self) -> None:
@@ -169,7 +192,12 @@ class Plan:
             raise SealedPlanEdit(self.id)
 
     def edited(
-        self, *, name: str | None = None, description: str | None = None, hitl: bool | None = None
+        self,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        hitl: bool | None = None,
+        parallel_tasks: bool | None = None,
     ) -> "Plan":
         """The plan with each given setting replaced; None keeps it and "" clears text.
 
@@ -182,6 +210,7 @@ class Plan:
             name=self.name if name is None else name,
             description=self.description if description is None else description,
             hitl=self.hitl if hitl is None else hitl,
+            parallel_tasks=self.parallel_tasks if parallel_tasks is None else parallel_tasks,
         )
 
     def with_task(self, task_id: str, links: Sequence[Link]) -> "Plan":
@@ -245,9 +274,10 @@ class Plan:
         )
 
     def same_settings(self, other: "Plan") -> bool:
-        """Same hitl, name and description."""
-        return (self.hitl, self.name, self.description) == (
+        """Same hitl, parallel tasks, name and description."""
+        return (self.hitl, self.parallel_tasks, self.name, self.description) == (
             other.hitl,
+            other.parallel_tasks,
             other.name,
             other.description,
         )

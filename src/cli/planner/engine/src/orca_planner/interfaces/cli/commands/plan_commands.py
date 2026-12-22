@@ -50,13 +50,14 @@ plan_app = typer.Typer(no_args_is_help=True)
 def describe(plan: PlanResponse) -> str:
     policy = "human in the loop" if plan.hitl else "no human in the loop"
     kind = "open" if plan.open else "compiled"
+    overlap = ", same-file tasks run in parallel" if plan.parallel_tasks else ""
     count = len(plan.order)
     noun = "task" if count == 1 else "tasks"
     lines = [
         f"Plan {plan.id} ({plan.outcome})",
         *([f"Name: {plan.name}"] if plan.name else []),
         *([f"Description: {plan.description}"] if plan.description else []),
-        f"{count} {noun}, {policy}, {kind}; done: {'yes' if plan.done else 'no'}",
+        f"{count} {noun}, {policy}, {kind}{overlap}; done: {'yes' if plan.done else 'no'}",
     ]
     if not plan.order:
         return "\n".join(
@@ -111,18 +112,35 @@ def edit(
             "has no resolve rule and no agent.",
         ),
     ] = None,
+    parallel_tasks: Annotated[
+        bool | None,
+        typer.Option(
+            "--parallel-tasks/--no-parallel-tasks",
+            help="Let tasks that write the same files run at the same time, each in its own "
+            "worktree (`orca start`); the coordinator merges them and resolves conflicts.",
+        ),
+    ] = None,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Edit an open plan: its name, description and human-in-the-loop setting. Omitted options
-    keep their value and the plan ID never changes. `--hitl`/`--no-hitl` applies to every task
+    """Edit an open plan: its name, description human-in-the-loop and parallel-tasks settings. Omitted
+    options keep their value and the plan ID never changes. `--hitl`/`--no-hitl` applies to every task
     of the plan. A compiled plan cannot be edited. Repeating an edit returns `unchanged`."""
-    if name is None and description is None and hitl is None:
-        raise InvalidUsage("Nothing to edit: pass --name, --description or --hitl/--no-hitl.")
+    if name is None and description is None and hitl is None and parallel_tasks is None:
+        raise InvalidUsage(
+            "Nothing to edit: pass --name, --description, --hitl/--no-hitl or "
+            "--parallel-tasks/--no-parallel-tasks."
+        )
     handlers = cast(CliState, ctx.obj).build()
     dto = asyncio.run(
         handlers.edit_plan.handle(
-            EditPlan(plan_id=plan_id, name=name, description=description, hitl=hitl)
+            EditPlan(
+                plan_id=plan_id,
+                name=name,
+                description=description,
+                hitl=hitl,
+                parallel_tasks=parallel_tasks,
+            )
         )
     )
     emit(PlanResponse.from_dto(dto), describe)
@@ -178,19 +196,31 @@ def create(
     description: Annotated[
         str | None, typer.Option(help="Plan description; an empty value means unset.")
     ] = None,
+    parallel_tasks: Annotated[
+        bool,
+        typer.Option(
+            "--parallel-tasks/--no-parallel-tasks",
+            help="Let tasks that write the same files run at the same time, each in its own "
+            "worktree (`orca start`); the coordinator merges them and resolves conflicts. "
+            "Default: they run in plan order.",
+        ),
+    ] = False,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
     """Create an open plan. Without REQUEST_FILE the plan is empty and tasks are added later
     with `task create`; with it the plan has one task, named PLAN_ID, built from the request.
-    Repeating it with the same settings returns `unchanged`; another `--hitl`, `--name` or
-    `--description` is `plan_exists`, so repeat it with the name a named plan already has."""
+    Repeating it with the same settings returns `unchanged`; another `--hitl`,
+    `--parallel-tasks`, `--name` or `--description` is `plan_exists`, so
+    repeat it with the name a named plan already has."""
     handlers = cast(CliState, ctx.obj).build()
     if request_file is None:
         if workflow is not None or param:
             raise InvalidUsage("--workflow and --param need a REQUEST_FILE.")
         dto = asyncio.run(
-            handlers.create_plan.handle(CreatePlan(plan_id, hitl, name or "", description or ""))
+            handlers.create_plan.handle(
+                CreatePlan(plan_id, hitl, name or "", description or "", parallel_tasks)
+            )
         )
     else:
         command = CreatePlanWithTask(
@@ -201,6 +231,7 @@ def create(
             pairs(param, "--param"),
             name or "",
             description or "",
+            parallel_tasks,
         )
         dto = asyncio.run(handlers.create_plan_with_task.handle(command))
     emit(PlanResponse.from_dto(dto), describe)

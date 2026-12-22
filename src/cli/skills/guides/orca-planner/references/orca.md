@@ -36,7 +36,7 @@ agent in it that starts one `task-<id>` workspace per task, in dependency order.
 The Orca app can open the workspace itself and then run
 `orca-planner plan bind X --workspace WORKTREE_ID --yes`, so the plan's receipt points at
 it. An agent there has no coordinator preamble: its prompt says it coordinates plan X, and
-the plan usually starts empty. Do not run `orca start`: it returns the bound receipt and
+the plan usually starts empty. Do not run `orca start X`: it returns the bound receipt and
 opens nothing. For each request the user brings, turn it into a task with
 `orca-planner task create TASK_ID REQUEST_FILE --plan X --workflow NAME --yes`, then drive it as
 the plan coordinator below does (reference `plans`). Binding a plan that is already bound
@@ -55,7 +55,9 @@ is `workspace_bound`.
 ```
 
 The **plan coordinator** runs `instructions PLAN_ID`, runs `orca start --task TASK` for every
-task named there, waits for reports, and repeats. It dispatches no step.
+task named there, waits for reports, and repeats. It dispatches no step. When every task is done
+it merges their branches one at a time, resolves conflicts so that both tasks' requests hold, and
+runs the checks again.
 
 The **task coordinator** merges the branches its prompt names, then loops: `instructions`,
 dispatch its own task's ready steps with `--placement current`, end its turn, record each

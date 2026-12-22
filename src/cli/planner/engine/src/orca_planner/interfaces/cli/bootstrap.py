@@ -696,6 +696,12 @@ class Location:
     project: Path
 
 
+def checkout_root(folder: Path) -> Path:
+    """The Git checkout that holds the folder, or the folder itself outside Git."""
+    start = folder.resolve()
+    return next((at for at in (start, *start.parents) if (at / ".git").exists()), start)
+
+
 @dataclass(frozen=True)
 class CliState:
     store: Path | None
@@ -813,7 +819,14 @@ class CliState:
         memory = build_memory(project=project)
         root = path if backend == "file" else path.parent
         archive = EvidenceArchive(root)
-        workflow = WorkflowHandler(adapter, catalog, memory, archive, installed=installed)
+        workflow = WorkflowHandler(
+            adapter,
+            catalog,
+            memory,
+            archive,
+            installed=installed,
+            worktree=str(checkout_root(Path.cwd())),
+        )
         briefs = StepBriefHandler(adapter, WorkflowBriefRenderer(), memory, plans=adapter)
         orca = build_orca_defaults(project=project)  # fail early on a bad config
         defaults = self.orca_defaults()

@@ -37,6 +37,7 @@ from orca_planner.bounded_context.planning.domain.repositories.i_planning_reposi
 )
 from orca_planner.bounded_context.planning.domain.services.plan_readiness import (
     cross_blockers,
+    same_worktree_writers,
 )
 from orca_planner.bounded_context.planning.domain.services.transitions import transitions
 from orca_planner.exceptions.planning_errors import (
@@ -220,6 +221,7 @@ class WorkflowHandler:
     memory: MemoryKeeper | None = None
     archive: IEvidenceArchive | None = None
     installed: IInstalledCapabilities = field(kw_only=True)
+    worktree: str | None = None  # the checkout this process runs in
 
     async def handle(self, task_id: str, command: WorkflowCommand) -> TaskDto:
         if self.archive is not None and isinstance(command, CompleteStep):
@@ -241,7 +243,10 @@ class WorkflowHandler:
             if not command.apply(task):
                 return TaskDto.from_task(task, "unchanged", plan_id=plan_id)
             if isinstance(command, ClaimStep | ReserveDispatch):
-                await self._check_plan(repository, task.id, command.step_id, before)
+                attempt = task.step(command.step_id).current
+                if attempt is not None and attempt.shares_worktree:
+                    attempt.worktree = self.worktree
+                await self._check_plan(repository, task, command.step_id, before)
                 if not command.allow_missing:
                     self._check_requirements(task, command.step_id)
             await repository.save_task(task)
@@ -301,7 +306,7 @@ class WorkflowHandler:
 
     @staticmethod
     async def _check_plan(
-        repository: IPlanningRepository, task_id: str, step_id: str, before: Task
+        repository: IPlanningRepository, claimed: Task, step_id: str, before: Task
     ) -> None:
         """Refuse a fresh claim whose step waits for another task of its plan.
 
@@ -309,6 +314,7 @@ class WorkflowHandler:
         never gets here. `cross_blockers` holds every held step, with an empty list for one
         held by an unsealed `after-task` producer, so membership decides, not truthiness.
         """
+        task_id = claimed.id
         plan_id = await repository.plan_of(task_id)
         if plan_id is None:
             return
@@ -329,4 +335,13 @@ class WorkflowHandler:
             raise WorkflowGate(
                 f"Step {step_id!r} is waiting on {list(held[ref])} in plan {plan.id!r}.",
                 {"waiting_for": list(held[ref]), "plan": plan.id},
+            )
+        attempt = claimed.step(step_id).current
+        if not plan.parallel_tasks or attempt is None or attempt.worktree is None:
+            return
+        if busy := same_worktree_writers(plan, tasks, task_id, step_id, attempt.worktree):
+            raise WorkflowGate(
+                f"Step {step_id!r} writes the same paths as {list(busy)}, running in this "
+                "worktree. Give each task its own with 'orca start --task', or wait.",
+                {"waiting_for": list(busy), "plan": plan.id},
             )

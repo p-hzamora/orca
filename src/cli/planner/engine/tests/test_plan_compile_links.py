@@ -122,8 +122,8 @@ def test_plan_show_payload_keys_and_order(
     compile_service(capsys)
     shown = call(capsys, "plan", "show", "svc")
     assert list(shown) == [
-        "id", "outcome", "name", "description", "hitl", "open", "order", "links", "done", "ready", "blocked",
-        "tasks", "mermaid",
+        "id", "outcome", "name", "description", "hitl", "parallel_tasks", "open", "order", "links",
+        "done", "ready", "blocked", "tasks", "mermaid",
     ]  # fmt: skip
     assert shown["open"] is False
     assert set(shown["tasks"]) == {"api", "backend", "frontend"}

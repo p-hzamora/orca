@@ -45,6 +45,16 @@ _DECIDE: Final = "".join(
     )
 )
 
+_CONFLICTS: Final = "".join(
+    (
+        "Merge conflicts are yours to resolve: tasks may have changed the same files at the same",
+        " time. Read what both tasks were asked and what they recorded (orca-planner {globals}",
+        " task show TASK --json), then write the result that does both. Never take one side",
+        " whole, and never skip a branch. Commit the merge. Escalate only when the two requests",
+        " contradict each other.\n",
+    )
+)
+
 _ESCALATE: Final = "".join(
     (
         "Escalate to the human only what you cannot resolve from the plan: say what you tried",
@@ -75,9 +85,13 @@ _TEMPLATE: Final = "".join(
         "   A task coordinator reports there. On a report or a timeout, repeat from step 1.\n",
         "\n",
         "When done: merge the branch of every task that no other task depends on into this",
-        " workspace's branch (each receipt names its branch), resolve conflicts, and report",
-        " the branches. Never merge into main, and do not push or open a pull request unless",
-        " the plan asks for it.\n",
+        " workspace's branch, one at a time, in plan order: git merge BRANCH (each receipt",
+        " names its branch).\n",
+        _CONFLICTS,
+        "After the last merge, run the checks the tasks' evidence names: merges without a",
+        " conflict can still break each other. Fix what broke and commit.\n",
+        "Then report the branches, each conflict and how you resolved it. Never merge into main,",
+        " and do not push or open a pull request unless the plan asks for it.\n",
         "\n",
         _ESCALATE,
     )
@@ -114,8 +128,11 @@ _TASK_TEMPLATE: Final = "".join(
         " those report. They share one set of files, and each worker locks the files it",
         " changes: `orca-planner {globals} step locks {task_id}` shows who holds what. A step",
         " refused with workflow_gate waits for a later round.\n",
-        "3. End turn: when no ready step is left to dispatch, end your turn. Orca wakes you",
-        " with worker_done when a worker reports.\n",
+        "3. End turn: when no ready step is left to dispatch and a worker is running, end your",
+        " turn. Orca wakes you with worker_done when a worker reports.\n",
+        "   With no worker running, nothing wakes you. When a blocked entry of this task waits for",
+        " another task, run: orca orchestration check --wait --timeout-ms 120000 --json\n",
+        "   Then repeat from step 1.\n",
         "4. On worker_done: build evidence.json from the worker's report (outputs keyed by",
         " output name, evidence keyed by criterion), then record the result with:",
         " orca-planner {globals} step complete TASK STEP ASSIGNMENT evidence.json --yes\n",
@@ -145,7 +162,7 @@ class Predecessor:
     branch: str | None
 
 
-def _merge_section(predecessors: tuple[Predecessor, ...]) -> str:
+def _merge_section(predecessors: tuple[Predecessor, ...], options: str) -> str:
     if not predecessors:
         return ""
     lines = ["Before you dispatch anything, bring in the work this task depends on:\n"]
@@ -158,8 +175,9 @@ def _merge_section(predecessors: tuple[Predecessor, ...]) -> str:
         else:
             lines.append(f"- task {item.task_id}: git merge {shlex.quote(item.branch)}\n")
     lines.append(
-        "A merge of work already here does nothing. Resolve any conflict and commit before "
-        "step 1.\n\n"
+        "A merge of work already here does nothing. Finish every merge before step 1.\n"
+        + _CONFLICTS.format(globals=options)
+        + "\n"
     )
     return "".join(lines)
 
@@ -242,8 +260,8 @@ def render_task_prompt(
         "globals": global_options(store=store, project=project, backend=backend),
     }
     return (
-        _TASK_TEMPLATE.format(**fields, merge=_merge_section(predecessors), report=report).rstrip(
-            "\n"
-        )
+        _TASK_TEMPLATE.format(
+            **fields, merge=_merge_section(predecessors, fields["globals"]), report=report
+        ).rstrip("\n")
         + "\n"
     )

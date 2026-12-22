@@ -82,7 +82,8 @@ A step is **ready** when it is pending, not skipped, not split, and nothing bloc
 It waits only on:
 
 1. unfinished prerequisites (`requires`, including a decision or an approval);
-2. what a link of the plan requires, and earlier *tasks* whose `writes` overlap its own.
+2. what a link of the plan requires, and earlier *tasks* whose `writes` overlap its own
+   (not with `parallel_tasks`).
 
 Steps of one task whose `writes` overlap are ready together: their workers share a worktree and
 lock each file while they change it (`step lock`).
@@ -171,12 +172,12 @@ workflow, and a **step** is what one worker runs. Plan commands live under `plan
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
 | `plan compile` | `FILE` | `--yes` | Checks the whole plan file, creates every task with the file's `hitl`, records the links. Nothing is created when any check fails (`invalid_plan`, every problem in `metadata.errors`). A task that another plan owns, or that exists with other inputs, is `task_exists`. Same file again: `unchanged`; a different file with the same ID: `plan_exists`. A file with `diagram:` is refused (`invalid_plan_file`): use `links:`. |
-| `plan create` | `PLAN_ID` | `--hitl`/`--no-hitl` (required), `--yes` | Creates an open plan with no tasks (`open: true`). Same setting again: `unchanged`; another setting, or a compiled plan: `plan_exists`. |
-| `plan create` | `PLAN_ID REQUEST_FILE` | `--hitl`/`--no-hitl` (required), `--workflow ID[@V]`, `--param NAME=VALUE` (repeatable), `--yes` | The one-task shortcut: an open plan and one task, both with ID `PLAN_ID`. With `--workflow` the task builds its steps and gates, pins the version, settles rule-based decisions and seals. Without it the task starts empty. `--workflow` or `--param` without a request file is `invalid_usage`. |
+| `plan create` | `PLAN_ID` | `--hitl`/`--no-hitl` (required), `--parallel-tasks`, `--yes` | Creates an open plan with no tasks (`open: true`). Same setting again: `unchanged`; another setting, or a compiled plan: `plan_exists`. |
+| `plan create` | `PLAN_ID REQUEST_FILE` | `--hitl`/`--no-hitl` (required), `--parallel-tasks`, `--workflow ID[@V]`, `--param NAME=VALUE` (repeatable), `--yes` | The one-task shortcut: an open plan and one task, both with ID `PLAN_ID`. With `--workflow` the task builds its steps and gates, pins the version, settles rule-based decisions and seals. Without it the task starts empty. `--workflow` or `--param` without a request file is `invalid_usage`. |
 | `plan bind` | `PLAN_ID` | `--workspace WORKTREE_ID, REPO_ID::ABSOLUTE_PATH or ABSOLUTE_PATH`, `--yes` | Saves the receipt `orca start` writes (`launched: false`, `template: bound`, null `agent`/`repo`); `orca start` then returns it and opens nothing. Same workspace again: the receipt; another: `plan_bound`; a workspace already bound to another plan: `workspace_bound` (`metadata` {workspace, plan}). |
 | `plan list` | — | — | Every plan, ordered by ID: `plan_id`, `open` (true until compiled), `hitl`, `task_count`, `finished_count`. An empty store is an empty list, exit 0. |
 | `plan delete` | `PLAN_ID` | `--force`, `--yes` | Removes the plan, its tasks with their event logs and evidence, its links, the pins and run records that name them and its workspace receipt. Without `--yes` it counts what it would remove and exits 2 with `confirmation_required`; nothing changes. Refusals in order: `unknown_plan`; a claimed step (`plan_step_active`, even with `--force`); unfinished tasks (`plan_unfinished`) or finished ones (`plan_finished`); a bound plan (`plan_bound`). `--force` allows the last three. |
-| `plan edit` | `PLAN_ID` | `--name TEXT`, `--description TEXT`, `--hitl`/`--no-hitl` | Changes an open plan in place; omitted options keep their value, the plan ID never changes, and `""` clears a name or description. A new `hitl` is applied to every task. Same edit again: `unchanged`. Refused with nothing changed: a sealed plan (`plan_sealed`); a `hitl` change when a task has a step claimed, delivered or decided (`task_started`); `--no-hitl` when an open decision has no `resolve` rule and no agent (`workflow_gate`). |
+| `plan edit` | `PLAN_ID` | `--name TEXT`, `--description TEXT`, `--hitl`/`--no-hitl`, `--parallel-tasks`/`--no-parallel-tasks` | Changes an open plan in place; omitted options keep their value, the plan ID never changes, and `""` clears a name or description. A new `hitl` is applied to every task. `parallel_tasks` may change while tasks run. Same edit again: `unchanged`. Refused with nothing changed: a sealed plan (`plan_sealed`); a `hitl` change when a task has a step claimed, delivered or decided (`task_started`); `--no-hitl` when an open decision has no `resolve` rule and no agent (`workflow_gate`). |
 | `plan show` | `PLAN_ID` | `--mermaid` | Order, links (`from_task`, `to_task`, `outputs`, `mode`, `metadata`), `ready` and `blocked` as `TASK:STEP`, each task's steps with qualified blockers, and `mermaid`: the diagram generated from the links. `--mermaid` prints only the diagram. |
 
 A link names the outputs a consumer task takes from a producer task, and a `mode`:
@@ -186,8 +187,11 @@ A link names the outputs a consumer task takes from a producer task, and a `mode
 - `after-task`: every pending step of the consumer waits until the whole producer task is finished
   (sealed, with every step and gate completed or skipped).
 
-Steps of different tasks whose `writes` overlap run in plan order. A failed producer blocks its
-consumers and write-ordered successors; unrelated tasks keep running. `step claim` enforces all of
+Steps of different tasks whose `writes` overlap run in plan order. With the plan's
+`parallel_tasks` they run together, each task in its own worktree (`orca start`), and the
+coordinator resolves the merge conflicts. Two tasks run from one checkout still take turns
+(`workflow_gate`). Links always hold. Plan order does not carry work over: only a link makes a
+task start from another's branch. A failed producer blocks its consumers and write-ordered successors; unrelated tasks keep running. `step claim` enforces all of
 this; `task show` and `step brief` are task-local, so drive a plan with
 `instructions PLAN_ID` and `plan show`.
 
@@ -428,6 +432,7 @@ step definitions only (no sub-workflow roles).
 version: 1              # optional; must be 1
 id: svc
 hitl: false             # required, for every task of the plan
+parallel_tasks: false   # optional; true: tasks that write the same files run together
 tasks:
   api:
     request: requests/api.md     # relative to the plan file

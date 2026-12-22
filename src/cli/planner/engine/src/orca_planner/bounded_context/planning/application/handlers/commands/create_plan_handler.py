@@ -15,6 +15,7 @@ class CreatePlan:
     hitl: bool
     name: str = ""
     description: str = ""
+    parallel_tasks: bool = False
 
 
 @dataclass
@@ -29,7 +30,11 @@ class CreatePlanHandler:
             PlanExists: If the plan exists as a compiled one or with other settings.
         """
         plan = Plan.empty(
-            command.id, hitl=command.hitl, name=command.name, description=command.description
+            command.id,
+            hitl=command.hitl,
+            name=command.name,
+            description=command.description,
+            parallel_tasks=command.parallel_tasks,
         )
         async with self.uow.write(create=True) as repository:
             existing = await repository.find_plan(plan.id)

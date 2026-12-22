@@ -18,6 +18,9 @@ Loop. Repeat these steps in order until the only action left is "done":
 3. Wait: run: orca orchestration check --wait --types handoff --timeout-ms 600000 --json
    A task coordinator reports there. On a report or a timeout, repeat from step 1.
 
-When done: merge the branch of every task that no other task depends on into this workspace's branch (each receipt names its branch), resolve conflicts, and report the branches. Never merge into main, and do not push or open a pull request unless the plan asks for it.
+When done: merge the branch of every task that no other task depends on into this workspace's branch, one at a time, in plan order: git merge BRANCH (each receipt names its branch).
+Merge conflicts are yours to resolve: tasks may have changed the same files at the same time. Read what both tasks were asked and what they recorded (orca-planner --backend sqlite --store /store/.orca-planner/plans.sqlite3 --project /store task show TASK --json), then write the result that does both. Never take one side whole, and never skip a branch. Commit the merge. Escalate only when the two requests contradict each other.
+After the last merge, run the checks the tasks' evidence names: merges without a conflict can still break each other. Fix what broke and commit.
+Then report the branches, each conflict and how you resolved it. Never merge into main, and do not push or open a pull request unless the plan asks for it.
 
 Escalate to the human only what you cannot resolve from the plan: say what you tried and what you need.

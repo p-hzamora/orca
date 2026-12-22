@@ -22,6 +22,17 @@ design with nested worktrees and are kept as history.
 - **Order** comes from the plan's links. `orca start --task` is refused while any linked
   producer is unfinished, whatever the link mode.
 
+## Tasks that change the same files
+
+By default unlinked tasks whose `writes` overlap take turns in plan order. With the plan's
+`parallel_tasks` setting (`plan create|edit --parallel-tasks`, or the key in a plan file) they run
+at the same time, because each has its own worktree. Links always hold.
+
+- Plan order alone carries nothing over: an unlinked task starts from the configured base, so it
+  can conflict at the merge even after waiting. Use a link when a task needs another's work.
+- Every claim records its checkout. Two tasks run from the same one still take turns
+  (`workflow_gate`), because file locks stop at the task.
+
 ## Merging between tasks
 
 The task coordinator does the merge, in its own worktree, before it dispatches anything:
@@ -32,7 +43,11 @@ The task coordinator does the merge, in its own worktree, before it dispatches a
 3. The prompt lists `git merge BRANCH` for every producer and has the coordinator resolve
    conflicts and commit.
 4. When the plan is done, the plan coordinator merges the branches of the tasks nothing depends
-   on into its own branch.
+   on into its own branch, one at a time in plan order.
+
+On a conflict the coordinator reads both tasks' requests and evidence and keeps what both asked
+for; it escalates only when they contradict each other. After the last merge it runs the checks
+again, since merges without a conflict can still break each other. This is a prompt rule.
 
 Nothing is merged into main. A producer with no recorded branch in this repository (another
 repository, or completed without a task workspace) is named in the prompt with no merge.

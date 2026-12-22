@@ -30,6 +30,7 @@ class CreatePlanWithTask:
     params: dict[str, str] = field(default_factory=dict)
     name: str = ""
     description: str = ""
+    parallel_tasks: bool = False
 
 
 @dataclass
@@ -48,7 +49,11 @@ class CreatePlanWithTaskHandler:
             TaskExists: If the task exists outside this plan or with other inputs.
         """
         plan = Plan.empty(
-            command.id, hitl=command.hitl, name=command.name, description=command.description
+            command.id,
+            hitl=command.hitl,
+            name=command.name,
+            description=command.description,
+            parallel_tasks=command.parallel_tasks,
         ).with_task(command.id, ())
         compiled = None
         pin = None

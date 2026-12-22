@@ -150,8 +150,8 @@ when you run it outside a checkout of the task's repository. Pass `--project PAT
 another directory. [docs/design/plan-workspace/guide.md](docs/design/plan-workspace/guide.md)
 covers the errors, recovery, code layout and tests.
 
-Steps run in parallel unless a real constraint orders them: a prerequisite edge, or an
-earlier step whose `writes` overlap theirs. `workflow validate` warns about edges between
+Steps run in parallel unless a prerequisite edge orders them; those that write the same
+files lock each file while they change it. `workflow validate` warns about edges between
 steps that share no data and no write paths, and rejects a step definition whose inputs no earlier node
 produces. A pending step can be divided into tracked child steps with `step split`; the
 parent completes once all of its children do. Each child inherits the parent's inputs and
@@ -408,7 +408,8 @@ uv run orca-planner plan bind svc --workspace WORKTREE_ID --yes
 
 `task create` is refused on a compiled plan (`plan_sealed`).
 
-Overlapping `writes` across tasks run in plan order, a failed producer blocks only what
+Tasks whose `writes` overlap run in plan order, or together in separate worktrees with
+`plan edit svc --parallel-tasks --yes`; the coordinator merges them and resolves conflicts. A failed producer blocks only what
 depends on it, and the consumer's brief reads the producer's archived output. See
 [docs/cheatsheet.md](docs/cheatsheet.md#plan-tasks-linked-by-outputs) and the design in
 [docs/design/plans/](docs/design/plans/).
