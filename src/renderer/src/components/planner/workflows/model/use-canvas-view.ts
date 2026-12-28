@@ -3,7 +3,6 @@ import { checkPage, screenPage, type PageSpec } from '../page/page'
 import { loadTarget, saveTarget, type Target } from '../page/settings'
 import type { TerminalText } from './layout'
 import type { Direction } from './model'
-import { useElementSize } from './use-element-size'
 
 const DIRECTION_KEY = 'orca-planner:direction'
 const TEXT_KEY = 'orca-planner:terminal-text'
@@ -11,6 +10,8 @@ const TEXT_KEY = 'orca-planner:terminal-text'
 const savedDirection = (): Direction => (localStorage.getItem(DIRECTION_KEY) === 'LR' ? 'LR' : 'TB')
 const savedText = (): TerminalText =>
   localStorage.getItem(TEXT_KEY) === 'vertical' ? 'vertical' : 'horizontal'
+
+type CanvasSize = Parameters<typeof screenPage>[0]
 
 export type CanvasView = {
   direction: Direction
@@ -21,16 +22,14 @@ export type CanvasView = {
   setTarget: (next: Target) => void
   /** The page the flow is laid out for; null on a Free page. */
   page: PageSpec | null
-  canvasBox: ReturnType<typeof useElementSize<HTMLDivElement>>[0]
-  canvasSize: ReturnType<typeof useElementSize<HTMLDivElement>>[1]
+  canvasSize: CanvasSize
 }
 
 /** How the flow is laid out on the canvas, remembered between sessions. */
-export function useCanvasView(): CanvasView {
+export function useCanvasView(canvasSize: CanvasSize): CanvasView {
   const [direction, setDirection] = useState<Direction>(savedDirection)
   const [terminalText, setTerminalText] = useState<TerminalText>(savedText)
   const [target, setTarget] = useState<Target>(loadTarget)
-  const [canvasBox, canvasSize] = useElementSize<HTMLDivElement>()
   return {
     direction,
     setDirection: (next) => {
@@ -53,7 +52,6 @@ export function useCanvasView(): CanvasView {
         : target && !checkPage(target).length
           ? target
           : null,
-    canvasBox,
     canvasSize
   }
 }
