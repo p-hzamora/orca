@@ -4,6 +4,7 @@ import {
   useEffectEvent,
   useRef,
   useState,
+  type DragEvent,
   type PointerEvent as ReactPointerEvent
 } from 'react'
 import { intersects, type Box, type Size } from './layout'
@@ -141,4 +142,24 @@ export function useFraming(a: {
     return () => clearTimeout(timer)
   })
   useEffect(() => frame(), [ready, draft.id, direction])
+}
+
+/** A step dragged from the palette lands where it is dropped. */
+export function stepDropHandlers(
+  flow: Flow,
+  onDropStep: (stepRef: string, at: Point) => void
+): { onDragOver: (event: DragEvent) => void; onDrop: (event: DragEvent) => void } {
+  return {
+    onDragOver: (event) => {
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'copy'
+    },
+    onDrop: (event) => {
+      event.preventDefault()
+      const ref = event.dataTransfer.getData('application/x-orca-step')
+      if (ref) {
+        onDropStep(ref, flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }))
+      }
+    }
+  }
 }

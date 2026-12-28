@@ -1,40 +1,28 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
 import { ProblemsPanel } from './ProblemsPanel'
 import { WorkflowsToolbar } from './WorkflowsToolbar'
 import { DeleteWorkflowDialog } from './DeleteWorkflowDialog'
-import { guardPlannerLeave, useUnsavedPlannerChanges } from '../../lib/unsaved-changes'
+import { DraftYaml, EditorPlaceholder } from './editor-stand-ins'
 import { FlowCanvas } from './FlowCanvas'
-import { Inspector } from '../inspector'
-import type { TerminalText } from '../model/layout'
-import { removeElements, toYaml, type Direction, type Draft, type Point } from '../model/model'
-import { screenPage, checkPage, type PageSpec } from '../page/page'
-import { loadTarget, saveTarget, type Target } from '../page/settings'
+import { EditorInspector } from './EditorInspector'
+import { removeElements } from '../model/model'
 import { Palette } from './Palette'
-import { prune } from '../model/subflow'
-import { pruneRoutes, type Route, type Routes } from '../model/route'
-import { edgeIds, initialDoc, type Fresh } from '../model/editor-init'
-import { nextSpot, nodeForRef } from '../model/add-step'
+import { initialDoc, type Fresh } from '../model/editor-init'
 import { ExtraDialogs } from '../wiring/ExtraDialogs'
 import { ToolbarExtras } from '../wiring/ToolbarExtras'
 import { useEditorExtras } from '../wiring/use-editor-extras'
 import { useCanvasLayout } from '../model/use-canvas-layout'
-import { useElementSize } from '../model/use-element-size'
-import { useHistory } from '../model/use-history'
+import { useCanvasView } from '../model/use-canvas-view'
+import { useDraftEdits } from '../model/use-draft-edits'
+import { useEditorDoc } from '../model/use-editor-doc'
+import { useGuardedSwitch } from '../model/use-guarded-switch'
 import { useUndoShortcuts } from '../model/use-undo-shortcuts'
 import { useWorkflowIo } from '../model/use-workflow-io'
-import type { Issue, Scope } from '../model/workflow-actions'
+import type { Scope } from '../model/workflow-actions'
 import './workflow-canvas.css'
-
-const DIRECTION_KEY = 'orca-planner:direction'
-const TEXT_KEY = 'orca-planner:terminal-text'
-
-const savedDirection = (): Direction => (localStorage.getItem(DIRECTION_KEY) === 'LR' ? 'LR' : 'TB')
-const savedText = (): TerminalText =>
-  localStorage.getItem(TEXT_KEY) === 'vertical' ? 'vertical' : 'horizontal'
 
 export type WorkflowEditorProps = {
   /** The loaded workflow; the page keys this editor by it, so a new load starts a new editor. */
@@ -62,58 +50,23 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
   const { shown, fresh, allSteps, allWorkflows } = p
   const gaps = useMemo(() => (fresh ? [] : (shown?.incomplete_steps ?? [])), [fresh, shown])
 
-  const [direction, setDirection] = useState<Direction>(savedDirection)
-  const [terminalText, setTerminalText] = useState<TerminalText>(savedText)
-  const [target, setTarget] = useState<Target>(loadTarget)
-  const [canvasBox, canvasSize] = useElementSize<HTMLDivElement>()
-  const page: PageSpec | null =
-    target === 'screen'
-      ? screenPage(canvasSize)
-      : target && !checkPage(target).length
-        ? target
-        : null
+  const view = useCanvasView()
+  const { direction, terminalText, target, page } = view
   const [init] = useState(() =>
     initialDoc(shown, fresh, gaps, { direction, page, text: terminalText })
   )
-  const [draft, setDraft] = useState<Draft | null>(init.draft)
-  const [positions, setPositions] = useState<Record<string, Point>>(init.positions)
-  const [routes, setRoutes] = useState<Routes>(init.routes)
-  const [foldLen, setFoldLen] = useState<number | null>(init.foldLen)
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
-  const [issues, setIssues] = useState<Issue[] | null>(init.issues)
+  const doc = useEditorDoc(init, !!fresh)
+  const { draft, positions, setPositions, routes, setRoutes, foldLen, setFoldLen } = doc
+  const { expanded, issues, setIssues, dirty, setDirty, history } = doc
   const [selected, setSelected] = useState<string | null>(null)
-  const [dirty, setDirty] = useState(!!fresh)
   const [yaml, setYaml] = useState(false)
   const [fit, setFit] = useState<number | null>(null)
   const [hiddenFor, setHiddenFor] = useState<string | null>(null)
 
-  const history = useHistory(
-    draft ? { draft, positions, routes, expanded, foldLen } : null,
-    (snap, from) => {
-      if (snap.draft !== from.draft) {
-        setDraft(snap.draft)
-        setDirty(true)
-        setIssues(null)
-      }
-      setPositions(snap.positions)
-      setRoutes(snap.routes)
-      setExpanded(snap.expanded)
-      setFoldLen(snap.foldLen)
-    }
-  )
   const { remember, undo, redo } = history
   const layout = useCanvasLayout({
-    draft,
-    positions,
-    setPositions,
-    setRoutes,
-    foldLen,
-    setFoldLen,
-    expanded,
-    setExpanded,
-    direction,
-    terminalText,
-    page,
+    ...doc,
+    ...view,
     remember,
     unmeasuredId: init.draft?.id ?? null
   })
@@ -150,98 +103,18 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
 
   useUndoShortcuts(undo, redo, yaml)
 
-  const route = (edgeId: string, r: Route | null): void =>
-    setRoutes((all) => {
-      const rest = Object.fromEntries(Object.entries(all).filter(([k]) => k !== edgeId))
-      return r ? { ...rest, [edgeId]: r } : rest
-    })
-  const beforeRoute = (): void => remember(false)
+  const { route, beforeRoute, turn, changeText, changeTarget, edit, addStep } = useDraftEdits({
+    doc,
+    view,
+    setSelected,
+    layout,
+    allSteps,
+    allWorkflows
+  })
 
-  const turn = (next: Direction): void => {
-    setDirection(next)
-    localStorage.setItem(DIRECTION_KEY, next)
-    if (draft) {
-      remember(false)
-      layout.relayoutAll(draft, next, page)
-    }
-  }
-  const changeText = (next: TerminalText): void => {
-    if (next === terminalText) {
-      return
-    }
-    setTerminalText(next)
-    localStorage.setItem(TEXT_KEY, next)
-    if (draft) {
-      remember(false)
-      layout.relayoutAll(draft, direction, page, next)
-    }
-  }
-  const changeTarget = (tg: Target): void => {
-    setTarget(tg)
-    saveTarget(tg)
-    if (!draft || (tg && tg !== 'screen' && checkPage(tg).length)) {
-      return
-    }
-    remember(false)
-    const next = tg === 'screen' ? screenPage(canvasSize) : tg
-    layout.relayoutAll(draft, direction, next)
-  }
-
-  const edit = (d: Draft): void => {
-    remember()
-    const repointed = d.nodes.find(
-      (n) => expanded.has(n.id) && draft?.nodes.find((m) => m.id === n.id)?.uses !== n.uses
-    )
-    if (repointed) {
-      layout.roomFor(repointed.id)
-    }
-    setExpanded((e) => prune(e, d.nodes))
-    setDraft(d)
-    setRoutes((all) => pruneRoutes(all, edgeIds(d)))
-    setDirty(true)
-    setIssues(null)
-  }
-
-  const addStep = (ref: string, at?: Point): void => {
-    if (!draft) {
-      return
-    }
-    const n = nodeForRef(
-      ref,
-      draft.nodes.map((x) => x.id),
-      allSteps,
-      allWorkflows
-    )
-    if (!n) {
-      return
-    }
-    remember(false)
-    setPositions({ ...positions, [n.id]: at ?? nextSpot(draft, positions, direction) })
-    history.touch()
-    edit({ ...draft, nodes: [...draft.nodes, n] })
-    setSelected(n.id)
-  }
-
-  useUnsavedPlannerChanges(dirty)
-  const guard = guardPlannerLeave
-  const switchTo = (id: string): void =>
-    guard(() => {
-      setDirty(false)
-      setSelected(null)
-      setIssues(null)
-      p.onSwitch(id)
-    })
-  const pickVersion = (v: number): void =>
-    guard(() => {
-      setDirty(false)
-      p.onPickVersion(v)
-    })
+  const { switchTo, pickVersion } = useGuardedSwitch(doc, setSelected, p)
 
   const flagged = new Set((issues ?? []).map((i) => i.node).filter((n): n is string => !!n))
-  const node = draft?.nodes.find((n) => n.id === selected) ?? null
-  const edge = draft?.edges.find((e) => `${e.source}->${e.target}` === selected) ?? null
-  const incomplete = node ? gaps.find((g) => g.node === node.id) : undefined
-  const edgeKey = edge ? `${edge.source}->${edge.target}` : null
   const loaded = shown?.workflow
 
   return (
@@ -295,7 +168,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           workflows={allWorkflows.filter((w) => w.workflow.id !== draft?.id)}
           onAdd={(ref) => addStep(ref)}
         />
-        <div ref={canvasBox} className="relative min-h-80 min-w-0 flex-1">
+        <div ref={view.canvasBox} className="relative min-h-80 min-w-0 flex-1">
           {issues && issues.length > 0 && !problemsHidden ? (
             <ProblemsPanel
               issues={issues}
@@ -304,16 +177,9 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
             />
           ) : null}
           {!draft || !x.layoutReady ? (
-            <div
-              role="status"
-              className="grid h-full place-items-center p-6 text-center text-xs text-muted-foreground"
-            >
-              {p.loadError ?? t('planner.workflows.loading', 'Loading…')}
-            </div>
+            <EditorPlaceholder loadError={p.loadError} />
           ) : yaml ? (
-            <pre className="h-full overflow-auto scrollbar-sleek bg-editor-surface p-4 font-mono text-xs leading-relaxed">
-              {toYaml(draft)}
-            </pre>
+            <DraftYaml draft={draft} />
           ) : (
             <ReactFlowProvider>
               <FlowCanvas
@@ -351,39 +217,24 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           )}
         </div>
         {draft ? (
-          <aside
-            aria-label={t('planner.workflows.inspector.label2', 'Inspector')}
-            className={cn(
-              'max-h-[45vh] shrink-0 overflow-y-auto scrollbar-sleek border-t border-border p-4 @3xl/rail-page:max-h-none @3xl/rail-page:w-80 @3xl/rail-page:border-t-0 @3xl/rail-page:border-l',
-              (node ?? edge) && 'bg-card'
-            )}
-          >
-            <Inspector
-              draft={draft}
-              node={node}
-              edge={edge}
-              route={edgeKey ? routes[edgeKey] : undefined}
-              onRoute={(r) => {
-                if (edgeKey) {
-                  beforeRoute()
-                  route(edgeKey, r)
-                }
-              }}
-              steps={allSteps}
-              workflows={allWorkflows}
-              expanded={!!node && expanded.has(node.id)}
-              onToggle={layout.toggleGroup}
-              show={fresh ? undefined : shown}
-              onDraft={edit}
-              onClose={() => setSelected(null)}
-              incomplete={incomplete}
-              onFillPrompt={
-                incomplete && node
-                  ? (fields) => io.fillNodePrompt(node.id, incomplete.step, fields)
-                  : undefined
-              }
-            />
-          </aside>
+          <EditorInspector
+            draft={draft}
+            selected={selected}
+            gaps={gaps}
+            routes={routes}
+            onRoute={(edgeKey, r) => {
+              beforeRoute()
+              route(edgeKey, r)
+            }}
+            steps={allSteps}
+            workflows={allWorkflows}
+            expanded={expanded}
+            onToggle={layout.toggleGroup}
+            show={fresh ? undefined : shown}
+            onDraft={edit}
+            onClose={() => setSelected(null)}
+            onFillPrompt={io.fillNodePrompt}
+          />
         ) : null}
       </div>
       <ExtraDialogs x={x} sourceId={draft?.id ?? ''} />
