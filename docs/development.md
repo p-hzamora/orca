@@ -241,7 +241,7 @@ Verify:
 
 ```bash
 ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/domain/link-view.test.ts src/renderer/src/components/planner/plan-view/link-mode.test.ts src/main/ipc/planner/planner-link-mode.test.ts --maxWorkers=2
-pnpm fixtures:shot planner__ui__PlanGraph--graph
+pnpm fixtures:shot planner/ui/PlanGraph:graph
 ```
 
 A new workspace coordinates a plan: `new-workspace/composer/` (`PlannerPlanFields.tsx`, `use-planner-handoff.ts`, `PlannerHandoffSwitch.tsx`) runs `orca start PLAN_ID` and `plan bind`, and `lib/work-items/planner-handoff-prompt.ts` writes the prompt in plan/task/step words.
