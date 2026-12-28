@@ -11,7 +11,7 @@ import {
   DEFAULT_LAZY_RPC_METHOD_GROUPS,
   EAGER_RPC_METHODS
 } from '../../runtime/rpc/methods/eager-rpc-method-registry'
-import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../runtime-client/desktop-renderer-runtime-capabilities'
+import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../runtime/client/desktop-renderer-runtime-capabilities'
 import { isRecord, isStringList } from '../../../shared/planner/planner-guards'
 import { agentOfModel, coordinatorSession } from './planner-dispatch'
 
