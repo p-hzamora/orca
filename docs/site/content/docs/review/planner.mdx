@@ -1,9 +1,9 @@
 ---
 title: Planner
-description: Open the Planner page from the Tasks header to work with the external orca-planner CLI, and set the CLI path and project folder it uses.
+description: Turn on the experimental Planner page to write workflows, run plans and follow their tasks, and set the project folder it uses.
 ---
 
-The Planner page is Orca's front end for the external `orca-planner` CLI. It has Workflows, Steps and Planner tabs and shows the CLI version and the plan store path.
+The Planner page is the desktop screen for [`orca planner`](/docs/cli/planner). Both use the planner engine that comes with Orca. The page has Workflows, Steps and Planner tabs and shows the CLI version and the plan store path.
 
 ## Plans, tasks and steps
 
@@ -11,15 +11,17 @@ Work is organised as plan > task > step. A **plan** holds one or more **tasks** 
 
 ## Open the Planner
 
-1. Install the CLI so `orca-planner` is on your `PATH`: `uv tool install orca-planner`. Check it with `orca-planner --version`.
-1. Open the Tasks page and click **Planner** in the header, next to the project picker. The button appears for every task provider.
+1. Turn on **Settings > Experimental > Planner**. The page is experimental and off by default.
+1. Hover **Tasks** in the sidebar and click **Open the Planner**, or open the Tasks page and click **Planner** in its header.
 
-## If the CLI is missing
+There is nothing else to install. The first start needs a network connection, because it downloads the engine's packages, and Python if this computer has no matching version.
 
-The page shows "orca-planner is not installed" with the install command. Use the fields on that screen to set:
+## If the engine does not start
 
-- **CLI path**: the `orca-planner` executable. The default is `orca-planner`, found on `PATH`.
-- **Project folder**: the directory the CLI works in. It can be any folder, not only a git worktree.
+The page says "The planner engine is missing" or "The planner engine did not start", with the reason. Check your connection and click **Try again**. You can also set:
+
+- **orca-planner path**: another copy of the engine to use instead of the one in Orca. Leave it as `orca-planner` to use Orca's.
+- **Project folder**: the directory the engine works in. It can be any folder, not only a git worktree.
 
 Click **Save**, then **Try again**.
 
@@ -62,9 +64,9 @@ In the new workspace dialog, turn on **Set as Planner**, name the **Plan**, writ
 To try the CLI side without touching your real store, use a throwaway one:
 
 ```bash
-orca-planner --store /tmp/demo-store plan create demo request.md --no-hitl --yes
-orca-planner --store /tmp/demo-store plan show demo
-orca-planner --store /tmp/demo-store task list
+orca planner --store /tmp/demo-store plan create demo request.md --no-hitl --yes
+orca planner --store /tmp/demo-store plan show demo
+orca planner --store /tmp/demo-store task list
 ```
 
 ## Workflows tab
