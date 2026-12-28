@@ -7,10 +7,12 @@ import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
+import { DefaultAgentFields } from '../agents'
 import { SubmitButton } from '../ui/SubmitButton'
 import type { EditPlanView, PlanDraft, PlanEditState } from './edit-plan-flow'
+import type { PlanAgents } from './plan-agents'
 
-/** The form for the plan's name, description and human in the loop; presentational. */
+/** The form for the plan's name, description, human in the loop and default agents. */
 export function EditPlanBody({
   planId,
   draft,
@@ -19,6 +21,7 @@ export function EditPlanBody({
   onName,
   onDescription,
   onHitl,
+  onAgents,
   onSubmit
 }: {
   planId: string
@@ -28,6 +31,7 @@ export function EditPlanBody({
   onName: (value: string) => void
   onDescription: (value: string) => void
   onHitl: (value: boolean) => void
+  onAgents: (value: PlanAgents) => void
   onSubmit: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -50,8 +54,8 @@ export function EditPlanBody({
         </DialogTitle>
         <DialogDescription>
           {t(
-            'planner.board.editPlanBody',
-            'Change the name, the description or whether a person is in the loop.'
+            'planner.board.editPlanSettingsBody',
+            'Change the name, the description, whether a person is in the loop or the default agents.'
           )}
         </DialogDescription>
       </DialogHeader>
@@ -62,6 +66,7 @@ export function EditPlanBody({
           autoComplete="off"
           value={draft.name}
           readOnly={saving}
+          disabled={state.readOnly}
           onChange={(event) => onName(event.target.value)}
         />
       </div>
@@ -74,6 +79,7 @@ export function EditPlanBody({
           rows={4}
           value={draft.description}
           readOnly={saving}
+          disabled={state.readOnly}
           onChange={(event) => onDescription(event.target.value)}
         />
       </div>
@@ -96,6 +102,12 @@ export function EditPlanBody({
           </p>
         ) : null}
       </div>
+      <DefaultAgentFields
+        coordinator={draft.coordinator ?? null}
+        worker={draft.worker ?? null}
+        disabled={saving}
+        onChange={onAgents}
+      />
       <div role="status" className="min-h-5 text-[13px] text-muted-foreground">
         {saving ? (
           <p className="flex items-center gap-2">

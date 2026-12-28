@@ -28,11 +28,19 @@ const PLAN: PlanSummary = {
   open: true,
   hitl: true,
   task_count: 1,
-  finished_count: 0
+  finished_count: 0,
+  coordinator: { model: 'claude-opus-5-6', effort: 'high' },
+  worker: { model: 'claude-sonnet-5-6', effort: null }
 }
 
 const noop = (): void => {}
-const DRAFT = { name: PLAN.name ?? '', description: PLAN.description ?? '', hitl: true }
+const DRAFT = {
+  name: PLAN.name ?? '',
+  description: PLAN.description ?? '',
+  hitl: true,
+  coordinator: PLAN.coordinator,
+  worker: PLAN.worker
+}
 
 const header = (plan: PlanSummary, cards: readonly PlanCard[]): React.JSX.Element => (
   <PlanHeader plan={plan} cards={cards} onDeletePlan={noop} onPlanEdited={noop} />
@@ -75,6 +83,7 @@ const body = (
         onName={noop}
         onDescription={noop}
         onHitl={noop}
+        onAgents={noop}
         onSubmit={noop}
       />
     </DialogContent>

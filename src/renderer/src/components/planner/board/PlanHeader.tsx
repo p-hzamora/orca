@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { PlanSummary } from '#shared/planner/plan-list'
+import { workerLabel } from './board'
 import { EditPlanDialog } from './EditPlanDialog'
 import { planEditState } from './edit-plan-flow'
 import type { PlanCard } from './plan-board'
@@ -29,6 +30,8 @@ export function PlanHeader({
   const done = cards.filter((c) => c.column === 'done').length
   const ready = cards.filter((c) => c.column === 'ready').length
   const needsYou = cards.filter((c) => c.column === 'waiting').length
+  const coordinatorAgent = workerLabel(plan?.coordinator)
+  const stepsAgent = workerLabel(plan?.worker)
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-(--rail-page-gutter) py-2.5">
       <div className="flex min-w-0 max-w-full flex-col">
@@ -74,6 +77,18 @@ export function PlanHeader({
               ? t('planner.board.hitl', 'human in the loop')
               : t('planner.board.noHitl', 'no human in the loop')}
           </Badge>
+          {coordinatorAgent ? (
+            <Badge variant="outline">
+              {t('planner.board.coordinatorAgent', 'Coordinator: {{value0}}', {
+                value0: coordinatorAgent
+              })}
+            </Badge>
+          ) : null}
+          {stepsAgent ? (
+            <Badge variant="outline">
+              {t('planner.board.stepsAgent', 'Steps: {{value0}}', { value0: stepsAgent })}
+            </Badge>
+          ) : null}
         </>
       ) : null}
       <div className="flex items-center gap-2">
@@ -96,22 +111,13 @@ export function PlanHeader({
       {plan ? (
         <div className="ml-auto flex items-center gap-1.5">
           {execute}
-          {plan.open && editState?.reason ? (
+          {editState?.reason ? (
             <p className="text-xs text-muted-foreground">{editState.reason}</p>
           ) : null}
-          {plan.open ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="toolbar"
-              onClick={() => setEditOpen(true)}
-            >
-              <Pencil className="size-3.5" aria-hidden />
-              {t('planner.board.editPlan', 'Edit plan')}
-            </Button>
-          ) : (
-            <p className="text-xs text-muted-foreground">{editState?.reason}</p>
-          )}
+          <Button type="button" variant="outline" size="toolbar" onClick={() => setEditOpen(true)}>
+            <Pencil className="size-3.5" aria-hidden />
+            {t('planner.board.editPlan', 'Edit plan')}
+          </Button>
           <Button type="button" variant="outline" size="toolbar" onClick={onDeletePlan}>
             <Trash2 className="size-3.5" aria-hidden />
             {t('planner.board.deletePlan', 'Delete plan')}

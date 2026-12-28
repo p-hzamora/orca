@@ -36804,7 +36804,12 @@
     "agents": {
       "defaultWorker": "Default worker",
       "none": "No models",
-      "search": "Search…"
+      "search": "Search…",
+      "projectDefault": "Project default",
+      "defaultsTitle": "Default agents",
+      "defaultsHint": "Used by every coordinator and by each step without its own agent.",
+      "coordinator": "Coordinator",
+      "steps": "Steps"
     },
     "board": {
       "agentDecides": "agent decides",
@@ -36910,14 +36915,16 @@
       "planSealedHelp": "Built from a plan file: its tasks and links are fixed.",
       "editPlan": "Edit plan",
       "editPlanTitle": "Edit plan {{value0}}",
-      "editPlanBody": "Change the name, the description or whether a person is in the loop.",
       "planName": "Name",
       "planDescription": "Description",
       "hitlLabel": "Human in the loop",
       "planEditSaving": "Saving…",
       "planEditSave": "Save",
-      "planSealedReadOnly": "Built from a plan file: its name, description and settings are fixed.",
-      "hitlLockedStarted": "Human in the loop cannot change once a task has started."
+      "hitlLockedStarted": "Human in the loop cannot change once a task has started.",
+      "coordinatorAgent": "Coordinator: {{value0}}",
+      "stepsAgent": "Steps: {{value0}}",
+      "planSealedAgentsOnly": "Built from a plan file: only its default agents can change.",
+      "editPlanSettingsBody": "Change the name, the description, whether a person is in the loop or the default agents."
     },
     "brief": {
       "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
@@ -37232,7 +37239,8 @@
       "searchSkills": "Search skills…",
       "notInstalled": "Not installed",
       "unsaved": "unsaved",
-      "list": "Step list"
+      "list": "Step list",
+      "planDefault": "Plan default"
     },
     "tabs": {
       "label": "Planner sections",

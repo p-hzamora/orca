@@ -20,7 +20,7 @@ function EditPlanContent({
   onOpenChange,
   onSaved
 }: Omit<EditPlanProps, 'open'>): React.JSX.Element {
-  const { view, draft, setName, setDescription, setHitl, submit } = useEditPlan(plan, {
+  const { view, draft, setName, setDescription, setHitl, setAgents, submit } = useEditPlan(plan, {
     onSaved: (result) => {
       onSaved(result)
       onOpenChange(false)
@@ -38,6 +38,7 @@ function EditPlanContent({
         onName={setName}
         onDescription={setDescription}
         onHitl={setHitl}
+        onAgents={setAgents}
         onSubmit={submit}
       />
     </DialogContent>

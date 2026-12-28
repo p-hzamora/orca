@@ -78,6 +78,7 @@ export function StepForm({
       >
         <div className="max-w-sm">
           <WorkerPicker
+            emptyLabel={t('planner.steps.planDefault', 'Plan default')}
             value={{ worker: worker || null, model: d.model || null, effort: d.effort || null }}
             onChange={(next) => {
               setPickedWorker(next.worker)

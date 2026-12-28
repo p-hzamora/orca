@@ -13,12 +13,16 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
+import { DefaultAgentFields } from '../agents'
 import { SubmitButton } from '../ui/SubmitButton'
 import { run, toCliError } from '../lib/planner-client'
 import { useProjectField } from '../lib/use-project-field'
 import { ProjectSelect } from '../ui/ProjectSelect'
 import { toastOk } from '../lib/toasts'
+import { planAgentFlags, type PlanAgents } from './plan-agents'
 import { PLANNER_ID_PATTERN } from './plan-id'
+
+const NO_AGENTS: PlanAgents = { coordinator: null, worker: null }
 
 /** Creates an empty open plan; its tasks are added afterwards. */
 export function NewPlanForm({
@@ -56,6 +60,7 @@ function NewPlanBody({
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [hitl, setHitl] = useState(true)
+  const [agents, setAgents] = useState(NO_AGENTS)
   const [touched, setTouched] = useState(false)
   const projectField = useProjectField()
   const [busy, setBusy] = useState(false)
@@ -83,6 +88,7 @@ function NewPlanBody({
           hitl ? '--hitl' : '--no-hitl',
           ...(name !== '' ? ['--name', name] : []),
           ...(description !== '' ? ['--description', description] : []),
+          ...planAgentFlags(NO_AGENTS, agents),
           '--yes'
         ],
         { project: projectField.value || undefined }
@@ -174,6 +180,12 @@ function NewPlanBody({
             {t('planner.new.hitl', 'Human in the loop')}
           </Label>
         </div>
+        <DefaultAgentFields
+          {...agents}
+          disabled={busy}
+          project={projectField.value || undefined}
+          onChange={setAgents}
+        />
         {failure ? <DialogError>{failure}</DialogError> : null}
         <DialogFooter>
           <DialogCancel />

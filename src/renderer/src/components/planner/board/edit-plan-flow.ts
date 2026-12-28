@@ -10,8 +10,9 @@ import { translate } from '@/i18n/i18n'
 import { toCliError } from '../lib/planner-client'
 import { malformedReply, type Run } from './delete-plan-flow'
 import type { PlanCard } from './plan-board'
+import { planAgentFlags, type PlanAgents } from './plan-agents'
 
-export type PlanDraft = { name: string; description: string; hitl: boolean }
+export type PlanDraft = { name: string; description: string; hitl: boolean } & Partial<PlanAgents>
 
 export type EditPlanView =
   | { phase: 'editing' }
@@ -26,9 +27,12 @@ export type PlanEditOutcome =
 
 export type PlanEditState = { readOnly: boolean; hitlLocked: boolean; reason: string | undefined }
 
-type PlanFields = Pick<PlanSummary, 'plan_id' | 'name' | 'description' | 'hitl'>
+export type PlanFields = Pick<
+  PlanSummary,
+  'plan_id' | 'name' | 'description' | 'hitl' | 'coordinator' | 'worker'
+>
 
-/** A sealed plan is read-only; once any task moved past ready, human in the loop is fixed. The CLI stays authoritative. */
+/** A sealed plan only takes new default agents; once any task moved past ready, human in the loop is fixed. The CLI stays authoritative. */
 export function planEditState(
   plan: Pick<PlanSummary, 'open'>,
   cards: readonly PlanCard[]
@@ -38,8 +42,8 @@ export function planEditState(
       readOnly: true,
       hitlLocked: true,
       reason: translate(
-        'planner.board.planSealedReadOnly',
-        'Built from a plan file: its name, description and settings are fixed.'
+        'planner.board.planSealedAgentsOnly',
+        'Built from a plan file: only its default agents can change.'
       )
     }
   }
@@ -76,6 +80,13 @@ export function buildPlanEditArgv(plan: PlanFields, draft: PlanDraft): string[] 
   if (draft.hitl !== plan.hitl) {
     flags.push(draft.hitl ? '--hitl' : '--no-hitl')
   }
+  const { coordinator = null, worker = null } = plan
+  flags.push(
+    ...planAgentFlags(
+      { coordinator, worker },
+      { coordinator: draft.coordinator ?? null, worker: draft.worker ?? null }
+    )
+  )
   return flags.length === 0 ? null : ['plan', 'edit', plan.plan_id, ...flags, '--yes']
 }
 
