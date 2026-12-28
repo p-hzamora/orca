@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { PlanBinding } from '../../../../../shared/planner/planner-channels'
+import type { PlanBinding } from '#shared/planner/planner-channels'
 
 let bindings: readonly PlanBinding[] = []
 let loaded = false

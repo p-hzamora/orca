@@ -3,7 +3,7 @@ import { Check, Copy } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { CallRecord } from '../../../../shared/planner/planner-types'
+import type { CallRecord } from '#shared/planner/planner-types'
 import { clearCallLog, getCallLog, subscribeCallLog } from './lib/call-log'
 
 function CopyButton({ text }: { text: string }): React.JSX.Element {

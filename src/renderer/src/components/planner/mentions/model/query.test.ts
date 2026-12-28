@@ -1,6 +1,6 @@
 // [new] Case 2: mention query parsing.
 import { describe, expect, it } from 'vitest'
-import type { CatalogItem } from '../../../../../../shared/planner/planner-types'
+import type { CatalogItem } from '#shared/planner/planner-types'
 import { applyMention, extractMentions, findTrigger, rankItems } from './query'
 
 const item = (name: string, description = ''): CatalogItem => ({

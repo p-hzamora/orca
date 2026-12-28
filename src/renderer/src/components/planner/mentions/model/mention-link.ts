@@ -5,9 +5,9 @@ import { revealFloatingWorkspacePanel } from '@/store/workspaces/floating/floati
 import { translate } from '@/i18n/i18n'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
-import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
-import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
+import { detectLanguage } from '#shared/editor-language/editor-language-detect'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
 
 /**
  * Opens a skill or agent file in Orca's editor, in the floating workspace as the keybindings file

@@ -6,8 +6,8 @@ import { Label } from '@/components/ui/label'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
-import type { CliError } from '../../../../../shared/planner/planner-types'
-import type { TaskEditRefusal } from '../../../../../shared/planner/task-edit'
+import type { CliError } from '#shared/planner/planner-types'
+import type { TaskEditRefusal } from '#shared/planner/task-edit'
 
 export type EditTaskView =
   | { phase: 'editing'; invalid?: string }

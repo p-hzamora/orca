@@ -3,7 +3,7 @@ import type {
   IncompleteStep,
   StepDefinitionEntry,
   WorkflowShow
-} from '../../../../../../shared/planner/planner-types'
+} from '#shared/planner/planner-types'
 import { interfaceNames, type Draft, type DraftEdge, type DraftNode } from '../model/model'
 import { RouteEditor } from './RouteEditor'
 import { NodeInspector } from './NodeInspector'

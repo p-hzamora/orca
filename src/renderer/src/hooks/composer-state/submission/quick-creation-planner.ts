@@ -1,6 +1,6 @@
 import { withPlannerPlan } from '@/components/planner'
 import { resolveComposerAgentPrompt } from '@/lib/work-items/planner-handoff-prompt'
-import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
+import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import type { QuickSubmitOptions } from './quick-creation-request'
 
 type QuickPlannerLaunch = ReturnType<typeof resolveComposerAgentPrompt> & {

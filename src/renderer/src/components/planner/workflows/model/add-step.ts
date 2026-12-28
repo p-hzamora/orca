@@ -1,7 +1,4 @@
-import type {
-  StepDefinitionEntry,
-  WorkflowShow
-} from '../../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
 import {
   nodeFromRole,
   nodeFromStep,

@@ -1,6 +1,6 @@
 // [new] Case 1: step model parse/serialize round-trip. Cases marked [guard] keep the GUI guard kind.
 import { describe, expect, it } from 'vitest'
-import type { StepDefinition } from '../../../../../shared/planner/planner-types'
+import type { StepDefinition } from '#shared/planner/planner-types'
 import {
   emptyStep,
   fromStep,

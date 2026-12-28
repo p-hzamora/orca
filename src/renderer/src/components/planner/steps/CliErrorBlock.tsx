@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { CliError } from '../../../../../shared/planner/planner-types'
+import type { CliError } from '#shared/planner/planner-types'
 
 /** A failed read that replaces its content: code, message and what the CLI suggests next. */
 export function CliErrorBlock({

@@ -1,6 +1,6 @@
 /** The Execute dialog's last model choice, remembered in Orca's planner settings (one global choice, not per task). */
-import type { ExecuteModels } from '../../../../../shared/planner/planner-ports'
-import { isRecord, parseExecuteModels } from '../../../../../shared/planner/planner-guards'
+import type { ExecuteModels } from '#shared/planner/planner-ports'
+import { isRecord, parseExecuteModels } from '#shared/planner/planner-guards'
 import { readCache, writeCache } from './settings-cache'
 
 export const MODELS_STORAGE_KEY = 'orca-planner-gui.execute-models'

@@ -1,4 +1,4 @@
-import type { ImageImportResult } from '../../../../../../shared/planner/planner-types'
+import type { ImageImportResult } from '#shared/planner/planner-types'
 import { MAX_IMAGE_BYTES } from '../../lib/planner-client'
 
 export { MAX_IMAGE_BYTES }

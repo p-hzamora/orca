@@ -10,16 +10,16 @@ import {
   plannerUvProgram
 } from '../../../cli/planner/planner'
 import { plannerHomeEnv, plannerStorePath } from '../../../cli/planner/planner-home'
-import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
-import { parseCliEnvelope, type CliEnvelope } from '../../../shared/planner/cli-envelope'
+import { checkCliRequest } from '#shared/planner/cli-allow-list'
+import { parseCliEnvelope, type CliEnvelope } from '#shared/planner/cli-envelope'
 import {
   DEFAULT_PLANNER_CLI_PATH,
   type PlannerInfo,
   type PlannerRunReply,
   type PlannerRunRequest,
   type PlannerSettings
-} from '../../../shared/planner/planner-channels'
-import type { CliError } from '../../../shared/planner/planner-types'
+} from '#shared/planner/planner-channels'
+import type { CliError } from '#shared/planner/planner-types'
 
 const FILE_TOKEN = /^@file:(.+)$/
 const DEFAULT_TIMEOUT_MS = 60_000

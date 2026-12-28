@@ -1,10 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type {
-  StepDefinitionEntry,
-  WorkflowShow
-} from '../../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
 import { useCli } from '../../lib/use-cli'
 import { PlannerPanelEmpty } from '../../ui/PlannerPanelEmpty'
 import type { Fresh } from '../model/editor-init'

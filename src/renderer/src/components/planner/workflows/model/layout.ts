@@ -1,4 +1,4 @@
-import type { NodeKind } from '../../../../../../shared/planner/planner-types'
+import type { NodeKind } from '#shared/planner/planner-types'
 import { backEdges, type Direction, type Draft, type Point } from './model'
 
 /** What layout reads of a draft: node ids and kinds, and the edges. */

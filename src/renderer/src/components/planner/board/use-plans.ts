@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { parsePlanList, type PlanSummary } from '../../../../../shared/planner/plan-list'
+import { parsePlanList, type PlanSummary } from '#shared/planner/plan-list'
 import { useCli, type Query } from '../lib/use-cli'
 
 const LIST_POLL_MS = 5000

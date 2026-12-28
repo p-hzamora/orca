@@ -10,7 +10,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import type { PlanSummary } from '../../../../../shared/planner/plan-list'
+import type { PlanSummary } from '#shared/planner/plan-list'
 
 // Radix radio values are strings; the empty string stands for the group of tasks outside any plan.
 const NO_PLAN = ''

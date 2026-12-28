@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Param } from '../../../../../shared/planner/planner-types'
+import type { Param } from '#shared/planner/planner-types'
 import { OptionSelect } from '../agents/OptionSelect'
 
 /** One control per workflow param; an empty value means "use the workflow default". */

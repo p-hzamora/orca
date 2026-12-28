@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
-import type { TaskSummary } from '../../../../../shared/planner/planner-types'
+import type { TaskSummary } from '#shared/planner/planner-types'
 
 function summaryText(p: TaskSummary, t: ReturnType<typeof useTranslate>): string {
   const s = p.statuses

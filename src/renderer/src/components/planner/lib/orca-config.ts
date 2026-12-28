@@ -1,5 +1,5 @@
 /** Adapter for the `[orca]` table of the project's planner config, read and written by the main process. */
-import type { OrcaConfigPort, TargetConfig } from '../../../../../shared/planner/planner-ports'
+import type { OrcaConfigPort, TargetConfig } from '#shared/planner/planner-ports'
 
 export class OrcaConfigBridgeError extends Error {
   readonly code: 'config_read_failed' | 'config_write_failed' = 'config_read_failed'

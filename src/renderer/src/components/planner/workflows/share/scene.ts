@@ -3,7 +3,7 @@
  * terminator with its box in flow coordinates, and every edge with the line it draws. Pure data,
  * so the renderer can be tested without a browser.
  */
-import type { NodeKind } from '../../../../../../shared/planner/planner-types'
+import type { NodeKind } from '#shared/planner/planner-types'
 import type { Box } from '../model/layout'
 import type { Point } from '../model/model'
 

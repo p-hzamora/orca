@@ -1,7 +1,7 @@
 /** Adapter to Orca's own runtime through `window.api.planner.orca` (the main process dispatches workers itself). */
 import { translate } from '@/i18n/i18n'
-import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
-import type { OrcaOrchestrationPort, OrcaTarget } from '../../../../../shared/planner/planner-ports'
+import type { OrcaModels } from '#shared/planner/planner-channels'
+import type { OrcaOrchestrationPort, OrcaTarget } from '#shared/planner/planner-ports'
 
 export type OrcaAvailability = { available: boolean; reason?: string }
 

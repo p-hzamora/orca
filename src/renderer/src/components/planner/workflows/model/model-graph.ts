@@ -1,5 +1,5 @@
 /** Edges, loops and cycles of a draft, and the Start and End terminators drawn around it. */
-import type { NodeKind } from '../../../../../../shared/planner/planner-types'
+import type { NodeKind } from '#shared/planner/planner-types'
 import { isGate, type Draft, type DraftEdge, type DraftNode } from './model-types'
 
 /** A label the grammar accepts inside its shape: no brackets, braces, parens or pipes. */

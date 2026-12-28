@@ -24,7 +24,7 @@ import type {
   Profile,
   StepDefinition,
   WorkflowShow
-} from '../../../../../shared/planner/planner-types'
+} from '#shared/planner/planner-types'
 
 const KIND_TEXT: Record<NodeKind, string> = {
   task: 'text-muted-foreground',

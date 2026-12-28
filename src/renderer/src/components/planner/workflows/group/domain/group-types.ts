@@ -1,7 +1,4 @@
-import type {
-  StepDefinitionEntry,
-  WorkflowShow
-} from '../../../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
 import type { Draft } from '../../model/model'
 import type { Issue, Scope } from '../../model/workflow-actions'
 

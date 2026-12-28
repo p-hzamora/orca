@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
-import type { CliError } from '../../../../../shared/planner/planner-types'
+import type { CliError } from '#shared/planner/planner-types'
 import { run, toCliError } from './planner-client'
 
 export type Query<T> = {

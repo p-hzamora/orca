@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import type { TaskSummary } from '../../../../../shared/planner/planner-types'
+import type { TaskSummary } from '#shared/planner/planner-types'
 import type { Instance } from './board'
 import { TaskPicker } from './TaskPicker'
 

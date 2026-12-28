@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import { closeLinkActionRequest } from '@/components/link-actions/link-action-request'
-import type { Catalog } from '../../../../../../shared/planner/planner-types'
+import type { Catalog } from '#shared/planner/planner-types'
 import { caretCoords } from './caret'
 import { mentionLinkRequest, openMentionFile } from './mention-link'
 import { findCatalogItem, mentionSpans, type MentionSpan } from './query'

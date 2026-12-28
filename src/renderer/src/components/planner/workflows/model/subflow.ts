@@ -9,7 +9,7 @@
  * those edges per instance (an edge into a subgraph lands on the group).
  */
 import { run } from '../../lib/planner-client'
-import type { NodeKind, WorkflowShow } from '../../../../../../shared/planner/planner-types'
+import type { NodeKind, WorkflowShow } from '#shared/planner/planner-types'
 import type { DraftEdge, DraftNode } from './model'
 
 /** One node the CLI drew, by its instance path (`build.review.check`). */

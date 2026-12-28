@@ -1,6 +1,6 @@
 /** Feature composition root: the only place that binds the renderer adapters to the planner flows. */
-import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
-import type { ExecuteModels, TargetPrompterPort } from '../../../../../shared/planner/planner-ports'
+import type { OrcaModels } from '#shared/planner/planner-channels'
+import type { ExecuteModels, TargetPrompterPort } from '#shared/planner/planner-ports'
 import { insideOrca, listOrcaModels, OrcaAdapter } from '../lib/orca'
 import { OrcaConfigAdapter } from '../lib/orca-config'
 import { run } from '../lib/planner-client'

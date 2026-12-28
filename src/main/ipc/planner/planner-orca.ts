@@ -1,9 +1,9 @@
 /** Orca side of "Execute task": the model menus and worker dispatch, through the runtime's own RPC methods (no `orca` executable). */
 import { randomUUID } from 'node:crypto'
-import { ORCHESTRATION_CONTRACT_VERSION } from '../../../shared/orchestration/orchestration-runtime-capabilities'
-import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'
-import type { OrcaModels } from '../../../shared/planner/planner-channels'
-import type { OrcaTarget } from '../../../shared/planner/planner-ports'
+import { ORCHESTRATION_CONTRACT_VERSION } from '#shared/orchestration/orchestration-runtime-capabilities'
+import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
+import type { OrcaModels } from '#shared/planner/planner-channels'
+import type { OrcaTarget } from '#shared/planner/planner-ports'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { RpcDispatcher } from '../../runtime/rpc/dispatcher'
 import { DESKTOP_RPC_CALLER } from '../../runtime/rpc/callers/rpc-caller-identity'
@@ -12,7 +12,7 @@ import {
   EAGER_RPC_METHODS
 } from '../../runtime/rpc/methods/eager-rpc-method-registry'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../runtime/client/desktop-renderer-runtime-capabilities'
-import { isRecord, isStringList } from '../../../shared/planner/planner-guards'
+import { isRecord, isStringList } from '#shared/planner/planner-guards'
 import { agentOfModel, coordinatorSession } from './planner-dispatch'
 
 function installedAgentIds(reply: unknown): string[] {

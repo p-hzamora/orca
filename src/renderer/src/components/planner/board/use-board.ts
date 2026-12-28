@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import type { PlanSummary } from '../../../../../shared/planner/plan-list'
-import type { Task, TaskEvent, TaskSummary } from '../../../../../shared/planner/planner-types'
+import type { PlanSummary } from '#shared/planner/plan-list'
+import type { Task, TaskEvent, TaskSummary } from '#shared/planner/planner-types'
 import { useCli, type Query } from '../lib/use-cli'
 import { usePlans } from './use-plans'
 

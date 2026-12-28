@@ -1,11 +1,7 @@
 /** Execute a task in Orca: domain rules and the coordinator prompt. Pure, no I/O. */
-import type { Worker } from '../../../../../shared/planner/planner-types'
-import type {
-  ExecuteModels,
-  TargetConfig,
-  TargetKey
-} from '../../../../../shared/planner/planner-ports'
-import { isRecord } from '../../../../../shared/planner/planner-guards'
+import type { Worker } from '#shared/planner/planner-types'
+import type { ExecuteModels, TargetConfig, TargetKey } from '#shared/planner/planner-ports'
+import { isRecord } from '#shared/planner/planner-guards'
 
 export type InstructionStep = {
   readonly kind: string

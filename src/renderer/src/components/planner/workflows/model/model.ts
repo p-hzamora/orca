@@ -9,7 +9,7 @@ import type {
   StepDefinitionEntry,
   Workflow,
   WorkflowShow
-} from '../../../../../../shared/planner/planner-types'
+} from '#shared/planner/planner-types'
 import { translate } from '@/i18n/i18n'
 import { ROLE_PREFIX, roleOf, type Draft, type DraftEdge, type DraftNode } from './model-types'
 

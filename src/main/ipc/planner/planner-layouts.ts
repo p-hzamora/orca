@@ -5,7 +5,7 @@
 import { app } from 'electron'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { isErrnoCode } from '../../../shared/planner/planner-guards'
+import { isErrnoCode } from '#shared/planner/planner-guards'
 
 const LAYOUT_ID = /^[A-Za-z0-9][\w.-]{0,127}$/
 const MAX_BYTES = 2_000_000

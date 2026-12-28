@@ -1,13 +1,6 @@
 /** Where each step and gate of a task sits on the board, from `task show --json` alone. Pure, no I/O. */
-import type {
-  Attempt,
-  StepSpec,
-  Gate,
-  Task,
-  Step,
-  Worker
-} from '../../../../../shared/planner/planner-types'
-import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
+import type { Attempt, StepSpec, Gate, Task, Step, Worker } from '#shared/planner/planner-types'
+import type { OrcaModels } from '#shared/planner/planner-channels'
 import { agentOfModel } from '../agents/agent-models'
 
 export type Column = 'blocked' | 'ready' | 'running' | 'waiting' | 'failed' | 'done'

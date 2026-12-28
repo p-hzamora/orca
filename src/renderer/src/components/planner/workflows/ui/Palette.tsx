@@ -4,10 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type {
-  StepDefinitionEntry,
-  WorkflowShow
-} from '../../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
 import { ScopeFilter } from '../../domain/ScopeFilter'
 import { inScope, loadScope, saveScope, scopeCounts, type Scope } from '../../domain/scope'
 import { shownRef } from '../../domain/step-ref'

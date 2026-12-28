@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
-import type { PlanDeleteCounts } from '../../../../../shared/planner/plan-delete'
+import type { PlanDeleteCounts } from '#shared/planner/plan-delete'
 import { run } from '../lib/planner-client'
 import {
   deletePlan,

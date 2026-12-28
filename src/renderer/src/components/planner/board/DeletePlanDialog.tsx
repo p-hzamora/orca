@@ -1,5 +1,5 @@
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import type { PlanDeleteCounts } from '../../../../../shared/planner/plan-delete'
+import type { PlanDeleteCounts } from '#shared/planner/plan-delete'
 import { DeletePlanBody } from './delete-plan-view'
 import { useDeletePlan } from './use-delete-plan'
 

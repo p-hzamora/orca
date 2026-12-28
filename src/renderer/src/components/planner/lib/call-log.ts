@@ -1,5 +1,5 @@
 /** Module store of recent orca-planner calls for the developer log. Not app state: dev-only, high-churn, never persisted. */
-import type { CallRecord } from '../../../../../shared/planner/planner-types'
+import type { CallRecord } from '#shared/planner/planner-types'
 
 const MAX_CALLS = 200
 

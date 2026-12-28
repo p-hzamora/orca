@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { CliError } from '../../../../../shared/planner/planner-types'
+import type { CliError } from '#shared/planner/planner-types'
 import { run, toCliError } from '../lib/planner-client'
 import { toastOk } from '../lib/toasts'
 import { nextAssignment, openAttempt, type Card } from './board'

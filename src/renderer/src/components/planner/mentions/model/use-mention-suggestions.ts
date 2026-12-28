@@ -8,7 +8,7 @@ import {
   type RefObject
 } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Catalog, CatalogItem } from '../../../../../../shared/planner/planner-types'
+import type { Catalog, CatalogItem } from '#shared/planner/planner-types'
 import { caretCoords } from './caret'
 import { applyMention, findTrigger, rankItems, type Trigger } from './query'
 

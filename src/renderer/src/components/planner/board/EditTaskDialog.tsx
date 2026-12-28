@@ -1,6 +1,6 @@
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import type { Task } from '../../../../../shared/planner/planner-types'
-import type { TaskEditRefusal, TaskEditResult } from '../../../../../shared/planner/task-edit'
+import type { Task } from '#shared/planner/planner-types'
+import type { TaskEditRefusal, TaskEditResult } from '#shared/planner/task-edit'
 import { EditTaskBody } from './edit-task-view'
 import { useEditTask } from './use-edit-task'
 

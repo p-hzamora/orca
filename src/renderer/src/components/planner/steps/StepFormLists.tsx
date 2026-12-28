@@ -4,7 +4,7 @@ import { TOOL_KINDS, type StepDraft } from '../domain/step-model'
 import { AddButton, ChoiceSelect, Field, RemoveButton, Section } from './step-form-fields'
 import { TagInput } from './TagInput'
 import { CatalogNamePicker, MentionTextarea, type CatalogStatus } from '../mentions'
-import type { Catalog, CatalogItem } from '../../../../../shared/planner/planner-types'
+import type { Catalog, CatalogItem } from '#shared/planner/planner-types'
 
 type StepFormListsProps = {
   draft: StepDraft

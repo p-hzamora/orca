@@ -3,7 +3,7 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
-import type { Catalog, CatalogItem, CatalogSource } from '../../../shared/planner/planner-types'
+import type { Catalog, CatalogItem, CatalogSource } from '#shared/planner/planner-types'
 
 export type CatalogRoots = {
   /** ~/.claude, or CLAUDE_CONFIG_DIR. */

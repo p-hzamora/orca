@@ -1,6 +1,6 @@
 /** The editor's own checks of a draft, and the YAML file the CLI reads. */
 import { translate } from '@/i18n/i18n'
-import type { IncompleteStep } from '../../../../../../shared/planner/planner-types'
+import type { IncompleteStep } from '#shared/planner/planner-types'
 import { backEdges, cleanLabel, onCycle, shape } from './model-graph'
 import { isGate, NODE_ID, roleOf, type Draft } from './model-types'
 

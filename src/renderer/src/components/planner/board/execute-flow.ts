@@ -1,9 +1,5 @@
 import { translate } from '@/i18n/i18n'
-import type {
-  ExecuteModels,
-  ExecutePorts,
-  OrcaTarget
-} from '../../../../../shared/planner/planner-ports'
+import type { ExecuteModels, ExecutePorts, OrcaTarget } from '#shared/planner/planner-ports'
 import {
   buildCoordinatorPrompt,
   coordinatorSteps,

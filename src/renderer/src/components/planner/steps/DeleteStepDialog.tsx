@@ -9,7 +9,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
-import type { StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '#shared/planner/planner-types'
 import { perform } from '../lib/actions'
 
 type DeleteStepDialogProps = {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Catalog } from '../../../../../../shared/planner/planner-types'
+import type { Catalog } from '#shared/planner/planner-types'
 
 export type CatalogStatus = 'loading' | 'ready' | 'unavailable'
 type Loaded = { catalog: Catalog; status: 'ready' | 'unavailable' }

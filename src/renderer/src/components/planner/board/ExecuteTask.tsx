@@ -24,13 +24,9 @@ import {
 } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
-import type {
-  ExecuteModels,
-  TargetKey,
-  TargetPrompterPort
-} from '../../../../../shared/planner/planner-ports'
-import type { Task } from '../../../../../shared/planner/planner-types'
+import type { OrcaModels } from '#shared/planner/planner-channels'
+import type { ExecuteModels, TargetKey, TargetPrompterPort } from '#shared/planner/planner-ports'
+import type { Task } from '#shared/planner/planner-types'
 import { EffortSelect } from '../agents/selects'
 import { loadModels, saveModels } from '../lib/execute-models'
 import { toastOk } from '../lib/toasts'
