@@ -21,14 +21,16 @@ function AgentField({
 }): React.JSX.Element {
   const t = useTranslate()
   const model = value?.model ?? null
+  const agent = model ? agentOfModel(models, model) : undefined
+  const projectDefault = t('planner.agents.projectDefault', 'Project default')
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className="text-sm font-medium">{label}</span>
       <WorkerPicker
         required={required}
-        emptyLabel={model ?? t('planner.agents.projectDefault', 'Project default')}
+        emptyLabel={agent ? projectDefault : (model ?? projectDefault)}
         value={{
-          worker: model ? (agentOfModel(models, model) ?? null) : null,
+          worker: agent ?? null,
           model,
           effort: value?.effort ?? null
         }}

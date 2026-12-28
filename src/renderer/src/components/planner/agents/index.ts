@@ -1,2 +1,2 @@
 export { DefaultAgentFields } from './DefaultAgentFields'
-export { WorkerPicker, type WorkerChoice } from './WorkerPicker'
+export { WorkerPicker } from './WorkerPicker'
