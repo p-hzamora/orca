@@ -101,7 +101,11 @@ export function StepList({
       {error ? (
         <CliErrorBlock error={error} onRetry={onRetry} />
       ) : (
-        <ScrollArea className="min-h-0 flex-1" aria-busy={loading}>
+        <ScrollArea
+          className="min-h-0 flex-1"
+          viewportClassName="[&>div]:block!"
+          aria-busy={loading}
+        >
           {loading && entries.length === 0 ? (
             <div className="flex flex-col gap-2 px-(--rail-page-gutter) py-2">
               {[0, 1, 2, 3].map((i) => (

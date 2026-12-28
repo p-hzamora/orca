@@ -17,7 +17,7 @@ export function PlannerProjectBadge({
   const t = useTranslate()
   const label = project ? projectLabel(project) : t('planner.project.none', 'No project')
   const badge = (
-    <Badge variant="outline" className="min-w-0 max-w-40">
+    <Badge variant="outline" className="min-w-0 max-w-40 shrink">
       <span className={cn('min-w-0 truncate font-normal', compact && 'text-2xs')}>{label}</span>
     </Badge>
   )
