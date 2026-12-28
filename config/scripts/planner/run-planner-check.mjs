@@ -8,6 +8,7 @@ const STEPS = [
   ['ruff', 'check', '.'],
   ['ruff', 'format', '--check', '.'],
   ['mypy'],
+  ['mypy', '--platform', 'win32'],
   ['lint-imports'],
   ['pytest', '-q']
 ]
