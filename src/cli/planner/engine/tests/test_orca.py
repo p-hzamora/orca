@@ -92,7 +92,6 @@ elif verb == "worker-start":
         "worktree": opts.get("--worktree"),
         "repo": opts.get("--repo"),
         "name": opts.get("--name"),
-        "display": opts["--display-name"],
         "effort": opts.get("--effort"),
         "model": opts.get("--model"),
     }
@@ -105,7 +104,9 @@ elif verb == "worker-start":
 elif verb == "task-list":
     run = opts["--run"]
     reply({"tasks": [
-        {"id": w["taskId"], "task_title": w["title"]} for w in state["workers"] if w["run"] == run
+        {"id": w["taskId"], "task_title": w["title"], "spec": spec}
+        for w, spec in zip(state["workers"], state["specs"], strict=True)
+        if w["run"] == run
     ]})
 elif verb == "worker-list":
     run = opts["--run"]
@@ -288,7 +289,7 @@ def test_dispatch_roots_survive_restart_without_duplicate_workers(
         placed = ("--placement", "child", "--base", "main")
         assert dispatch(flow, task, task + "-1", *placed)["outcome"] == "saved"
     assert [w["title"] for w in orca.workers] == [
-        attempt(flow, t)["dispatch"]["marker"] for t in ("parser", "fixtures")
+        attempt(flow, t)["dispatch"]["name"] for t in ("parser", "fixtures")
     ]
     assert {w["base"] for w in orca.workers} == {"main"}
     placement = attempt(flow, "parser")["dispatch"]
@@ -311,7 +312,7 @@ def test_lost_receipt_is_reconciled_without_a_second_worker(flow: Workflow, orca
     assert error["code"] == "orca_unavailable"
     assert len(orca.workers) == 1
     saved = attempt(flow, "parser")["dispatch"]
-    assert saved["marker"] == orca.workers[0]["title"]
+    assert saved["name"] == orca.workers[0]["title"]
     assert saved["dispatch_id"] is None
 
     orca.lose_receipts(False)
@@ -474,7 +475,7 @@ def test_placement_maps_to_worktree_selector(
     for key, value in expected.items():
         assert worker[key] == value, key
     dispatch = attempt(flow, "parser")["dispatch"]
-    assert worker["display"] == dispatch["name"]  # what Orca's sidebar shows, in every placement
+    assert worker["title"] == dispatch["name"]  # what Orca's sidebar shows, in every placement
     if "name" not in expected:  # a created worktree is named after the task, not the marker
         assert dispatch["name"] == worker["name"]
         assert dispatch["name"].startswith("parser-")

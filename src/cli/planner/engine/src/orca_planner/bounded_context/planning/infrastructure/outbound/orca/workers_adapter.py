@@ -90,6 +90,7 @@ class OrcaWorkersAdapter:
             "output name (absolute paths or immutable references), and evidence keyed by each "
             "criterion and GUI check. Report back through worker_done. "
             "The coordinator records the result in orca-planner.\n"
+            f"Dispatch key: {dispatch.marker}\n"
             + (f"\n{rules}\n\n" if rules else "")
             + brief.model_dump_json(indent=2)
         )
@@ -98,7 +99,7 @@ class OrcaWorkersAdapter:
             raise MissingOrcaRepo(dispatch.marker)
         start_spec = WorkerStartSpec(
             run=dispatch.run,
-            title=dispatch.marker,
+            title=dispatch.name or dispatch.marker,
             name=dispatch.name,
             placement=to_orca_placement(placement),
             repo=dispatch.repo,
@@ -210,7 +211,12 @@ class OrcaWorkersAdapter:
         tasks = [
             t.get("id")
             for t in result.get("tasks", [])
-            if isinstance(t, dict) and t.get("task_title") == dispatch.marker
+            if isinstance(t, dict)
+            # The key was the title before the title became the step's name.
+            and (
+                t.get("task_title") == dispatch.marker
+                or f"Dispatch key: {dispatch.marker}" in str(t.get("spec"))
+            )
         ]
         if len(tasks) != 1:
             raise OrcaUnavailable(
