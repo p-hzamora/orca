@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import shlex
 import subprocess
 import tempfile
 from datetime import UTC, datetime
@@ -12,6 +11,7 @@ from typing import Any
 
 from orca_planner.bounded_context.planning.application.ports.i_memory import ConclusionDto
 from orca_planner.exceptions.planning_errors import MemoryUnavailable
+from orca_planner.shared.os_files import split_command
 
 _WORD = re.compile(r"[a-z0-9][a-z0-9_-]{2,}")
 TIMEOUT = 60
@@ -115,12 +115,18 @@ class CommandMemory:
 
     @staticmethod
     def _run(template: str, values: dict[str, str]) -> str:
-        args = shlex.split(template)
+        args = split_command(template)
         for key, value in values.items():
             args = [arg.replace("{" + key + "}", value) for arg in args]
         try:
             process = subprocess.run(
-                args, capture_output=True, text=True, timeout=TIMEOUT, check=False
+                args,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=TIMEOUT,
+                check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             raise MemoryUnavailable(f"Memory command {args[0]!r} failed: {error}") from error

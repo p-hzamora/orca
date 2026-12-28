@@ -1,13 +1,10 @@
 """Coordinator workspace receipts kept as one JSON document per plan or task."""
 
-import asyncio
-import fcntl
 import os
 import secrets
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import IO
 
 from pydantic import ValidationError
 
@@ -19,16 +16,7 @@ from orca_planner.bounded_context.planning.application.ports.i_workspace_receipt
 )
 from orca_planner.bounded_context.planning.domain.entities.plan import PLAN_ID
 from orca_planner.exceptions.planning_errors import StoreError
-
-
-def _lock(path: Path) -> IO[str]:
-    file = path.open("a")
-    try:
-        fcntl.flock(file.fileno(), fcntl.LOCK_EX)
-    except BaseException:
-        file.close()
-        raise
-    return file
+from orca_planner.shared.os_files import acquire_lock, replace_file, retry_in_use
 
 
 class WorkspaceReceiptsAdapter:
@@ -53,18 +41,6 @@ class WorkspaceReceiptsAdapter:
     def _document(self, subject: str, kind: ReceiptKind) -> Path:
         return self.folder / f"{kind}-{subject}.json"
 
-    async def _acquire(self, path: Path) -> IO[str]:
-        # flock blocks, so wait for it off the event loop. If the wait is cancelled, the thread
-        # still takes the lock later: close that handle as soon as it arrives.
-        pending = asyncio.ensure_future(asyncio.to_thread(_lock, path))
-        try:
-            return await asyncio.shield(pending)
-        except asyncio.CancelledError:
-            pending.add_done_callback(
-                lambda done: done.result().close() if not done.exception() else None
-            )
-            raise
-
     @asynccontextmanager
     async def exclusive(self, plan_id: str, kind: ReceiptKind = "plan") -> AsyncIterator[None]:
         """Hold the exclusive lock of one plan for the duration of the block.
@@ -76,7 +52,7 @@ class WorkspaceReceiptsAdapter:
             raise StoreError(f"Cannot lock the workspace of plan {plan_id!r}: invalid ID.")
         try:
             self.root.mkdir(parents=True, exist_ok=True)
-            lock = await self._acquire(self.root / f".workspaces-{kind}-{plan_id}.lock")
+            release = await acquire_lock(self.root / f".workspaces-{kind}-{plan_id}.lock")
         except OSError as error:
             raise StoreError(
                 f"Cannot lock the workspace of plan {plan_id!r} at {self.root}: {error}"
@@ -84,7 +60,7 @@ class WorkspaceReceiptsAdapter:
         try:
             yield
         finally:
-            lock.close()  # closing the descriptor releases the lock
+            release()
 
     def find(self, plan_id: str, kind: ReceiptKind = "plan") -> WorkspaceReceiptDto | None:
         """The stored receipt of the plan, or None when it has none.
@@ -96,7 +72,7 @@ class WorkspaceReceiptsAdapter:
             return None
         path = self._document(plan_id, kind)
         try:
-            content = path.read_text(encoding="utf-8")
+            content = retry_in_use(lambda: path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return None
         except OSError as error:
@@ -133,7 +109,7 @@ class WorkspaceReceiptsAdapter:
             return False
         path = self._document(plan_id, kind)
         try:
-            path.unlink()
+            retry_in_use(path.unlink)
         except FileNotFoundError:
             return False
         except OSError as error:
@@ -170,7 +146,7 @@ class WorkspaceReceiptsAdapter:
                 file.write(receipt.model_dump_json(indent=2) + "\n")
                 file.flush()
                 os.fsync(file.fileno())
-            os.replace(temp, path)
+            replace_file(temp, path)
             temp = None
         except OSError as error:
             raise StoreError(f"Cannot write the workspace receipt {path}: {error}") from error

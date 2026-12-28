@@ -40,6 +40,7 @@ from orca_planner.shared.mermaid import (
     diagram_start,
     parse_flowchart,
 )
+from orca_planner.shared.os_files import replace_file
 
 FIELDS = {
     "id",
@@ -400,9 +401,9 @@ class RunRegistry(_LayeredRecords):
         body = json.dumps(asdict(run), indent=2) + "\n"
         fd, temp = tempfile.mkstemp(dir=folder, prefix=".run-", suffix=".json")
         try:
-            with os.fdopen(fd, "w", encoding="utf-8") as file:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
                 file.write(body)
-            os.replace(temp, folder / f"{self.name(root, run.task_id)}.json")
+            replace_file(temp, folder / f"{self.name(root, run.task_id)}.json")
         finally:
             Path(temp).unlink(missing_ok=True)
 

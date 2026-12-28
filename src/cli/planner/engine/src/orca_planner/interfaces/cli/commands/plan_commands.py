@@ -340,7 +340,7 @@ def check_workspace(workspace: str) -> None:
         absolute = path.startswith("/") or _WINDOWS_PATH.match(path) is not None
         if not identifier or re.search(r"[\s/:]", identifier) or not absolute:
             raise InvalidUsage(_BAD)
-    elif workspace.startswith("/"):
+    elif Path(workspace).is_absolute():
         if not Path(workspace).is_dir():
             raise InvalidUsage(f"--workspace {workspace!r} is not an existing directory.")
     elif _WINDOWS_PATH.match(workspace) is None and (
