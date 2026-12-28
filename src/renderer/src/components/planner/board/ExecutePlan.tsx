@@ -1,5 +1,5 @@
 import { errorMessage } from '#shared/errors/error-message'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,82 +19,34 @@ import { useTranslate } from '@/i18n/use-translate'
 import { SubmitButton } from '../ui/SubmitButton'
 import type { OrcaModels } from '#shared/planner/planner-channels'
 import type { ExecuteModels, TargetKey, TargetPrompterPort } from '#shared/planner/planner-ports'
-import { WorkerPicker, type WorkerChoice } from '../agents'
+import { DefaultAgentFields } from '../agents'
 import { loadModels, saveModels } from '../lib/execute-models'
 import { toastOk } from '../lib/toasts'
-import { agentOfModel, withCatalogModels } from '../agents/agent-models'
+import { withCatalogModels } from '../agents/agent-models'
 import {
   buildCoordinatorPrompt,
-  dispatchSteps,
   executeBlockReason,
   validTargetValue,
   type Instructions
 } from './execute'
 import type { ExecuteResult } from './execute-flow'
 import type { PlannerFlows } from './flows'
+import { agentsOf, executeModelsOf, type PlanAgents } from './plan-agents'
 
 type Answer = Awaited<ReturnType<TargetPrompterPort['askTargets']>>
 type Asking = { missing: TargetKey[]; resolve: (answer: Answer) => void }
 
-/** The coordinator and worker models a run uses. */
-function ExecuteModelFields({
-  models,
-  orcaModels,
-  choose
-}: {
-  models: ExecuteModels
-  orcaModels: OrcaModels | undefined
-  choose: (next: ExecuteModels) => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const choiceOf = (model: string): WorkerChoice => ({
-    worker: agentOfModel(orcaModels, model) ?? null,
-    model,
-    effort: null
-  })
-  return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-sm font-medium">
-          {t('planner.execute.coordinatorModel', 'Coordinator model')}
-        </span>
-        <WorkerPicker
-          required
-          emptyLabel={models.coordinator}
-          value={choiceOf(models.coordinator)}
-          onChange={({ model }) => model && choose({ ...models, coordinator: model })}
-        />
-      </div>
-      <div className="flex min-w-0 flex-col gap-1.5">
-        <span className="text-sm font-medium">
-          {t('planner.execute.workerModel', 'Worker model')}
-        </span>
-        <WorkerPicker
-          required
-          emptyLabel={models.worker}
-          value={{ ...choiceOf(models.worker), effort: models.effort ?? null }}
-          onChange={({ model, effort }) =>
-            model &&
-            choose({
-              coordinator: models.coordinator,
-              worker: model,
-              ...(effort ? { effort } : {})
-            })
-          }
-        />
-      </div>
-    </div>
-  )
-}
-
 export function ExecutePlan({
   planId,
+  agents,
   instructions,
   instructionsError,
   flows,
   onFinished
 }: {
   planId: string
+  /** The plan's stored default agents. */
+  agents: PlanAgents
   instructions: Instructions | undefined
   instructionsError: string | undefined
   flows: PlannerFlows
@@ -105,7 +57,7 @@ export function ExecutePlan({
   const [running, setRunning] = useState(false)
   const [asking, setAsking] = useState<Asking | null>(null)
   const [result, setResult] = useState<ExecuteResult | null>(null)
-  const [models, setModels] = useState<ExecuteModels>(loadModels)
+  const [models, setModels] = useState<ExecuteModels>(() => executeModelsOf(agents, loadModels()))
   const [orcaModels, setOrcaModels] = useState<OrcaModels | undefined>(undefined)
   const [modelsError, setModelsError] = useState<string | null>(null)
   const [inOrca, setInOrca] = useState(false)
@@ -118,6 +70,11 @@ export function ExecutePlan({
     }
   }, [flows])
 
+  const agentsRef = useRef(agents)
+  useEffect(() => {
+    agentsRef.current = agents
+  }, [agents])
+
   useEffect(() => {
     if (!open) {
       return
@@ -127,7 +84,16 @@ export function ExecutePlan({
       (loaded) => {
         if (live) {
           setOrcaModels(loaded)
-          setModels((current) => withCatalogModels(current, loaded))
+          // Only a remembered model may be swapped; the plan's own choice stays as stored.
+          setModels((current) => {
+            const listed = withCatalogModels(current, loaded)
+            const { coordinator, worker } = agentsRef.current
+            return {
+              ...current,
+              coordinator: coordinator ? current.coordinator : listed.coordinator,
+              worker: worker ? current.worker : listed.worker
+            }
+          })
         }
       },
       (error: unknown) => live && setModelsError(errorMessage(error))
@@ -139,11 +105,7 @@ export function ExecutePlan({
 
   const block = executeBlockReason({ inOrca, instructions })
   const disabled = instructions === undefined || block !== null
-  const prompt = buildCoordinatorPrompt({
-    plan: planId,
-    models,
-    steps: instructions ? dispatchSteps(instructions) : []
-  })
+  const prompt = buildCoordinatorPrompt(planId)
 
   const choose = (next: ExecuteModels): void => {
     setModels(next)
@@ -158,6 +120,7 @@ export function ExecutePlan({
     const reply = await flows.execute({
       planId,
       models,
+      saved: agents,
       askTargets
     })
     setAsking(null)
@@ -166,11 +129,12 @@ export function ExecutePlan({
       return
     }
     setResult(reply)
+    // A failed start may still have saved the agents, so the plan is read again either way.
+    onFinished()
     if (reply.status === 'started') {
       toastOk(
         t('planner.execute.started', 'Coordinator started for {{value0}}', { value0: planId })
       )
-      onFinished()
     }
   }
 
@@ -184,6 +148,7 @@ export function ExecutePlan({
           return
         }
         setResult(null)
+        setModels(executeModelsOf(agents, loadModels()))
         setOpen(true)
       }}
     >
@@ -218,12 +183,19 @@ export function ExecutePlan({
               </DialogTitle>
               <DialogDescription>
                 {t(
-                  'planner.execute.planDescription',
-                  'Opens a coordinator agent terminal that runs the plan’s tasks on the worker model.'
+                  'planner.execute.agentsDescription',
+                  'Opens a coordinator agent terminal that runs the plan’s tasks. Send saves these agents as the plan’s defaults.'
                 )}
               </DialogDescription>
             </DialogHeader>
-            <ExecuteModelFields models={models} orcaModels={orcaModels} choose={choose} />
+            <DefaultAgentFields
+              {...agentsOf(models)}
+              required
+              disabled={running}
+              onChange={({ coordinator, worker }) =>
+                choose(executeModelsOf({ coordinator, worker }, models))
+              }
+            />
             {modelsError ? <DialogError>{modelsError}</DialogError> : null}
             <details className="rounded-md border border-border p-2">
               <summary className="cursor-pointer text-xs font-medium">

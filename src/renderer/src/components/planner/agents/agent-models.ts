@@ -5,19 +5,6 @@ export function agentOfModel(models: OrcaModels | undefined, modelId: string): s
   return models?.agents.find((a) => a.models.some((m) => m.id === modelId))?.id
 }
 
-/** Like `agentOfModel`, but knows by its prefix a model the catalog does not list, as the engine does. */
-export function agentOfPlanModel(
-  models: OrcaModels | undefined,
-  modelId: string
-): string | undefined {
-  const byPrefix = modelId.startsWith('claude-')
-    ? 'claude'
-    : /^(gpt|codex)-/.test(modelId)
-      ? 'codex'
-      : undefined
-  return agentOfModel(models, modelId) ?? byPrefix
-}
-
 /** Swaps a model the catalog does not list for the catalog's first model; an empty catalog keeps the choice. */
 export function withCatalogModels<T extends { coordinator: string; worker: string }>(
   chosen: T,

@@ -43,9 +43,14 @@ export function listOrcaModels(project?: string): Promise<OrcaModels> {
 }
 
 export const OrcaAdapter: OrcaOrchestrationPort = {
-  async startCoordinator(prompt: string, target: OrcaTarget, model: string): Promise<void> {
+  async startCoordinator(
+    prompt: string,
+    target: OrcaTarget,
+    model: string,
+    effort?: string
+  ): Promise<void> {
     try {
-      await window.api.planner.orca.startCoordinator(prompt, target, model)
+      await window.api.planner.orca.startCoordinator(prompt, target, model, effort)
     } catch (error) {
       throw new OrcaCallFailed(reasonOf(error), error)
     }

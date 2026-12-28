@@ -37009,7 +37009,6 @@
       "cancelTargets": "Cancel",
       "close": "Close",
       "continue": "Continue",
-      "coordinatorModel": "Coordinator model",
       "coordinatorStarted": "Coordinator started.",
       "instructionsError": "Cannot read instructions: {{value0}}",
       "nothingToRun": "Nothing is ready to execute.",
@@ -37024,7 +37023,7 @@
       "title": "Execute {{value0}}",
       "workerModel": "Worker model",
       "planButton": "Execute plan",
-      "planDescription": "Opens a coordinator agent terminal that runs the plan’s tasks on the worker model."
+      "agentsDescription": "Opens a coordinator agent terminal that runs the plan’s tasks. Send saves these agents as the plan’s defaults."
     },
     "import": {
       "checkWorker": "Check the worker in the Orca workspace.",

@@ -9,6 +9,7 @@ import {
   toInstructions,
   validTargetValue
 } from './execute'
+import { agentsOf, planAgentFlags, type PlanAgents } from './plan-agents'
 
 export type ExecuteResult =
   | { status: 'started' }
@@ -38,11 +39,12 @@ async function resolveRepo(
   return repo
 }
 
-/** Opens the coordinator terminal only: the coordinator creates its Run and dispatches every step with `--run`. Failures come back as a result. */
+/** Saves the chosen agents as the plan's defaults, then opens the coordinator terminal: the coordinator creates its Run and dispatches every step with `--run`. Failures come back as a result. */
 export async function executePlan(
   planId: string,
   ports: ExecutePorts,
-  models: ExecuteModels
+  models: ExecuteModels,
+  saved: PlanAgents
 ): Promise<ExecuteResult> {
   try {
     const instructions = toInstructions(
@@ -62,6 +64,10 @@ export async function executePlan(
     if (repo === undefined) {
       return { status: 'cancelled' }
     }
+    const flags = planAgentFlags(saved, agentsOf(models))
+    if (flags.length > 0) {
+      await ports.run<unknown>(['plan', 'edit', planId, ...flags, '--yes'])
+    }
     const target: OrcaTarget = {
       run: '',
       repo,
@@ -69,9 +75,10 @@ export async function executePlan(
       ...(models.effort ? { effort: models.effort } : {})
     }
     await ports.startCoordinator(
-      buildCoordinatorPrompt({ plan: planId, models, steps }),
+      buildCoordinatorPrompt(planId),
       target,
-      models.coordinator
+      models.coordinator,
+      models.coordinatorEffort
     )
     return { status: 'started' }
   } catch (error) {

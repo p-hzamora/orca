@@ -13,7 +13,8 @@ import {
 } from '../../runtime/rpc/methods/eager-rpc-method-registry'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../runtime/client/desktop-renderer-runtime-capabilities'
 import { isRecord, isStringList } from '#shared/planner/planner-guards'
-import { agentOfModel, coordinatorSession } from './planner-dispatch'
+import { agentOfModel } from '#shared/planner/model-agent'
+import { coordinatorSession } from './planner-dispatch'
 
 function installedAgentIds(reply: unknown): string[] {
   return isRecord(reply) && isStringList(reply.agents) ? reply.agents : []
@@ -157,7 +158,8 @@ export async function startOrcaCoordinator(
   models: OrcaModels,
   prompt: string,
   target: OrcaTarget,
-  model: string
+  model: string,
+  effort?: string
 ): Promise<void> {
   const agent = agentOfModel(models, model)
   if (agent === undefined) {
@@ -166,6 +168,6 @@ export async function startOrcaCoordinator(
   await call(
     runtime,
     'terminal.createAgentSession',
-    coordinatorSession(prompt, target, model, agent, newOperationId())
+    coordinatorSession(prompt, target, { model, effort }, agent, newOperationId())
   )
 }

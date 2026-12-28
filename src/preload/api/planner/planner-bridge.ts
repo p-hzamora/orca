@@ -18,8 +18,8 @@ export const plannerApi: PlannerApi = {
   readAttachment: (path) => ipcRenderer.invoke(C.readAttachment, path),
   orca: {
     models: (project) => ipcRenderer.invoke(C.orcaModels, project),
-    startCoordinator: (prompt, target, model) =>
-      ipcRenderer.invoke(C.orcaStartCoordinator, prompt, target, model),
+    startCoordinator: (prompt, target, model, effort) =>
+      ipcRenderer.invoke(C.orcaStartCoordinator, prompt, target, model, effort),
     readConfig: (project) => ipcRenderer.invoke(C.orcaConfigRead, project),
     saveConfig: (v, project) => ipcRenderer.invoke(C.orcaConfigSave, v, project)
   },

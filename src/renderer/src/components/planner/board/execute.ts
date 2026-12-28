@@ -1,6 +1,6 @@
 /** Execute a task in Orca: domain rules and the coordinator prompt. Pure, no I/O. */
 import type { Worker } from '#shared/planner/planner-types'
-import type { ExecuteModels, TargetConfig, TargetKey } from '#shared/planner/planner-ports'
+import type { TargetConfig, TargetKey } from '#shared/planner/planner-ports'
 import { isRecord } from '#shared/planner/planner-guards'
 
 export type InstructionStep = {
@@ -118,21 +118,12 @@ export function coordinatorSteps(i: Instructions): InstructionStep[] {
   return i.actions.filter((s) => s.kind === 'decide' || s.kind === 'approve')
 }
 
-/** The message the coordinator terminal starts with: it creates the Run and dispatches on the worker model. */
-export function buildCoordinatorPrompt(options: {
-  plan: string
-  models: ExecuteModels
-  steps: readonly InstructionStep[]
-}): string {
-  const { plan, models, steps } = options
-  const effort = models.effort
-    ? ` Pass --effort ${models.effort} with every dispatch.`
-    : steps.some((s) => s.worker?.effort)
-      ? ' Pass --effort when a step declares one.'
-      : ''
+/** The message the coordinator terminal starts with. The plan chooses each step's agent, so it names no model. */
+export function buildCoordinatorPrompt(plan: string): string {
   return (
     `/orca-planner run plan ${plan} to the end. First create your own Orca run, ` +
-    `then dispatch every ready step to Orca workers with --model ${models.worker}.${effort} ` +
+    'then dispatch every ready step to Orca workers with the command its instructions give. ' +
+    'Keep its --model and --effort as printed: they are the step’s own agent or the plan’s default. ' +
     'Record each outcome, resolve decisions, and repeat instructions until every task is done.'
   )
 }

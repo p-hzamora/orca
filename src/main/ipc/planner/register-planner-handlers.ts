@@ -137,9 +137,10 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
   handle(C.orcaModels, async (project) =>
     listOrcaModels(runtime, optionalProject(project) ?? (await readPlannerSettings()).projectFolder)
   )
-  handle(C.orcaStartCoordinator, async (prompt, target, model) => {
+  handle(C.orcaStartCoordinator, async (prompt, target, model, effort) => {
     const checkedTarget = parseTarget(target)
     const checkedModel = requireString(model, 'model')
+    const checkedEffort = effort === undefined ? undefined : requireString(effort, 'effort')
     if (typeof prompt !== 'string' || prompt.trim() === '') {
       throw new Error('prompt must be a non-empty string.')
     }
@@ -148,7 +149,8 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
       await listOrcaModels(runtime, (await readPlannerSettings()).projectFolder),
       prompt,
       checkedTarget,
-      checkedModel
+      checkedModel,
+      checkedEffort
     )
   })
   handle(C.orcaConfigRead, (project): Promise<TargetConfig> =>

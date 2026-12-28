@@ -5,18 +5,20 @@ import { insideOrca, listOrcaModels, OrcaAdapter } from '../lib/orca'
 import { OrcaConfigAdapter } from '../lib/orca-config'
 import { run } from '../lib/planner-client'
 import { executePlan, type ExecuteResult } from './execute-flow'
+import type { PlanAgents } from './plan-agents'
 
 export type PlannerFlows = {
   execute(options: {
     planId: string
     models: ExecuteModels
+    saved: PlanAgents
     askTargets: TargetPrompterPort['askTargets']
   }): Promise<ExecuteResult>
   orca: { inside(): Promise<boolean>; models(): Promise<OrcaModels> }
 }
 
 export const plannerFlows: PlannerFlows = {
-  execute: ({ planId, models, askTargets }) =>
-    executePlan(planId, { run, askTargets, ...OrcaAdapter, ...OrcaConfigAdapter }, models),
+  execute: ({ planId, models, saved, askTargets }) =>
+    executePlan(planId, { run, askTargets, ...OrcaAdapter, ...OrcaConfigAdapter }, models, saved),
   orca: { inside: insideOrca, models: listOrcaModels }
 }

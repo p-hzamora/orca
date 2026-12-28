@@ -1,24 +1,21 @@
-/** Pure helpers for the coordinator start: which agent runs a model, and the agent-session parameters. */
-import type { OrcaModels } from '#shared/planner/planner-channels'
+/** The agent-session parameters of a coordinator start. */
+import type { AgentLaunchPreferences } from '#shared/agent-session/lifecycle/operations/agent-session-host-authority'
 import type { OrcaTarget } from '#shared/planner/planner-ports'
-
-export function agentOfModel(models: OrcaModels, model: string): string | undefined {
-  return models.agents.find((a) => a.models.some((m) => m.id === model))?.id
-}
 
 export function coordinatorSession(
   prompt: string,
   target: OrcaTarget,
-  model: string,
+  { model, effort }: { model: string; effort: string | undefined },
   agent: string,
   clientOperationId: string
 ): Record<string, unknown> {
+  const launchPreferences: AgentLaunchPreferences = { model, ...(effort ? { effort } : {}) }
   return {
     clientOperationId,
     worktree: `path:${target.repo}`,
     agent,
     prompt,
-    launchPreferences: { model },
+    launchPreferences,
     presentation: 'background'
   }
 }

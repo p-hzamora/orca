@@ -11,7 +11,8 @@ export type OrcaTarget = {
 export type ExecuteModels = {
   readonly coordinator: string
   readonly worker: string
-  /** The worker's effort for this run only; not remembered. */
+  /** Efforts are stored in the plan, not with the remembered models. */
+  readonly coordinatorEffort?: string
   readonly effort?: string
 }
 export type TargetKey = 'repo' | 'model'
@@ -23,7 +24,12 @@ export type Run = <T>(
 ) => Promise<T>
 
 export type OrcaOrchestrationPort = {
-  startCoordinator(prompt: string, target: OrcaTarget, coordinatorModel: string): Promise<void>
+  startCoordinator(
+    prompt: string,
+    target: OrcaTarget,
+    coordinatorModel: string,
+    coordinatorEffort?: string
+  ): Promise<void>
 }
 
 export type OrcaConfigPort = {

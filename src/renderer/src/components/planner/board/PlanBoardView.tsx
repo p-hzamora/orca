@@ -106,6 +106,10 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
                 <ExecutePlan
                   key={selectedPlanId}
                   planId={selectedPlanId}
+                  agents={{
+                    coordinator: summary?.coordinator ?? null,
+                    worker: summary?.worker ?? null
+                  }}
                   instructions={parsed.instructions}
                   instructionsError={parsed.error ?? rawInstructions.error?.message}
                   flows={plannerFlows}

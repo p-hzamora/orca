@@ -1,9 +1,9 @@
 import { useId } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { agentOfModel } from '#shared/planner/model-agent'
 import type { OrcaModels } from '#shared/planner/planner-channels'
 import type { Worker } from '#shared/planner/planner-types'
 import { useOrcaModels } from '../lib/use-orca-models'
-import { agentOfPlanModel } from './agent-models'
 import { WorkerPicker } from './WorkerPicker'
 
 function AgentField({
@@ -28,7 +28,7 @@ function AgentField({
         required={required}
         emptyLabel={model ?? t('planner.agents.projectDefault', 'Project default')}
         value={{
-          worker: model ? (agentOfPlanModel(models, model) ?? null) : null,
+          worker: model ? (agentOfModel(models, model) ?? null) : null,
           model,
           effort: value?.effort ?? null
         }}

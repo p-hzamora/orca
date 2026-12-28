@@ -108,7 +108,12 @@ export type PlannerApiShape = {
   setLinkMode(req: SetLinkModeRequest): Promise<SetLinkModeReply>
   orca: {
     models(project?: string): Promise<OrcaModels>
-    startCoordinator(prompt: string, target: OrcaTarget, model: string): Promise<void>
+    startCoordinator(
+      prompt: string,
+      target: OrcaTarget,
+      model: string,
+      effort?: string
+    ): Promise<void>
     readConfig(project?: string): Promise<TargetConfig>
     saveConfig(v: Required<TargetConfig>, project?: string): Promise<void>
   }
