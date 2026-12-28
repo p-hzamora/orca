@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { translate } from '@/i18n/i18n'
 import type { ExecuteModels, ExecutePorts, OrcaTarget } from '#shared/planner/planner-ports'
 import {
@@ -14,10 +15,6 @@ export type ExecuteResult =
   | { status: 'started' }
   | { status: 'cancelled' }
   | { status: 'failed'; message: string }
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
 
 async function resolveRepo(
   ports: ExecutePorts,
@@ -81,6 +78,6 @@ export async function executeTask(
     )
     return { status: 'started' }
   } catch (error) {
-    return { status: 'failed', message: messageOf(error) }
+    return { status: 'failed', message: errorMessage(error) }
   }
 }

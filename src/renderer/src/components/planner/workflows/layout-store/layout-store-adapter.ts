@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { toastError } from '../../lib/toasts'
 import { createLayoutStore, type LayoutPort, type LayoutStore } from './layout-store'
 
@@ -15,6 +16,6 @@ export const appLayoutStore: LayoutStore = createLayoutStore(layoutPort, {
       return
     }
     warned = true
-    toastError({ code: 'layout', message: error instanceof Error ? error.message : String(error) })
+    toastError({ code: 'layout', message: errorMessage(error) })
   }
 })

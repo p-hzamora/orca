@@ -1,4 +1,5 @@
 /** Runs the external `orca-planner` CLI with an argument array (never a shell) and returns its JSON envelope. */
+import { errorMessage } from '#shared/errors/error-message'
 import { runProcess } from '@orca/process-host'
 import { app } from 'electron'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -82,7 +83,7 @@ async function exec(
     return {
       stdout: '',
       stderr: '',
-      failure: error instanceof Error ? error.message : String(error)
+      failure: errorMessage(error)
     }
   }
 }

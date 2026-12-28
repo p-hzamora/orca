@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { useId, useMemo, useState, useTransition } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -79,7 +80,7 @@ export function PlannerBoardView({
         ? { instructions: instructionsForTask(toInstructions(rawInstructions.data), task.id) }
         : {}
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) }
+      return { error: errorMessage(error) }
     }
   }, [rawInstructions.data, task])
   const openCard: Card | undefined = view.all.find((c) => c.key === openKey)

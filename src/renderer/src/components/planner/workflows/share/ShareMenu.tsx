@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { Copy, FileImage, FileText, PenTool, Share2 } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -48,7 +49,7 @@ export function ShareMenu(props: ShareMenuProps): React.JSX.Element {
     toastError({
       code: 'SHARE',
       message: what,
-      next_steps: [error instanceof Error ? error.message : String(error)]
+      next_steps: [errorMessage(error)]
     })
 
   const svgNow = (): string | null => {
