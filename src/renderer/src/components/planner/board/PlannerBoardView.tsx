@@ -7,6 +7,7 @@ import { toastOk } from '../lib/toasts'
 import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { COLUMNS, nextUp, progress, type Card, type NextAction } from './board'
 import { BoardColumn } from './BoardColumn'
+import { BoardLoadStatus } from './BoardLoadStatus'
 import { BoardToolbar } from './BoardToolbar'
 import { DeletePlanDialog } from './DeletePlanDialog'
 import { EditTaskDialog } from './EditTaskDialog'
@@ -130,26 +131,7 @@ export function PlannerBoardView({
         onGrouped={setGrouped}
         onNewTask={() => setCreating(true)}
       />
-      {loadError ? (
-        <div
-          role="alert"
-          className="flex flex-col gap-0.5 px-(--rail-page-gutter) py-3 text-xs text-destructive"
-        >
-          <p>{loadError.message}</p>
-          {(loadError.next_steps ?? []).map((step) => (
-            <p key={step} className="text-muted-foreground">
-              {step}
-            </p>
-          ))}
-        </div>
-      ) : null}
-      {firstLoad ? (
-        <div role="status" className="flex flex-col gap-2 px-(--rail-page-gutter) py-4">
-          <div className="h-4 w-48 animate-pulse rounded bg-muted/70" />
-          <div className="h-3 w-80 animate-pulse rounded bg-muted/50" />
-          <span className="sr-only">{t('planner.board.loading', 'Loading tasks')}</span>
-        </div>
-      ) : null}
+      <BoardLoadStatus error={loadError} loading={firstLoad} />
       {list.data !== undefined && tasks.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3">
           <PlannerPanelEmpty

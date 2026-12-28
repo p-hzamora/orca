@@ -83,6 +83,69 @@ function ModelMenu({
   )
 }
 
+/** The coordinator and worker models a run uses, and the worker's effort. */
+function ExecuteModelFields({
+  models,
+  orcaModels,
+  running,
+  choose,
+  setModels
+}: {
+  models: ExecuteModels
+  orcaModels: OrcaModels | undefined
+  running: boolean
+  choose: (next: ExecuteModels) => void
+  setModels: (next: ExecuteModels) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const ids = useId()
+  const workerAgent = agentOfModel(orcaModels, models.worker)
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor={`${ids}-coordinator`}>
+          {t('planner.execute.coordinatorModel', 'Coordinator model')}
+        </Label>
+        <ModelMenu
+          id={`${ids}-coordinator`}
+          value={models.coordinator}
+          models={orcaModels}
+          disabled={running}
+          onChange={(coordinator) => choose({ ...models, coordinator })}
+        />
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor={`${ids}-worker`}>{t('planner.execute.workerModel', 'Worker model')}</Label>
+        <ModelMenu
+          id={`${ids}-worker`}
+          value={models.worker}
+          models={orcaModels}
+          disabled={running}
+          onChange={(worker) => choose({ coordinator: models.coordinator, worker })}
+        />
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Label htmlFor={`${ids}-effort`}>{t('planner.execute.effort', 'Worker effort')}</Label>
+        <EffortSelect
+          id={`${ids}-effort`}
+          models={orcaModels}
+          worker={workerAgent}
+          model={models.worker}
+          disabled={running}
+          value={models.effort ?? null}
+          onChange={(effort) =>
+            setModels(
+              effort === null
+                ? { coordinator: models.coordinator, worker: models.worker }
+                : { ...models, effort }
+            )
+          }
+        />
+      </div>
+    </div>
+  )
+}
+
 export function ExecuteTask({
   task,
   planId,
@@ -99,7 +162,6 @@ export function ExecuteTask({
   onFinished: () => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const ids = useId()
   const [open, setOpen] = useState(false)
   const [running, setRunning] = useState(false)
   const [asking, setAsking] = useState<Asking | null>(null)
@@ -138,7 +200,6 @@ export function ExecuteTask({
 
   const block = executeBlockReason({ inOrca, instructions, planFound: planId !== null })
   const disabled = instructions === undefined || block !== null
-  const workerAgent = agentOfModel(orcaModels, models.worker)
   const prompt = buildCoordinatorPrompt({
     task: task.id,
     plan: planId ?? '',
@@ -230,52 +291,13 @@ export function ExecuteTask({
                 )}
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor={`${ids}-coordinator`}>
-                  {t('planner.execute.coordinatorModel', 'Coordinator model')}
-                </Label>
-                <ModelMenu
-                  id={`${ids}-coordinator`}
-                  value={models.coordinator}
-                  models={orcaModels}
-                  disabled={running}
-                  onChange={(coordinator) => choose({ ...models, coordinator })}
-                />
-              </div>
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor={`${ids}-worker`}>
-                  {t('planner.execute.workerModel', 'Worker model')}
-                </Label>
-                <ModelMenu
-                  id={`${ids}-worker`}
-                  value={models.worker}
-                  models={orcaModels}
-                  disabled={running}
-                  onChange={(worker) => choose({ coordinator: models.coordinator, worker })}
-                />
-              </div>
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <Label htmlFor={`${ids}-effort`}>
-                  {t('planner.execute.effort', 'Worker effort')}
-                </Label>
-                <EffortSelect
-                  id={`${ids}-effort`}
-                  models={orcaModels}
-                  worker={workerAgent}
-                  model={models.worker}
-                  disabled={running}
-                  value={models.effort ?? null}
-                  onChange={(effort) =>
-                    setModels(
-                      effort === null
-                        ? { coordinator: models.coordinator, worker: models.worker }
-                        : { ...models, effort }
-                    )
-                  }
-                />
-              </div>
-            </div>
+            <ExecuteModelFields
+              models={models}
+              orcaModels={orcaModels}
+              running={running}
+              choose={choose}
+              setModels={setModels}
+            />
             {modelsError ? <DialogError>{modelsError}</DialogError> : null}
             <details className="rounded-md border border-border p-2">
               <summary className="cursor-pointer text-xs font-medium">
