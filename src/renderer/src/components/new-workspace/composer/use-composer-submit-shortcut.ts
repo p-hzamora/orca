@@ -3,14 +3,18 @@ import { shouldAllowComposerEnterSubmitTarget } from '@/lib/workspace/creation/n
 import { isScreenSubmitShortcut } from '@/lib/keyboard/screen-submit-shortcut'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 
-/** Submits the composer on the screen submit chord, unless a nested dialog owns input. */
-export function useComposerSubmitShortcut(input: {
+/** Creates from the composer's own fields on the screen submit chord. */
+export function useComposerSubmitShortcut({
+  composerRef,
+  createBlocked,
+  handleCreate,
+  nestedDialogOpen
+}: {
   composerRef: RefObject<HTMLDivElement | null>
-  createDisabled: boolean
+  createBlocked: boolean
+  handleCreate: () => void
   nestedDialogOpen: boolean
-  onSubmit: () => Promise<void>
 }): void {
-  const { composerRef, createDisabled, nestedDialogOpen, onSubmit } = input
   useEffect(() => {
     if (nestedDialogOpen) {
       // Nested dialogs own input; never submit the underlying composer through this capture handler.
@@ -22,15 +26,15 @@ export function useComposerSubmitShortcut(input: {
         !isScreenSubmitShortcut(event) ||
         !(event.target instanceof HTMLElement) ||
         !shouldAllowComposerEnterSubmitTarget(event.target, composerRef.current) ||
-        createDisabled ||
+        createBlocked ||
         composerRef.current?.hasAttribute('data-sparse-preset-editing')
       ) {
         return
       }
       event.preventDefault()
-      void onSubmit()
+      handleCreate()
     }
     addAppKeyListener('keydown', onKeyDown)
     return () => removeAppKeyListener('keydown', onKeyDown)
-  }, [composerRef, createDisabled, onSubmit, nestedDialogOpen])
+  }, [composerRef, createBlocked, handleCreate, nestedDialogOpen])
 }

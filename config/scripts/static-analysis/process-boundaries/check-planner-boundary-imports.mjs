@@ -1,8 +1,8 @@
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { collectProcessHostSources } from './check-process-host-imports.mjs'
-import { importTarget } from './check-compat-boundary-imports.mjs'
 import { collectModuleSpecifiers } from '../module-requests/static-module-specifiers.mjs'
+import { sourceImportPath } from '../../workspace/source-imports/source-import-path.mjs'
 import { isTestOnlySourcePath } from './test-only-source-path.mjs'
 
 // The policy these rules enforce is written in docs/development.md, "Planner frontend boundaries".
@@ -65,7 +65,7 @@ export function assessPlannerBoundaryImports(sources, specifiersFor = collectMod
       continue
     }
     for (const specifier of specifiersFor(file, contents)) {
-      const target = importTarget(file, specifier)
+      const target = sourceImportPath(file, specifier.replaceAll('\\', '/'))
         ?.replace(/\.[cm]?[jt]sx?$/, '')
         .replace(/\/$/, '')
       const reason = target ? plannerViolation(file, target) : null

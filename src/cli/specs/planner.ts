@@ -6,6 +6,11 @@ export const PLANNER_COMMAND_SPECS: CommandSpec[] = [
     path: ['planner'],
     argumentMode: 'passthrough',
     summary: 'Plan and coordinate verifiable work with the orca-planner engine',
+    rootHelp: {
+      section: 'Agents',
+      order: 1,
+      summary: 'Plan and coordinate verifiable work (orca-planner engine, needs uv)'
+    },
     usage: 'orca planner [orca-planner args...]',
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
