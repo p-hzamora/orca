@@ -9,13 +9,13 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { registerWindowCloseGuard } from '@/app-shell/shutdown/window-close-request-coordinator'
 import { DevLog } from './DevLog'
-import type { CliError } from '#shared/planner/planner-types'
 import { InstallEmptyState, type PlannerPathsDraft } from './InstallEmptyState'
 import { useDevMode } from './lib/dev-mode'
 import { hydrateSettingsCache } from './lib/settings-cache'
 import { onPlannerLanding, takePlannerLanding } from './lib/planner-landing'
 import { useStoreImport } from './lib/store-import'
-import { toastOk } from './lib/toasts'
+import { useImportHint } from './lib/use-import-hint'
+import { useStoreFolder } from './lib/use-store-folder'
 import { ImportStoreDialog } from './ui/ImportStoreDialog'
 import { StoreBar } from './ui/StoreBar'
 import { PLANNER_TABS, type PlannerTabId } from './planner-tabs'
@@ -25,16 +25,6 @@ import { DiscardChangesDialog } from './workflows/ui/DiscardChangesDialog'
 
 function isTabId(value: string): value is PlannerTabId {
   return PLANNER_TABS.some((tab) => tab.id === value)
-}
-
-/** Null on success, else the failure text. */
-async function writeStoreFolder(storeFolder: string | null): Promise<string | null> {
-  try {
-    await window.api.planner.settings.set({ storeFolder })
-    return null
-  } catch (failure) {
-    return String(failure)
-  }
 }
 
 export default function PlannerPage(): React.JSX.Element {
@@ -71,71 +61,10 @@ export default function PlannerPage(): React.JSX.Element {
   }
 
   const storeImport = useStoreImport(refetch)
-  const [storeBusy, setStoreBusy] = useState(false)
-  const [storeError, setStoreError] = useState<CliError | undefined>(undefined)
+  const { storeBusy, storeError, changeStore, resetStore } = useStoreFolder(refetch)
   const [importOpen, setImportOpen] = useState(false)
-  const [dismissed, setDismissed] = useState<string[] | undefined>(undefined)
-  const [imported, setImported] = useState(false)
   const storePath = info?.storePath ?? null
-  useEffect(() => {
-    let live = true
-    window.api.planner.settings
-      .get()
-      .then((settings) => live && setDismissed(settings.importDismissed))
-      .catch(() => undefined)
-    return () => {
-      live = false
-    }
-  }, [storePath])
-
-  const saveStore = async (storeFolder: string | null): Promise<void> => {
-    setStoreBusy(true)
-    setStoreError(undefined)
-    const failure = await writeStoreFolder(storeFolder)
-    if (failure === null) {
-      refetch()
-      toastOk(t('planner.store.changed', 'Plan store changed'))
-    } else {
-      setStoreError({ code: 'bridge_error', message: failure })
-    }
-    setStoreBusy(false)
-  }
-
-  const changeStore = async (): Promise<void> => {
-    if (!(await confirmDiscardPlannerChanges())) {
-      return
-    }
-    try {
-      const picked = await window.api.planner.pickFolder()
-      if (picked !== null) {
-        await saveStore(picked)
-      }
-    } catch (failure) {
-      setStoreError({ code: 'bridge_error', message: String(failure) })
-    }
-  }
-
-  const resetStore = async (): Promise<void> => {
-    if (await confirmDiscardPlannerChanges()) {
-      await saveStore(null)
-    }
-  }
-
-  const dismissHint = (): void => {
-    if (storePath === null) {
-      return
-    }
-    const next = [...(dismissed ?? []), storePath]
-    setDismissed(next)
-    window.api.planner.settings.set({ importDismissed: next }).catch(() => undefined)
-  }
-  const showHint =
-    ready &&
-    dismissed !== undefined &&
-    storePath !== null &&
-    !imported &&
-    !dismissed.includes(storePath)
-
+  const { showHint, dismissHint, setImported } = useImportHint(storePath, ready)
   return (
     <RailPage as="main" aria-label={t('planner.title', 'Planner')}>
       <Tabs

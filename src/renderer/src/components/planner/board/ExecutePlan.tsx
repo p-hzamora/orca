@@ -36,6 +36,57 @@ import type { PlannerFlows } from './flows'
 type Answer = Awaited<ReturnType<TargetPrompterPort['askTargets']>>
 type Asking = { missing: TargetKey[]; resolve: (answer: Answer) => void }
 
+/** The coordinator and worker models a run uses. */
+function ExecuteModelFields({
+  models,
+  orcaModels,
+  choose
+}: {
+  models: ExecuteModels
+  orcaModels: OrcaModels | undefined
+  choose: (next: ExecuteModels) => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const choiceOf = (model: string): WorkerChoice => ({
+    worker: agentOfModel(orcaModels, model) ?? null,
+    model,
+    effort: null
+  })
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-sm font-medium">
+          {t('planner.execute.coordinatorModel', 'Coordinator model')}
+        </span>
+        <WorkerPicker
+          required
+          emptyLabel={models.coordinator}
+          value={choiceOf(models.coordinator)}
+          onChange={({ model }) => model && choose({ ...models, coordinator: model })}
+        />
+      </div>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <span className="text-sm font-medium">
+          {t('planner.execute.workerModel', 'Worker model')}
+        </span>
+        <WorkerPicker
+          required
+          emptyLabel={models.worker}
+          value={{ ...choiceOf(models.worker), effort: models.effort ?? null }}
+          onChange={({ model, effort }) =>
+            model &&
+            choose({
+              coordinator: models.coordinator,
+              worker: model,
+              ...(effort ? { effort } : {})
+            })
+          }
+        />
+      </div>
+    </div>
+  )
+}
+
 export function ExecutePlan({
   planId,
   instructions,
@@ -88,11 +139,6 @@ export function ExecutePlan({
 
   const block = executeBlockReason({ inOrca, instructions })
   const disabled = instructions === undefined || block !== null
-  const choiceOf = (model: string): WorkerChoice => ({
-    worker: agentOfModel(orcaModels, model) ?? null,
-    model,
-    effort: null
-  })
   const prompt = buildCoordinatorPrompt({
     plan: planId,
     models,
@@ -177,37 +223,7 @@ export function ExecutePlan({
                 )}
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-sm font-medium">
-                  {t('planner.execute.coordinatorModel', 'Coordinator model')}
-                </span>
-                <WorkerPicker
-                  required
-                  emptyLabel={models.coordinator}
-                  value={choiceOf(models.coordinator)}
-                  onChange={({ model }) => model && choose({ ...models, coordinator: model })}
-                />
-              </div>
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <span className="text-sm font-medium">
-                  {t('planner.execute.workerModel', 'Worker model')}
-                </span>
-                <WorkerPicker
-                  required
-                  emptyLabel={models.worker}
-                  value={{ ...choiceOf(models.worker), effort: models.effort ?? null }}
-                  onChange={({ model, effort }) =>
-                    model &&
-                    choose({
-                      coordinator: models.coordinator,
-                      worker: model,
-                      ...(effort ? { effort } : {})
-                    })
-                  }
-                />
-              </div>
-            </div>
+            <ExecuteModelFields models={models} orcaModels={orcaModels} choose={choose} />
             {modelsError ? <DialogError>{modelsError}</DialogError> : null}
             <details className="rounded-md border border-border p-2">
               <summary className="cursor-pointer text-xs font-medium">
