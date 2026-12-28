@@ -12,13 +12,24 @@ export type PlannerFlows = {
     planId: string
     models: ExecuteModels
     saved: PlanAgents
+    projects: readonly string[]
     askTargets: TargetPrompterPort['askTargets']
   }): Promise<ExecuteResult>
   orca: { inside(): Promise<boolean>; models(): Promise<OrcaModels> }
 }
 
+async function configFolders(projects: readonly string[]): Promise<readonly string[]> {
+  if (projects.length > 0) {
+    return projects
+  }
+  const { projectFolder } = await window.api.planner.settings.get()
+  return projectFolder ? [projectFolder] : []
+}
+
 export const plannerFlows: PlannerFlows = {
-  execute: ({ planId, models, saved, askTargets }) =>
-    executePlan(planId, { run, askTargets, ...OrcaAdapter, ...OrcaConfigAdapter }, models, saved),
+  execute: async ({ planId, models, saved, projects, askTargets }) => {
+    const ports = { run, askTargets, ...OrcaAdapter, ...OrcaConfigAdapter }
+    return executePlan(planId, ports, models, saved, await configFolders(projects))
+  },
   orca: { inside: insideOrca, models: listOrcaModels }
 }

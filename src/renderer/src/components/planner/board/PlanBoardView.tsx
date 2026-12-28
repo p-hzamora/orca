@@ -34,6 +34,7 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
   const openPlanId = summary?.open ? summary.plan_id : null
 
   const cards = useMemo(() => planCards(plan, tasksInPlan), [plan, tasksInPlan])
+  const projects = useMemo(() => [...new Set(cards.flatMap((c) => c.project ?? []))], [cards])
   const links = useMemo(() => planLinksFromJson(plan?.links ?? []), [plan])
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase()
@@ -110,6 +111,7 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
                     coordinator: summary?.coordinator ?? null,
                     worker: summary?.worker ?? null
                   }}
+                  projects={projects}
                   instructions={parsed.instructions}
                   instructionsError={parsed.error ?? rawInstructions.error?.message}
                   flows={plannerFlows}

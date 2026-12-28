@@ -39,7 +39,7 @@ describe('[new] executePlan', () => {
   const saved = agentsOf(models)
   it('starts the coordinator without a model in its prompt, so a step keeps its own agent', async () => {
     const { p, argvs, started } = ports([step('intake'), step('contract')])
-    expect(await executePlan('demo', p, models, saved)).toEqual({ status: 'started' })
+    expect(await executePlan('demo', p, models, saved, ['/project'])).toEqual({ status: 'started' })
     expect(argvs.every((a) => a[0] === 'instructions')).toBe(true)
     expect(started).toHaveLength(1)
     expect(started[0]?.model).toBe('claude-opus-5-5')
@@ -48,7 +48,7 @@ describe('[new] executePlan', () => {
   it('saves changed agents to the plan before the coordinator starts', async () => {
     const { p, argvs, started } = ports([step('a')])
     const chosen = { ...models, coordinatorEffort: 'high', worker: 'gpt-6-luna', effort: 'low' }
-    expect(await executePlan('demo', p, chosen, saved)).toEqual({ status: 'started' })
+    expect(await executePlan('demo', p, chosen, saved, ['/project'])).toEqual({ status: 'started' })
     expect(argvs.at(-1)).toEqual([
       'plan',
       'edit',
@@ -66,7 +66,9 @@ describe('[new] executePlan', () => {
   it('cancel from the repository prompt launches nothing', async () => {
     const { p, started } = ports([step('a')])
     const noRepo: ExecutePorts = { ...p, readConfig: async () => ({}) }
-    expect(await executePlan('demo', noRepo, models, saved)).toEqual({ status: 'cancelled' })
+    expect(await executePlan('demo', noRepo, models, saved, ['/project'])).toEqual({
+      status: 'cancelled'
+    })
     expect(started).toEqual([])
   })
   it('coordinator launch failure is returned, not thrown', async () => {
@@ -77,7 +79,7 @@ describe('[new] executePlan', () => {
         throw new Error('no terminal')
       }
     }
-    expect(await executePlan('demo', bad, models, saved)).toEqual({
+    expect(await executePlan('demo', bad, models, saved, ['/project'])).toEqual({
       status: 'failed',
       message: 'no terminal'
     })

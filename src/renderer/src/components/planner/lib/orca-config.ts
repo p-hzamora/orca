@@ -19,10 +19,10 @@ export class ConfigWriteFailed extends OrcaConfigBridgeError {
   override readonly code = 'config_write_failed'
 }
 
-export async function readOrcaConfig(): Promise<TargetConfig> {
+export async function readOrcaConfig(project?: string): Promise<TargetConfig> {
   let body: { repo?: unknown; model?: unknown }
   try {
-    body = await window.api.planner.orca.readConfig()
+    body = await window.api.planner.orca.readConfig(project)
   } catch (error) {
     throw new ConfigReadFailed(errorMessage(error), 0)
   }
@@ -32,9 +32,9 @@ export async function readOrcaConfig(): Promise<TargetConfig> {
   }
 }
 
-export async function saveOrcaConfig(v: Required<TargetConfig>): Promise<void> {
+export async function saveOrcaConfig(v: Required<TargetConfig>, project?: string): Promise<void> {
   try {
-    await window.api.planner.orca.saveConfig({ repo: v.repo, model: v.model })
+    await window.api.planner.orca.saveConfig({ repo: v.repo, model: v.model }, project)
   } catch (error) {
     throw new ConfigWriteFailed(errorMessage(error), 0)
   }

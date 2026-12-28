@@ -33,13 +33,17 @@ export type OrcaOrchestrationPort = {
 }
 
 export type OrcaConfigPort = {
-  readConfig(): Promise<TargetConfig>
-  saveConfig(v: Required<TargetConfig>): Promise<void>
+  readConfig(project?: string): Promise<TargetConfig>
+  saveConfig(v: Required<TargetConfig>, project?: string): Promise<void>
 }
 
 export type TargetPrompterPort = {
   /** `null` = the user cancelled. */
-  askTargets(missing: TargetKey[]): Promise<(TargetConfig & { save: boolean }) | null>
+  askTargets(
+    missing: TargetKey[],
+    /** The project whose config can keep the answer; undefined when there is none. */
+    project: string | undefined
+  ): Promise<(TargetConfig & { save: boolean }) | null>
 }
 
 export type ExecutePorts = {

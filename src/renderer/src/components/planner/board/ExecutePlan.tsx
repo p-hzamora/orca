@@ -34,11 +34,16 @@ import type { PlannerFlows } from './flows'
 import { agentsOf, executeModelsOf, type PlanAgents } from './plan-agents'
 
 type Answer = Awaited<ReturnType<TargetPrompterPort['askTargets']>>
-type Asking = { missing: TargetKey[]; resolve: (answer: Answer) => void }
+type Asking = {
+  missing: TargetKey[]
+  project: string | undefined
+  resolve: (answer: Answer) => void
+}
 
 export function ExecutePlan({
   planId,
   agents,
+  projects,
   instructions,
   instructionsError,
   flows,
@@ -47,6 +52,8 @@ export function ExecutePlan({
   planId: string
   /** The plan's stored default agents. */
   agents: PlanAgents
+  /** The project folders of the plan's tasks, in plan order. */
+  projects: readonly string[]
   instructions: Instructions | undefined
   instructionsError: string | undefined
   flows: PlannerFlows
@@ -115,12 +122,13 @@ export function ExecutePlan({
   const send = async (): Promise<void> => {
     setRunning(true)
     setResult(null)
-    const askTargets: TargetPrompterPort['askTargets'] = (missing) =>
-      new Promise((resolve) => setAsking({ missing, resolve }))
+    const askTargets: TargetPrompterPort['askTargets'] = (missing, project) =>
+      new Promise((resolve) => setAsking({ missing, project, resolve }))
     const reply = await flows.execute({
       planId,
       models,
       saved: agents,
+      projects,
       askTargets
     })
     setAsking(null)
@@ -275,12 +283,18 @@ function TargetsForm({
           />
         </div>
       ))}
-      <div className="flex items-center gap-2">
-        <Checkbox id={`${ids}-save`} checked={save} onCheckedChange={(v) => setSave(v === true)} />
-        <Label htmlFor={`${ids}-save`} variant="control">
-          {t('planner.execute.saveConfig', 'Save to config')}
-        </Label>
-      </div>
+      {asking.project ? (
+        <div className="flex items-center gap-2" title={asking.project}>
+          <Checkbox
+            id={`${ids}-save`}
+            checked={save}
+            onCheckedChange={(v) => setSave(v === true)}
+          />
+          <Label htmlFor={`${ids}-save`} variant="control">
+            {t('planner.execute.saveConfig', 'Save to config')}
+          </Label>
+        </div>
+      ) : null}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" size="sm" onClick={() => finish(null)}>
           {t('planner.execute.cancelTargets', 'Cancel')}

@@ -1,6 +1,11 @@
 import { errorMessage } from '#shared/errors/error-message'
 import { translate } from '@/i18n/i18n'
-import type { ExecuteModels, ExecutePorts, OrcaTarget } from '#shared/planner/planner-ports'
+import type {
+  ExecuteModels,
+  ExecutePorts,
+  OrcaTarget,
+  TargetConfig
+} from '#shared/planner/planner-ports'
 import {
   buildCoordinatorPrompt,
   coordinatorSteps,
@@ -16,21 +21,36 @@ export type ExecuteResult =
   | { status: 'cancelled' }
   | { status: 'failed'; message: string }
 
+/** The first project that names a repository decides where the coordinator opens. */
+async function readTargets(
+  ports: ExecutePorts,
+  projects: readonly string[]
+): Promise<TargetConfig> {
+  for (const project of projects) {
+    const cfg = await ports.readConfig(project)
+    if (cfg.repo) {
+      return cfg
+    }
+  }
+  return {}
+}
+
 async function resolveRepo(
   ports: ExecutePorts,
-  models: ExecuteModels
+  models: ExecuteModels,
+  projects: readonly string[]
 ): Promise<string | undefined> {
-  const cfg = await ports.readConfig()
+  const cfg = await readTargets(ports, projects)
   let repo = cfg.repo
   const missing = missingTargets(cfg)
   if (missing.length > 0) {
-    const answer = await ports.askTargets(missing)
+    const answer = await ports.askTargets(missing, projects[0])
     if (answer === null) {
       return undefined
     }
     repo = answer.repo ?? repo
     if (answer.save && repo && validTargetValue(repo) && validTargetValue(models.worker)) {
-      await ports.saveConfig({ repo, model: models.worker })
+      await ports.saveConfig({ repo, model: models.worker }, projects[0])
     }
   }
   if (!repo || !validTargetValue(repo)) {
@@ -44,7 +64,9 @@ export async function executePlan(
   planId: string,
   ports: ExecutePorts,
   models: ExecuteModels,
-  saved: PlanAgents
+  saved: PlanAgents,
+  /** The project folders of the plan's tasks, else the page's default folder. */
+  projects: readonly string[]
 ): Promise<ExecuteResult> {
   try {
     const instructions = toInstructions(
@@ -60,7 +82,7 @@ export async function executePlan(
     if (!validTargetValue(models.worker)) {
       throw new Error('Worker model is invalid.')
     }
-    const repo = await resolveRepo(ports, models)
+    const repo = await resolveRepo(ports, models, projects)
     if (repo === undefined) {
       return { status: 'cancelled' }
     }
