@@ -7,9 +7,9 @@ import type {
   StoreImportMode,
   StoreImportReply,
   StoreImportResult
-} from '../../../shared/planner/planner-channels'
-import { isRecord } from '../../../shared/planner/planner-guards'
-import type { CliError } from '../../../shared/planner/planner-types'
+} from '#shared/planner/planner-channels'
+import { isRecord } from '#shared/planner/planner-guards'
+import type { CliError } from '#shared/planner/planner-types'
 import { runCheckedPlannerCli } from './planner-cli'
 
 const IMPORT_MODES: ReadonlySet<string> = new Set(['preview', 'apply', 'apply-skip-clashes'])

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Plan, TaskSummary } from '../../../../../shared/planner/planner-types'
+import type { Plan, TaskSummary } from '#shared/planner/planner-types'
 import { planCards } from './plan-board'
 
 const summary = (id: string, ready: string[]): TaskSummary => ({

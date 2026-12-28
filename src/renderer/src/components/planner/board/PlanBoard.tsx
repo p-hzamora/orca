@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useMemo } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { PlanLink } from '../../../../../shared/planner/plan-link-mode'
+import type { PlanLink } from '#shared/planner/plan-link-mode'
 import { buildLinkView } from '../domain/link-view'
 import { PlanGraphBoundary } from '../ui/PlanGraphBoundary'
 import { COLUMNS, type ColumnSpec } from './board'

@@ -1,10 +1,5 @@
 /** Where each task of a plan sits on the plan board, from `plan show` and `task list`. Pure, no I/O. */
-import type {
-  Plan,
-  PlanTask,
-  StepStatus,
-  TaskSummary
-} from '../../../../../shared/planner/planner-types'
+import type { Plan, PlanTask, StepStatus, TaskSummary } from '#shared/planner/planner-types'
 import type { Column } from './board'
 
 export type PlanCard = {

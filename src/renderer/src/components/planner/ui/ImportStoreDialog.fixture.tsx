@@ -1,5 +1,5 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
-import type { StoreImportResult } from '../../../../../shared/planner/planner-channels'
+import type { StoreImportResult } from '#shared/planner/planner-channels'
 import { ImportStoreDialog } from './ImportStoreDialog'
 
 const noop = (): void => {}

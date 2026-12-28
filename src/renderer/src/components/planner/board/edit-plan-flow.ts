@@ -3,9 +3,9 @@ import {
   parsePlanEditResult,
   type PlanEditRefusal,
   type PlanEditResult
-} from '../../../../../shared/planner/plan-edit'
-import type { PlanSummary } from '../../../../../shared/planner/plan-list'
-import type { CliError } from '../../../../../shared/planner/planner-types'
+} from '#shared/planner/plan-edit'
+import type { PlanSummary } from '#shared/planner/plan-list'
+import type { CliError } from '#shared/planner/planner-types'
 import { translate } from '@/i18n/i18n'
 import { toCliError } from '../lib/planner-client'
 import { malformedReply, type Run } from './delete-plan-flow'

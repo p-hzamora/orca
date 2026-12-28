@@ -1,5 +1,5 @@
 import { defineFixture } from '../../../component-fixtures/component-fixture'
-import type { PlanLink } from '../../../../../shared/planner/plan-link-mode'
+import type { PlanLink } from '#shared/planner/plan-link-mode'
 import { PlanBoard } from './PlanBoard'
 import type { PlanCard } from './plan-board'
 import { PlanHeader } from './PlanHeader'

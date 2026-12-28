@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { useTranslate } from '@/i18n/use-translate'
-import type { StoreImportResult } from '../../../../../shared/planner/planner-channels'
+import type { StoreImportResult } from '#shared/planner/planner-channels'
 import type { StoreImportState } from '../lib/store-import'
 import { projectLabel } from '../lib/project-label'
 

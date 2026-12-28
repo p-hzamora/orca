@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { PlanEditRefusal, PlanEditResult } from '../../../../../shared/planner/plan-edit'
-import type { PlanSummary } from '../../../../../shared/planner/plan-list'
+import type { PlanEditRefusal, PlanEditResult } from '#shared/planner/plan-edit'
+import type { PlanSummary } from '#shared/planner/plan-list'
 import { run } from '../lib/planner-client'
 import type { Run } from './delete-plan-flow'
 import { buildPlanEditArgv, editPlan, type EditPlanView, type PlanDraft } from './edit-plan-flow'

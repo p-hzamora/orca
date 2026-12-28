@@ -1,6 +1,6 @@
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
-import type { PlanSummary } from '../../../../../shared/planner/plan-list'
+import type { PlanSummary } from '#shared/planner/plan-list'
 import { EditPlanBody } from './edit-plan-view'
 import { NewPlanForm } from './NewPlanForm'
 import type { PlanCard } from './plan-board'

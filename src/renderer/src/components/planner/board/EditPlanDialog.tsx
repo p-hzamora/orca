@@ -1,6 +1,6 @@
 import { Dialog, DialogContent } from '@/components/ui/dialog'
-import type { PlanEditResult } from '../../../../../shared/planner/plan-edit'
-import type { PlanSummary } from '../../../../../shared/planner/plan-list'
+import type { PlanEditResult } from '#shared/planner/plan-edit'
+import type { PlanSummary } from '#shared/planner/plan-list'
 import { planEditState } from './edit-plan-flow'
 import { EditPlanBody } from './edit-plan-view'
 import type { PlanCard } from './plan-board'

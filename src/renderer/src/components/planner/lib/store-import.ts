@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from 'react'
-import type { StoreImportResult } from '../../../../../shared/planner/planner-channels'
-import type { CliError } from '../../../../../shared/planner/planner-types'
+import type { StoreImportResult } from '#shared/planner/planner-channels'
+import type { CliError } from '#shared/planner/planner-types'
 
 export type StoreImportState =
   | { kind: 'idle' }

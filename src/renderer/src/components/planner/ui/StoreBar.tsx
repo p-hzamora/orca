@@ -1,8 +1,8 @@
 import { useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { PlannerStoreOrigin } from '../../../../../shared/planner/planner-channels'
-import type { CliError } from '../../../../../shared/planner/planner-types'
+import type { PlannerStoreOrigin } from '#shared/planner/planner-channels'
+import type { CliError } from '#shared/planner/planner-types'
 
 /** The parent folders truncate first so the last segment stays visible; the whole path stays in the DOM. */
 function PathText({ path }: { path: string | null }): React.JSX.Element {

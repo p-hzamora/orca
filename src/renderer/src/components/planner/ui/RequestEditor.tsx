@@ -3,7 +3,7 @@ import { ImagePlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
-import { joinRequest, splitRequest } from '../../../../../shared/planner/request-images'
+import { joinRequest, splitRequest } from '#shared/planner/request-images'
 
 function Thumbnail({ path, onRemove }: { path: string; onRemove: () => void }): React.JSX.Element {
   const t = useTranslate()
