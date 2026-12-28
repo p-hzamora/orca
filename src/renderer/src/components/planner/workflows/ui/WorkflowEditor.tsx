@@ -18,6 +18,7 @@ import { useCanvasLayout } from '../model/use-canvas-layout'
 import { useCanvasView } from '../model/use-canvas-view'
 import { useDraftEdits } from '../model/use-draft-edits'
 import { useEditorDoc } from '../model/use-editor-doc'
+import { useElementSize } from '../model/use-element-size'
 import { useGuardedSwitch } from '../model/use-guarded-switch'
 import { useUndoShortcuts } from '../model/use-undo-shortcuts'
 import { useWorkflowIo } from '../model/use-workflow-io'
@@ -50,7 +51,8 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
   const { shown, fresh, allSteps, allWorkflows } = p
   const gaps = useMemo(() => (fresh ? [] : (shown?.incomplete_steps ?? [])), [fresh, shown])
 
-  const view = useCanvasView()
+  const [canvasBox, canvasSize] = useElementSize<HTMLDivElement>()
+  const view = useCanvasView(canvasSize)
   const { direction, terminalText, target, page } = view
   const [init] = useState(() =>
     initialDoc(shown, fresh, gaps, { direction, page, text: terminalText })
@@ -168,7 +170,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           workflows={allWorkflows.filter((w) => w.workflow.id !== draft?.id)}
           onAdd={(ref) => addStep(ref)}
         />
-        <div ref={view.canvasBox} className="relative min-h-80 min-w-0 flex-1">
+        <div ref={canvasBox} className="relative min-h-80 min-w-0 flex-1">
           {issues && issues.length > 0 && !problemsHidden ? (
             <ProblemsPanel
               issues={issues}
