@@ -15,6 +15,14 @@ const STORE_READS: ReadonlySet<string> = new Set([
 const MAX_AGE_MS = 60_000
 const STORAGE_TABLE = /^\s*(\[\s*["']?storage\b|["']?storage["']?\s*[.=])/m
 
+/** Environment that can move the plans, or the config that places them, away from Orca's own folder. */
+const STORE_OVERRIDES = [
+  'ORCA_PLANNER_STORE',
+  'ORCA_PLANNER_BACKEND',
+  'ORCA_PLANNER_ENV_FILE',
+  'ORCA_PLANNER_PROJECT'
+]
+
 type Entry = { stamp: string; at: number; reply: Promise<PlannerRunReply> }
 
 const entries = new Map<string, Entry>()
@@ -59,7 +67,7 @@ export async function plannerStoreStamp(
   cwd: string,
   env: NodeJS.ProcessEnv = process.env
 ): Promise<string | null> {
-  if (env.ORCA_PLANNER_STORE || env.ORCA_PLANNER_BACKEND) {
+  if (STORE_OVERRIDES.some((name) => env[name])) {
     return null
   }
   const config = path.join(cwd, '.orca-planner', 'config.toml')
