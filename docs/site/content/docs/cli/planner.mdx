@@ -1,6 +1,6 @@
 ---
 title: Orca planner
-description: Turn a detailed request into a plan of tasks and gates with orca planner, and run it with Orca workers. Needs uv, runs locally only in v1.
+description: Turn a detailed request into a plan of tasks and gates with orca planner, and run it with Orca workers. Runs locally only in v1.
 keywords:
   - orca planner
   - orca-planner
@@ -15,10 +15,12 @@ The command is a thin front door. `orca planner <args>` runs the bundled Python 
 
 ## Requirements
 
-- **[uv](https://docs.astral.sh/uv/)** on `PATH`. The engine is a Python project that `uv` installs and runs from its lockfile on first use, including a matching Python (3.12 or newer). Orca does not install `uv` for you.
-- A **bundled engine**: packaged Orca builds ship it as app resources, and a source checkout uses `src/cli/planner/engine`. If neither is found, Orca falls back to an `orca-planner` already on `PATH` (for example one installed with `uv tool install --editable <engine checkout>`; the engine is not published on PyPI).
+- **Packaged Orca** has everything: the engine and [uv](https://docs.astral.sh/uv/), the tool that runs it. The first run needs a network connection to download the engine's packages, and Python if this computer has no matching version.
+- **A source checkout** uses the engine in `src/cli/planner/engine` and needs `uv` on `PATH`.
 
-When `uv` is missing, `orca planner` prints install instructions and exits with code `127`.
+The engine is not published on PyPI, so do not install an `orca-planner` package from there. If Orca finds no engine of its own, it runs an `orca-planner` already on `PATH`, for example one installed from a checkout with `uv tool install --editable <engine checkout>`.
+
+When `uv` is missing, `orca planner` prints instructions and exits with code `127`.
 
 ## First plan
 
@@ -108,8 +110,8 @@ Plan and task IDs are one namespace per store. An ID that already exists with id
 - **No model calls from the engine.** The one exception is importing a workflow from a raster image, which needs the optional `vision` extra and an Anthropic API key.
 - **`orca start` needs a repo.** A coordinator workspace is a top-level worktree, so set `[orca] repo` in `.orca-planner/config.toml`.
 - **No mobile surface.** Use the desktop app or the CLI.
-- **`uv` is a hard dependency.** Offline machines need `uv` and the engine's wheels cached beforehand.
+- **The first run needs a network.** An offline machine needs Python and the engine's packages cached beforehand.
 
 ## GUI
 
-The desktop app has a Planner page that shows plans, tasks and gates and can hand a plan to a new workspace. It is experimental and off by default: turn on **Settings > Experimental > Planner**. It uses the same bundled engine as `orca planner`, so it needs `uv` too. The CLI works without it.
+The desktop app has a Planner page that shows plans, tasks and gates and can hand a plan to a new workspace. It is experimental and off by default: turn on **Settings > Experimental > Planner**. It uses the same bundled engine as `orca planner`, The CLI works without it.

@@ -1,0 +1,5 @@
+id: sign-off
+kind: approval
+description: A person accepts the reviewed change.
+prompt: |
+  Read the review report and the change. Approve it, or say what is missing.

@@ -1,0 +1,18 @@
+id: write-code
+kind: task
+description: Write the change the plan describes, with its tests.
+inputs:
+- change_plan
+outputs:
+- implementation
+prompt: |
+  Follow the plan and keep the change small. Add or update the tests for the cases it lists, then
+  run them. Record the branch and commit.
+
+  A review may have sent this step back. Its findings are not in this brief: run `task show` for
+  this task with `--json`, and read the `reason` of the review decision in `gates` and the
+  `review_report` in the latest attempt of the review step. Fix every must fix finding first.
+done_when:
+- every case in the plan works
+- the tests for the changed code pass
+- every finding of an earlier review is fixed or answered

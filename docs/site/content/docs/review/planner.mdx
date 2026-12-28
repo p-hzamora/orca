@@ -1,9 +1,9 @@
 ---
 title: Planner
-description: Open the Planner page from the Tasks header to work with the external orca-planner CLI, and see and change where plans are stored, and pick a project per task.
+description: Turn on the experimental Planner page to write workflows, create and run plans, follow their tasks and approve their steps.
 ---
 
-The Planner page is Orca's front end for the external `orca-planner` CLI. It has Workflows, Steps and Planner tabs, lists every plan in one Orca-wide plan store, and shows the CLI version and where the plans are stored.
+The Planner page is the desktop screen for [`orca planner`](/docs/cli/planner). Both use the planner engine that comes with Orca and the same plans. The page has Workflows, Steps and Planner tabs, and shows the engine version and where the plans are stored.
 
 ## Plans, tasks and steps
 
@@ -11,16 +11,14 @@ Work is organised as plan > task > step. A **plan** holds one or more **tasks** 
 
 ## Open the Planner
 
-1. Install the CLI so `orca-planner` is on your `PATH`: `uv tool install orca-planner`. Check it with `orca-planner --version`.
-1. Open the Tasks page and click **Planner** in the header, next to the project picker. The button appears for every task provider.
+1. Turn on **Settings > Experimental > Planner**. The page is experimental and off by default.
+1. Hover **Tasks** in the sidebar and click **Open the Planner**, or open the Tasks page and click **Planner** in its header.
 
-## If the CLI is missing
+There is nothing else to install. The first start needs a network connection, because it downloads the engine's packages, and Python if this computer has no matching version.
 
-The page shows "orca-planner is not installed" with the install command. Use the fields on that screen to set:
+## If the engine does not start
 
-- **CLI path**: the `orca-planner` executable. The default is `orca-planner`, found on `PATH`.
-
-Click **Save**, then **Try again**. The page no longer needs a project folder: it lists plans without one.
+The page says "The planner engine is missing" or "The planner engine did not start", with the reason. Check your connection and click **Try again**. To use another copy of the engine instead of the one in Orca, enter its **orca-planner path**, click **Save**, then **Try again**.
 
 ## Plan store
 
@@ -34,10 +32,10 @@ The **Plan store** bar at the top of the Planner tab shows **Location**, the fol
 Try it by hand with a throwaway store (the same commands the dialog runs):
 
 ```bash
-export ORCA_PLANNER_CENTRAL=1 ORCA_PLANNER_HOME=/tmp/demo-home
-orca-planner plan create demo request.md --no-hitl --yes   # from any folder; shows on the page
-orca-planner store import --from /path/to/project          # preview, writes nothing
-orca-planner store import --from /path/to/project --yes    # copy
+export ORCA_PLANNER_HOME=/tmp/demo-home
+orca planner plan create demo request.md --no-hitl --yes   # from any folder; shows on the page
+orca planner store import --from /path/to/project          # preview, writes nothing
+orca planner store import --from /path/to/project --yes    # copy
 ```
 
 ## Planner tab: the board
@@ -71,11 +69,11 @@ For tasks with sub-workflows, the **Instances** menu filters cards by instance p
 To check plan editing by hand with a throwaway store, run the commands the dialog runs, then reopen the plan on the board:
 
 ```bash
-orca-planner --store /tmp/demo-store plan create demo request.md --name "Demo" --description "first" --hitl --yes
-orca-planner --store /tmp/demo-store plan edit demo --description "second" --yes   # only this field changes
-orca-planner --store /tmp/demo-store plan edit demo --no-hitl --yes                # refused with task_started once a task has started
-orca-planner --store /tmp/demo-store plan edit demo --name "" --yes                # clears the name; lists show the ID again
-orca-planner --store /tmp/demo-store plan edit demo --yes                          # exits 2, invalid_usage: nothing to edit
+orca planner --store /tmp/demo-store plan create demo request.md --name "Demo" --description "first" --hitl --yes
+orca planner --store /tmp/demo-store plan edit demo --description "second" --yes   # only this field changes
+orca planner --store /tmp/demo-store plan edit demo --no-hitl --yes                # refused with task_started once a task has started
+orca planner --store /tmp/demo-store plan edit demo --name "" --yes                # clears the name; lists show the ID again
+orca planner --store /tmp/demo-store plan edit demo --yes                          # exits 2, invalid_usage: nothing to edit
 ```
 
 The dialog's logic (which flags it sends, how it classifies a refusal) is covered by `edit-plan-flow.test.ts` and `plan-edit.test.ts`; the dialog states are checked as fixture screenshots (`pnpm fixtures:shot`).
@@ -97,9 +95,9 @@ In the new workspace dialog, turn on **Set as Planner**, name the **Plan**, writ
 To try the CLI side without touching your real store, use a throwaway one:
 
 ```bash
-orca-planner --store /tmp/demo-store plan create demo request.md --no-hitl --yes
-orca-planner --store /tmp/demo-store plan show demo
-orca-planner --store /tmp/demo-store task list
+orca planner --store /tmp/demo-store plan create demo request.md --no-hitl --yes
+orca planner --store /tmp/demo-store plan show demo
+orca planner --store /tmp/demo-store task list
 ```
 
 ## Workflows tab

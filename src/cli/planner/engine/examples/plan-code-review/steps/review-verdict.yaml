@@ -1,0 +1,6 @@
+id: review-verdict
+kind: decision
+description: Send the change back to the coder or let it through.
+prompt: |
+  Read the review report. Choose changes when at least one finding must be fixed, and name those
+  findings in the reason. Choose passed when none is left.

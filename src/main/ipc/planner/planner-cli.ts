@@ -11,6 +11,7 @@ import {
   plannerUvProgram
 } from '../../../cli/planner/planner'
 import { plannerHomeEnv, plannerStorePath } from '../../../cli/planner/planner-home'
+import { isStoreRead, plannerStoreStamp, readThroughCache } from './planner-read-cache'
 import { checkCliRequest } from '#shared/planner/cli-allow-list'
 import { parseCliEnvelope, type CliEnvelope } from '#shared/planner/cli-envelope'
 import {
@@ -29,6 +30,8 @@ const DEFAULT_TIMEOUT_MS = 60_000
 const SETUP_TIMEOUT_MS = 10 * 60_000
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024
 
+type CheckedRequest = { argv: string[]; files: Record<string, FileEntry>; project?: string }
+
 type SpawnResult = { stdout: string; stderr: string; failure: string | null }
 
 function bridgeError(message: string): CliError {
@@ -42,11 +45,15 @@ const UV_GUIDANCE = [
   'or install uv yourself (https://docs.astral.sh/uv/) and try again.'
 ].join('\n')
 
+function hasCliOverride(settings: PlannerSettings): boolean {
+  const override = settings.cliPath.trim()
+  return override !== '' && override !== DEFAULT_PLANNER_CLI_PATH
+}
+
 /** An explicit cliPath wins; otherwise the engine bundled with `orca planner`, then `orca-planner` on PATH. */
 function resolveLaunch(settings: PlannerSettings, argv: string[]): Launch {
-  const override = settings.cliPath.trim()
-  if (override !== '' && override !== DEFAULT_PLANNER_CLI_PATH) {
-    return { command: override, args: argv, env: {} }
+  if (hasCliOverride(settings)) {
+    return { command: settings.cliPath.trim(), args: argv, env: {} }
   }
   const launch = buildPlannerLaunch(argv, findPlannerEngineDir(), app.isPackaged)
   return { command: launch.command, args: launch.args, env: launch.env }
@@ -104,12 +111,28 @@ export async function runPlannerCli(
   if (!checked.ok) {
     return { ok: false, error: checked.error, ms: Date.now() - started }
   }
-  return runCheckedPlannerCli(checked, settings, signal)
+  const read = (): Promise<PlannerRunReply> => runCheckedPlannerCli(checked, settings, signal)
+  const cached = signal ? null : await storeReadKey(checked, settings)
+  return cached ? readThroughCache(cached.key, cached.stamp, read) : read()
+}
+
+/** Where a read may be answered from memory, or null when it has to run. */
+async function storeReadKey(
+  checked: CheckedRequest,
+  settings: PlannerSettings
+): Promise<{ key: string; stamp: string } | null> {
+  if (!isStoreRead(checked.argv) || hasCliOverride(settings)) {
+    return null
+  }
+  const home = (await plannerHomeEnv(app.getPath('userData'))).ORCA_PLANNER_HOME
+  const cwd = checked.project ?? settings.projectFolder ?? process.cwd()
+  const stamp = home ? await plannerStoreStamp(home, cwd) : null
+  return stamp === null ? null : { key: JSON.stringify([home, cwd, checked]), stamp }
 }
 
 /** Runs argv the main process built itself (never renderer input), so the UI allow-list does not apply. */
 export async function runCheckedPlannerCli(
-  checked: { argv: string[]; files: Record<string, FileEntry>; project?: string },
+  checked: CheckedRequest,
   settings: PlannerSettings,
   signal?: AbortSignal
 ): Promise<PlannerRunReply> {
