@@ -74,6 +74,21 @@ export function waitsFor(plan: Pick<Plan, 'blocked' | 'order'>, taskId: string):
   return plan.order.filter((id) => found.has(id))
 }
 
+function started(planTask: PlanTask): boolean {
+  return Object.values(planTask.steps).some((s) => s.status !== 'pending' && s.status !== 'skipped')
+}
+
+/** The unfinished tasks linked into a task that has not started: `orca start` refuses it until they finish. */
+function startWaitsFor(plan: Plan, taskId: string): string[] {
+  const planTask = plan.tasks[taskId]
+  if (!planTask || planTask.finished || started(planTask)) {
+    return []
+  }
+  return plan.links
+    .filter((l) => l.to_task === taskId && !plan.tasks[l.from_task]?.finished)
+    .map((l) => l.from_task)
+}
+
 /**
  * The waits the plan has that no link records (tasks writing the same files run one at a time).
  * A wait already implied through another one is left out, so the graph shows only the chain.
@@ -106,15 +121,18 @@ export function planCards(plan: Plan | undefined, summaries: readonly TaskSummar
     const counts = statusCounts(summary, planTask)
     const total = Object.values(counts).reduce((a, b) => a + (b ?? 0), 0)
     const project = planTask?.project ?? summary?.project
+    const column = taskColumn(summary, planTask)
+    const startWaits = plan ? startWaitsFor(plan, id) : []
+    const waits = new Set(plan ? [...waitsFor(plan, id), ...startWaits] : [])
     return {
       id,
-      column: taskColumn(summary, planTask),
+      column: column === 'ready' && startWaits.length > 0 ? 'blocked' : column,
       request: summary?.request ?? '',
       workflow: planTask?.workflow ?? summary?.workflow ?? null,
       done: (counts.completed ?? 0) + (counts.skipped ?? 0),
       total,
       nextStep: planTask?.next_step ?? summary?.next_step ?? '',
-      waitsFor: plan ? waitsFor(plan, id) : [],
+      waitsFor: planIds.filter((other) => waits.has(other)),
       needsYou: summary?.waiting.length ?? 0,
       ...(project ? { project } : {})
     }
