@@ -1,7 +1,5 @@
 /** Where each step and gate of a task sits on the board, from `task show --json` alone. Pure, no I/O. */
 import type { Attempt, StepSpec, Gate, Task, Step, Worker } from '#shared/planner/planner-types'
-import type { OrcaModels } from '#shared/planner/planner-channels'
-import { agentOfModel } from '../agents/agent-models'
 
 export type Column = 'blocked' | 'ready' | 'running' | 'waiting' | 'failed' | 'done'
 
@@ -272,11 +270,6 @@ export function nextUp(task: Task): NextAction[] {
 
 export function workerLabel(worker: Worker | null | undefined): string | null {
   return [worker?.model, worker?.effort].filter(Boolean).join(' · ') || null
-}
-
-/** The agent that runs the declared model; null when nothing is declared or Orca does not list the model. */
-export function workerAgent(worker: Worker | null | undefined, models?: OrcaModels): string | null {
-  return worker?.model ? (agentOfModel(models, worker.model) ?? null) : null
 }
 
 /** The `orca dispatch` a coordinator would run for this step; only Orca knows the run and repository. */

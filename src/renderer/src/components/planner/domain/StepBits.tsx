@@ -15,11 +15,9 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type {
   Decider,
-  Kind,
   NodeKind,
   Profile,
   StepDefinition,
@@ -33,27 +31,12 @@ const KIND_TEXT: Record<NodeKind, string> = {
   workflow: 'text-foreground'
 }
 
-export const KINDS: readonly Kind[] = ['task', 'decision', 'approval']
-
 /** A sub-workflow's glyph is the predefined-process symbol: a box with a bar inside each side. */
 const GLYPH: Record<NodeKind, LucideIcon> = {
   task: Square,
   decision: Diamond,
   approval: Circle,
   workflow: Columns3
-}
-
-export function kindName(kind: NodeKind, t: Translate): string {
-  switch (kind) {
-    case 'task':
-      return t('planner.kind.step', 'Steps')
-    case 'decision':
-      return t('planner.kind.decision', 'Decisions')
-    case 'approval':
-      return t('planner.kind.approval', 'Approvals')
-    case 'workflow':
-      return t('planner.kind.workflow', 'Workflows')
-  }
 }
 
 export function KindIcon({

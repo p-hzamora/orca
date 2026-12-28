@@ -1,1 +1,1 @@
-export { setLinkModeInText, readLinksFromText } from '#shared/planner/plan-link-mode'
+export { setLinkModeInText } from '#shared/planner/plan-link-mode'

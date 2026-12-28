@@ -6,13 +6,6 @@ import type { OrcaOrchestrationPort, OrcaTarget } from '#shared/planner/planner-
 
 export type OrcaAvailability = { available: boolean; reason?: string }
 
-export class OrcaUnavailable extends Error {
-  readonly code = 'orca_unavailable'
-  constructor(reason?: string) {
-    super(reason ?? 'Orca is not available.')
-  }
-}
-
 export class OrcaCallFailed extends Error {
   readonly code = 'orca_call_failed'
   readonly cause?: unknown

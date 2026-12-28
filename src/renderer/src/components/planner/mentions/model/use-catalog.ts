@@ -34,10 +34,6 @@ export function fetchCatalog(): Promise<Loaded> {
   return pending
 }
 
-export function resetCatalogCache(): void {
-  pending = null
-}
-
 /** The installed skills and agents; `loading` until the request settles. */
 export function useCatalog(): { catalog: Catalog; status: CatalogStatus } {
   const [state, setState] = useState<{ catalog: Catalog; status: CatalogStatus }>({
