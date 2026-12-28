@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { Catalog } from '../../../../../../shared/planner/planner-types'
+import type { Catalog } from '#shared/planner/planner-types'
 
 export type CatalogStatus = 'loading' | 'ready' | 'unavailable'
 type Loaded = { catalog: Catalog; status: 'ready' | 'unavailable' }
@@ -34,10 +34,6 @@ export function fetchCatalog(project?: string): Promise<Loaded> {
       return unavailable()
     })
   return pending
-}
-
-export function resetCatalogCache(): void {
-  pending = null
 }
 
 /** The installed skills and agents; `loading` until the request settles. */

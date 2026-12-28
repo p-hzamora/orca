@@ -1,16 +1,16 @@
 /** IPC handlers of the planner feature: the allow-listed CLI channel, settings, catalog, layouts and the Orca bridge. */
 import { ipcMain } from 'electron'
-import { PLANNER_CHANNELS } from '../../../shared/planner/planner-channels'
+import { PLANNER_CHANNELS } from '#shared/planner/planner-channels'
 import type {
   PlannerInfo,
   PlannerRunReply,
   PlannerSettings
-} from '../../../shared/planner/planner-channels'
-import type { OrcaTarget, TargetConfig } from '../../../shared/planner/planner-ports'
-import type { Catalog } from '../../../shared/planner/planner-types'
+} from '#shared/planner/planner-channels'
+import type { OrcaTarget, TargetConfig } from '#shared/planner/planner-ports'
+import type { Catalog } from '#shared/planner/planner-types'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
-import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
-import { isRecord, isStringList, parseExecuteModels } from '../../../shared/planner/planner-guards'
+import { checkCliRequest } from '#shared/planner/cli-allow-list'
+import { isRecord, isStringList, parseExecuteModels } from '#shared/planner/planner-guards'
 import { readPlannerAttachment, savePlannerAttachment } from './planner-attachments'
 import { readCatalog } from './planner-catalog'
 import path from 'node:path'

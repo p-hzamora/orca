@@ -1,6 +1,6 @@
 // Kind: new (design 1). board.ts holds only BRIEF_HINT before the change.
 import { describe, expect, it } from 'vitest'
-import type { Task, Step } from '../../../../../shared/planner/planner-types'
+import type { Task, Step } from '#shared/planner/planner-types'
 import {
   cards,
   filterByInstance,

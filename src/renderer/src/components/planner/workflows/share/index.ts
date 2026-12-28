@@ -1,3 +1,2 @@
 export { ShareMenu } from './ShareMenu'
-export type { ShareMenuProps } from './ShareMenu'
-export type { Scene, SceneEdge, SceneNode } from './scene'
+export type { Scene, SceneNode } from './scene'

@@ -1,4 +1,4 @@
-import type { Workflow, WorkflowShow } from '../../../../../shared/planner/planner-types'
+import type { Workflow, WorkflowShow } from '#shared/planner/planner-types'
 import { useCli, type Query } from '../lib/use-cli'
 
 export type WorkflowCatalog = {

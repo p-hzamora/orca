@@ -1,4 +1,4 @@
-import type { OrcaModelEntry, OrcaModels } from '../../../../../shared/planner/planner-channels'
+import type { OrcaModelEntry, OrcaModels } from '#shared/planner/planner-channels'
 
 /** The models Orca lists for the agent `worker`; empty for an unknown agent or before the list loads. */
 export function agentModels(models: OrcaModels | undefined, worker: string): OrcaModelEntry[] {

@@ -8,10 +8,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import type {
-  StepDefinitionEntry,
-  WorkflowShow
-} from '../../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
 import { cn } from '@/lib/class-names'
 import { shownRef } from '../../domain/step-ref'
 import { NO_WORKFLOWS, withStep, withWorkflow, type DraftNode } from '../model/model'

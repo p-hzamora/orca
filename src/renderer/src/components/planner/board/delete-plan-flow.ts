@@ -4,8 +4,8 @@ import {
   parsePlanDeleteResult,
   type PlanDeleteCounts,
   type PlanDeleteRefusal
-} from '../../../../../shared/planner/plan-delete'
-import type { CliError, RunOptions } from '../../../../../shared/planner/planner-types'
+} from '#shared/planner/plan-delete'
+import type { CliError, RunOptions } from '#shared/planner/planner-types'
 import { translate } from '@/i18n/i18n'
 import { toCliError } from '../lib/planner-client'
 

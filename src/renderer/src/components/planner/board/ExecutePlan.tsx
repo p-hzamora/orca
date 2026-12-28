@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { useEffect, useId, useState } from 'react'
 import { Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -16,12 +17,8 @@ import { Label } from '@/components/ui/label'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { SubmitButton } from '../ui/SubmitButton'
-import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
-import type {
-  ExecuteModels,
-  TargetKey,
-  TargetPrompterPort
-} from '../../../../../shared/planner/planner-ports'
+import type { OrcaModels } from '#shared/planner/planner-channels'
+import type { ExecuteModels, TargetKey, TargetPrompterPort } from '#shared/planner/planner-ports'
 import { WorkerPicker, type WorkerChoice } from '../agents'
 import { loadModels, saveModels } from '../lib/execute-models'
 import { toastOk } from '../lib/toasts'
@@ -82,8 +79,7 @@ export function ExecutePlan({
           setModels((current) => withCatalogModels(current, loaded))
         }
       },
-      (error: unknown) =>
-        live && setModelsError(error instanceof Error ? error.message : String(error))
+      (error: unknown) => live && setModelsError(errorMessage(error))
     )
     return () => {
       live = false

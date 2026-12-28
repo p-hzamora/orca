@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { useTranslate } from '@/i18n/use-translate'
-import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
-import type { AgentPickerDraft } from '../../../../../shared/agent-launch/picker/agent-launch-picker'
+import { isTuiAgent } from '#shared/agent-launch/catalog/tui-agent-config'
+import type { AgentPickerDraft } from '#shared/agent-launch/picker/agent-launch-picker'
 
 export type WorkerChoice = { worker: string | null; model: string | null; effort: string | null }
 

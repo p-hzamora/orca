@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '#shared/planner/planner-types'
 import { emptyStep, fromStep, type StepDraft } from '../domain/step-model'
 import { useUnsavedPlannerChanges } from '../lib/unsaved-changes'
 

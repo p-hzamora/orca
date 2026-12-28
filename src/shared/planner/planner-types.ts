@@ -65,13 +65,6 @@ export type Gate = {
 
 export type Decider = 'rule' | 'person' | 'agent'
 
-export type DecisionBrief = {
-  node: string
-  label: string
-  branches: Record<string, string[]>
-  content: string
-}
-
 export type Task = {
   id: string
   request: string
@@ -214,8 +207,6 @@ export type ImageImportResult = {
   warnings: { code: string; node: string | null; message: string }[]
   steps: string[]
 }
-
-export type ImageReadStatus = 'running' | 'done' | 'failed'
 
 /** One answer of `import --no-wait` / `import --result`: still reading, or done with the diagram. A failed read is an error envelope, never a reply. */
 export type ImageReadReply = {

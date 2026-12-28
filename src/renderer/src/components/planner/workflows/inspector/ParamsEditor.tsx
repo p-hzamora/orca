@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import { useState } from 'react'
-import type { Param } from '../../../../../../shared/planner/planner-types'
+import type { Param } from '#shared/planner/planner-types'
 
 /** `str` parameters: their default and the values a task may pass. */
 export function StrParams({

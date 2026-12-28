@@ -6,10 +6,4 @@ export { createGroupUseCases } from './domain/group-use-case'
 export { createWorkflowStoreAdapter } from './adapters/workflow-store-adapter'
 export { groupable, suggestWorkflowId } from './domain/group'
 export { WorkflowStoreError } from './domain/group-types'
-export type {
-  GroupPreview,
-  GroupRequest,
-  GroupResult,
-  GroupCatalog,
-  GroupSelection
-} from './domain/group-types'
+export type { GroupPreview, GroupResult, GroupCatalog } from './domain/group-types'

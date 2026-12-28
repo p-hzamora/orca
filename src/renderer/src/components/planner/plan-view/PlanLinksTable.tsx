@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { LinkMode, PlanLink } from '../../../../../shared/planner/plan-link-mode'
+import type { LinkMode, PlanLink } from '#shared/planner/plan-link-mode'
 import { LinkModeControl } from './LinkModeControl'
 
 type Props = {

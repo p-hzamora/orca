@@ -3,7 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { SectionTitle } from '../../ui/SectionTitle'
 import { decider, type DraftNode } from '../model/model'
 import { cn } from '@/lib/class-names'
-import type { Decider } from '../../../../../../shared/planner/planner-types'
+import type { Decider } from '#shared/planner/planner-types'
 import { DeciderBadge } from '../../domain/StepBits'
 
 const DECIDERS: Decider[] = ['rule', 'person', 'agent']

@@ -4,27 +4,29 @@ import {
   ReactFlow,
   useReactFlow,
   useReactFlowStoreApi,
-  type EdgeChangeset,
-  type NodeChangeset
+  type EdgeChangeset
 } from '@xyflow/react'
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type DragEvent } from 'react'
-import type { StepDefinitionEntry } from '../../../../../../shared/planner/planner-types'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import type { StepDefinitionEntry } from '#shared/planner/planner-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { FloatingEdge } from './FloatingEdge'
-import { defaultSize, type Box, type Size, type TerminalText, terminalSize } from '../model/layout'
+import { type Size, type TerminalText, terminalSize } from '../model/layout'
 import { Legend } from './Legend'
 import { addEdge, terminals, type Direction, type Draft, type Point } from '../model/model'
 import type { Route, Routes } from '../model/route'
-import { AlignGuides, AlignProvider, snap, useAlign } from '../align'
+import { AlignGuides, AlignProvider } from '../align'
 import type { GroupLayout } from '../model/subflow-group'
 import type { PageSpec } from '../page/page'
-import { usePickBox, useFraming } from '../model/use-canvas-gestures'
+import { stepDropHandlers, usePickBox, useFraming } from '../model/use-canvas-gestures'
 import { canvasAriaLabels } from '../../ui/canvas-aria'
 import { CanvasGrid } from '../../ui/FlowGrid'
 import { buildNodes } from '../model/canvas-nodes'
 import { buildEdges } from '../model/canvas-edges'
-import { isTerminal, pageOutline, terminalPlaces, type FlowNode } from '../model/canvas-places'
+import { isTerminal, pageOutline, terminalPlaces } from '../model/canvas-places'
+import { useNodeChanges } from '../model/use-node-changes'
+import { useNodeSizes } from '../model/use-node-sizes'
 import { PageNode } from '../page/PageNode'
+import { PickBox } from './canvas-backdrop'
 import { StepNode } from './StepNode'
 import { GroupNode, PortNode } from './SubflowNode'
 import { TerminalNode } from './TerminalNode'
@@ -109,25 +111,11 @@ function Canvas(props: Props): React.JSX.Element {
         : picks,
     [selected, picks, draft.nodes]
   )
-  // React Flow measures each node once rendered; a controlled flow must hand the size back.
-  const [measured, setMeasured] = useState<Record<string, { width?: number; height?: number }>>({})
-
   const { groups, onToggle, page } = props
   const text = props.terminalText ?? 'horizontal'
   const vertical = text === 'vertical'
   const TERMINAL = terminalSize(text)
-  const sizeOf = (id: string): Size => {
-    if (groups[id]) {
-      return groups[id].size
-    }
-    const m = measured[id]
-    if (m?.width && m.height) {
-      return { width: m.width, height: m.height }
-    }
-    return isTerminal(id)
-      ? TERMINAL
-      : defaultSize(draft.nodes.find((n) => n.id === id)?.kind ?? 'task')
-  }
+  const { measured, setMeasured, sizeOf } = useNodeSizes(draft, groups, TERMINAL)
 
   // Start and End terminators, placed beyond the first and last nodes of the flow; they follow
   // the arrangement until the user drags one, and are never part of the workflow.
@@ -212,102 +200,21 @@ function Canvas(props: Props): React.JSX.Element {
   const ready = draft.nodes.length > 0 && draft.nodes.every((n) => measured[n.id]?.width)
   useFraming({ flow, draft, direction, positions, ready })
 
-  // Alignment while dragging: a node snaps to the centre lines of the others (Alt: no snap).
-  const { setGuides, alt } = useAlign()
-  const last = useRef<{ id: string; pos: Point } | null>(null)
-
-  const onNodesChange = (changes: NodeChangeset<FlowNode>) => {
-    const next = changes.applyTo(nodes)
-    const moved = { ...positions }
-    // Only the workflow's own nodes have a place of their own; a group's contents follow it.
-    for (const n of next) {
-      if (!isTerminal(n.id) && !n.parentId && n.type !== 'port' && n.type !== 'page') {
-        moved[n.id] = n.position
-      }
-    }
-    // A node or frame inside an expanded sub-workflow keeps where it was moved, by instance path,
-    // relative to its frame.
-    const inner = new Map(next.filter((n) => n.parentId && n.type !== 'port').map((n) => [n.id, n]))
-    for (const c of changes.getByType('position')) {
-      if (inner.has(c.id)) {
-        moved[c.id] = inner.get(c.id)!.position
-      }
-    }
-    // A terminator keeps a place of its own only once it is dragged; until then it follows the flow.
-    for (const c of changes.getByType('position')) {
-      if (isTerminal(c.id) && c.position) {
-        moved[c.id] = c.position
-      }
-    }
-    const dragged = changes
-      .getByType('position')
-      .filter((c) => c.dragging && c.position && !inner.has(c.id))
-    if (dragged.length === 1) {
-      const id = dragged[0].id
-      const others = draft.nodes
-        .filter((n) => n.id !== id)
-        .map((n): Box => ({ ...moved[n.id], ...sizeOf(n.id) }))
-      const snapped = snap(moved[id], sizeOf(id), others, { alt: alt() })
-      moved[id] = snapped.pos
-      last.current = { id, pos: snapped.pos }
-      setGuides(snapped.guides)
-    }
-    // The drop reports the pointer's position; keep where the node snapped.
-    for (const c of changes.getByType('position')) {
-      if (!c.dragging && last.current?.id === c.id) {
-        moved[c.id] = last.current.pos
-        last.current = null
-        setGuides([])
-      }
-    }
-    // Only a move changes the arrangement: a size report from a render that is already stale must
-    // not write the positions it saw back over newer ones.
-    if (changes.getByType('position').length) {
-      props.onPositions(moved)
-    }
-    const sized = changes.getByType('dimensions')
-    if (sized.length) {
-      setMeasured((m) => {
-        const next = { ...m }
-        for (const c of sized) {
-          if (c.dimensions) {
-            next[c.id] = c.dimensions
-          }
-        }
-        return next
-      })
-    }
-    // Start and End highlight when clicked; they are not workflow nodes, so the inspector stays out.
-    const endPicks = changes
-      .getByType('select')
-      .filter((c) => isTerminal(c.id) && !toggling.current)
-    if (endPicks.some((c) => c.selected)) {
-      setPicked(endPicks.find((c) => c.selected)!.id)
-      setGroup(new Set())
-      props.onSelect(null)
-    } else if (endPicks.some((c) => c.id === picked)) {
-      setPicked(null)
-    }
-    const picks = changes.getByType('select').filter((c) => !isTerminal(c.id))
-    if (picks.length && !endPicks.some((c) => c.selected)) {
-      const next = new Set(group.size > 1 ? group : selected ? [selected] : [])
-      for (const c of picks) {
-        if (c.selected) {
-          next.add(c.id)
-        } else {
-          next.delete(c.id)
-        }
-      }
-      setGroup(next)
-      if (next.size === 1) {
-        props.onSelect([...next][0])
-      } else if (selected && !next.has(selected)) {
-        props.onSelect(null)
-      } else if (next.size > 1 && selected) {
-        props.onSelect(null)
-      }
-    }
-  }
+  const onNodesChange = useNodeChanges({
+    draft,
+    nodes,
+    positions,
+    sizeOf,
+    selected,
+    group,
+    picked,
+    toggling,
+    setGroup,
+    setPicked,
+    setMeasured,
+    onPositions: props.onPositions,
+    onSelect
+  })
 
   const onRightClick = useCanvasExtras(props.extras, edges, group)
 
@@ -340,14 +247,6 @@ function Canvas(props: Props): React.JSX.Element {
       props.onSelect(picked.id)
     }
     // Removals arrive through onDelete, nodes and edges together.
-  }
-
-  const onDrop = (event: DragEvent) => {
-    event.preventDefault()
-    const ref = event.dataTransfer.getData('application/x-orca-step')
-    if (ref) {
-      props.onDropStep(ref, flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }))
-    }
   }
 
   return (
@@ -383,11 +282,7 @@ function Canvas(props: Props): React.JSX.Element {
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={(c) => c.source && c.target && props.onDraft(addEdge(draft, c.source, c.target))}
-        onDragOver={(e) => {
-          e.preventDefault()
-          e.dataTransfer.dropEffect = 'copy'
-        }}
-        onDrop={onDrop}
+        {...stepDropHandlers(flow, props.onDropStep)}
         // A finger has to travel before a tap turns into a drag: taps select, swipes pan.
         nodeDragThreshold={8}
         connectOnClick
@@ -405,18 +300,7 @@ function Canvas(props: Props): React.JSX.Element {
         <Legend />
         <AlignGuides />
       </ReactFlow>
-      {box && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute z-10 rounded-sm border border-callout-note bg-callout-note/10"
-          style={{
-            left: Math.min(box.x0, box.x1),
-            top: Math.min(box.y0, box.y1),
-            width: Math.abs(box.x1 - box.x0),
-            height: Math.abs(box.y1 - box.y0)
-          }}
-        />
-      )}
+      {box && <PickBox box={box} />}
     </div>
   )
 }

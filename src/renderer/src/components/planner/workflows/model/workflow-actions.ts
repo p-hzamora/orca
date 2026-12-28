@@ -1,5 +1,5 @@
 /** The editor's writes to the Workflow store, run through the orca-planner CLI. Plain async functions: no component holds a try/finally. */
-import type { CliError, WorkflowShow } from '../../../../../../shared/planner/planner-types'
+import type { CliError, WorkflowShow } from '#shared/planner/planner-types'
 import { run, toCliError } from '../../lib/planner-client'
 import { problems, toYaml, type Draft } from './model'
 

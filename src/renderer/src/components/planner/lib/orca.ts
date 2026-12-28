@@ -1,16 +1,10 @@
 /** Adapter to Orca's own runtime through `window.api.planner.orca` (the main process dispatches workers itself). */
+import { errorMessage } from '#shared/errors/error-message'
 import { translate } from '@/i18n/i18n'
-import type { OrcaModels } from '../../../../../shared/planner/planner-channels'
-import type { OrcaOrchestrationPort, OrcaTarget } from '../../../../../shared/planner/planner-ports'
+import type { OrcaModels } from '#shared/planner/planner-channels'
+import type { OrcaOrchestrationPort, OrcaTarget } from '#shared/planner/planner-ports'
 
 export type OrcaAvailability = { available: boolean; reason?: string }
-
-export class OrcaUnavailable extends Error {
-  readonly code = 'orca_unavailable'
-  constructor(reason?: string) {
-    super(reason ?? 'Orca is not available.')
-  }
-}
 
 export class OrcaCallFailed extends Error {
   readonly code = 'orca_call_failed'
@@ -24,7 +18,7 @@ export class OrcaCallFailed extends Error {
 const NEEDS_COORDINATOR_MARKER = 'planner_needs_coordinator'
 
 function reasonOf(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error)
+  const message = errorMessage(error)
   return message.includes(NEEDS_COORDINATOR_MARKER)
     ? translate(
         'planner.orca.needsCoordinator',

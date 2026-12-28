@@ -128,6 +128,8 @@ export type QuickSubmitOptions = {
   legacyLaunchInputs?: WorktreeCreationRequest['legacyLaunchInputs']
   /** Hands the task to orca-planner: the agent plans it and coordinates the plan. */
   planner?: PlannerHandoff
+  /** Creates that plan, and returns what binds it to the new worktree. */
+  createPlannerPlan?: () => Promise<WorktreeCreationRequest['onWorktreeCreated']>
 }
 
 export function buildQuickCreationRequest(

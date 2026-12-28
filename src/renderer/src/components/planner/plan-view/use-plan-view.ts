@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type {
-  LinkMode,
-  PlanLink,
-  SetLinkModeError
-} from '../../../../../shared/planner/plan-link-mode'
-import type { CliError, StepStatus } from '../../../../../shared/planner/planner-types'
+import type { LinkMode, PlanLink, SetLinkModeError } from '#shared/planner/plan-link-mode'
+import type { CliError, StepStatus } from '#shared/planner/planner-types'
 import { readPlanFile, setLinkMode, showPlan, toCliError } from '../lib/planner-client'
 import { buildLinkView, planLinksFromJson, type LinkView } from '../domain/link-view'
 

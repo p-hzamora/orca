@@ -2,10 +2,7 @@ import { ArrowRight, ArrowLeftRight, Maximize2, Minimize2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
-import type {
-  StepDefinitionEntry,
-  WorkflowShow
-} from '../../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
 import { OptionSelect } from '../../agents/OptionSelect'
 import { SectionTitle } from '../../ui/SectionTitle'
 import type { Draft, DraftNode } from '../model/model'

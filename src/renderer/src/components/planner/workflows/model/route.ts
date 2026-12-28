@@ -30,20 +30,6 @@ export const toward = (from: Point, to: Point, d: number): Point => {
   return l ? { x: from.x + ((to.x - from.x) * d) / l, y: from.y + ((to.y - from.y) * d) / l } : from
 }
 
-/** The middle of a side of a box: where an edge attaches. */
-export function sidePoint(b: Box, side: Side): Point {
-  switch (side) {
-    case 'top':
-      return { x: b.x + b.width / 2, y: b.y }
-    case 'bottom':
-      return { x: b.x + b.width / 2, y: b.y + b.height }
-    case 'left':
-      return { x: b.x, y: b.y + b.height / 2 }
-    case 'right':
-      return { x: b.x + b.width, y: b.y + b.height / 2 }
-  }
-}
-
 /** The side of a box closest to a point, inside or out: where a dragged end lands. */
 export function nearestSide(b: Box, p: Point): Side {
   const gaps: Record<Side, number> = {

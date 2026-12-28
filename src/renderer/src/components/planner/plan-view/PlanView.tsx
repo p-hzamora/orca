@@ -1,7 +1,7 @@
 import { lazy, Suspense, useId, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { LinkMode } from '../../../../../shared/planner/plan-link-mode'
+import type { LinkMode } from '#shared/planner/plan-link-mode'
 import { PlanGraphBoundary } from '../ui/PlanGraphBoundary'
 import { PlanLinksTable } from './PlanLinksTable'
 import { PlanTaskList } from './PlanTaskList'

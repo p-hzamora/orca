@@ -1,6 +1,6 @@
 /** Pure helpers for the coordinator start: which agent runs a model, and the agent-session parameters. */
-import type { OrcaModels } from '../../../shared/planner/planner-channels'
-import type { OrcaTarget } from '../../../shared/planner/planner-ports'
+import type { OrcaModels } from '#shared/planner/planner-channels'
+import type { OrcaTarget } from '#shared/planner/planner-ports'
 
 export function agentOfModel(models: OrcaModels, model: string): string | undefined {
   return models.agents.find((a) => a.models.some((m) => m.id === model))?.id

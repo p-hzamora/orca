@@ -2,12 +2,9 @@
 import { app } from 'electron'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import {
-  DEFAULT_PLANNER_CLI_PATH,
-  type PlannerSettings
-} from '../../../shared/planner/planner-channels'
-import type { TargetConfig } from '../../../shared/planner/planner-ports'
-import { isErrnoCode, isRecord, parseExecuteModels } from '../../../shared/planner/planner-guards'
+import { DEFAULT_PLANNER_CLI_PATH, type PlannerSettings } from '#shared/planner/planner-channels'
+import type { TargetConfig } from '#shared/planner/planner-ports'
+import { isErrnoCode, isRecord, parseExecuteModels } from '#shared/planner/planner-guards'
 
 type TargetKey = 'repo' | 'model'
 

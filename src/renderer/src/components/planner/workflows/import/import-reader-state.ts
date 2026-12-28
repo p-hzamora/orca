@@ -1,4 +1,4 @@
-import type { CliError, ImageImportResult } from '../../../../../../shared/planner/planner-types'
+import type { CliError, ImageImportResult } from '#shared/planner/planner-types'
 import type { importImagePreview } from '../../lib/planner-client'
 
 export type ReaderState =

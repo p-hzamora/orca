@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
-import type { Task } from '../../../../../shared/planner/planner-types'
-import type { TaskEditRefusal } from '../../../../../shared/planner/task-edit'
+import type { Task } from '#shared/planner/planner-types'
+import type { TaskEditRefusal } from '#shared/planner/task-edit'
 
 export type EditGate = { state: 'open' } | { state: 'refused'; message: string }
 

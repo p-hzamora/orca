@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
-import type { PlanBinding } from '../../../shared/planner/planner-channels'
-import { isRecord } from '../../../shared/planner/planner-guards'
+import type { PlanBinding } from '#shared/planner/planner-channels'
+import { isRecord } from '#shared/planner/planner-guards'
 
 const RECEIPT = /^plan-.+\.json$/
 

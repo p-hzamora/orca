@@ -1,6 +1,6 @@
 /** The graph of a plan, drawn from its links; never from the CLI's Mermaid text. Pure, no I/O. */
-import type { PlanLinkJson } from '../../../../../shared/planner/planner-types'
-import type { LinkMode, PlanLink } from '../../../../../shared/planner/plan-link-mode'
+import type { PlanLinkJson } from '#shared/planner/planner-types'
+import type { LinkMode, PlanLink } from '#shared/planner/plan-link-mode'
 
 export type LinkViewNode = {
   readonly id: string

@@ -1,4 +1,4 @@
-import type { StepDefinitionEntry } from '../../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '#shared/planner/planner-types'
 import type { PageFlowNode } from '../page/PageNode'
 import { shownRef } from '../../domain/step-ref'
 import { fixed, type FlowNode } from './canvas-places'

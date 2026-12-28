@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import type { PlannerInfo } from '../../../../shared/planner/planner-channels'
-import type { CliError } from '../../../../shared/planner/planner-types'
+import type { PlannerInfo } from '#shared/planner/planner-channels'
+import type { CliError } from '#shared/planner/planner-types'
 
 export type PlannerInfoQuery = {
   info: PlannerInfo | undefined

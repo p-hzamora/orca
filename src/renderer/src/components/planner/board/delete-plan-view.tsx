@@ -3,8 +3,8 @@ import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/co
 import { DialogError } from '@/components/ui/dialog-parts'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
-import type { PlanDeleteCounts, PlanDeleteRefusal } from '../../../../../shared/planner/plan-delete'
-import type { CliError } from '../../../../../shared/planner/planner-types'
+import type { PlanDeleteCounts, PlanDeleteRefusal } from '#shared/planner/plan-delete'
+import type { CliError } from '#shared/planner/planner-types'
 
 export type DeletePlanView =
   | { phase: 'loading' }

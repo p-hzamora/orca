@@ -1,6 +1,4 @@
-import { ImageUp } from 'lucide-react'
-import { useEffect, useEffectEvent, useId, useReducer, useRef, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -10,8 +8,6 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 import { SubmitButton } from '../../ui/SubmitButton'
 import { importImagePreview, importImageSave, toCliError } from '../../lib/planner-client'
@@ -26,6 +22,8 @@ import {
   type ImportedDraft,
   type PickedImage
 } from './import-preview'
+import { ImageDropZone } from './ImageDropZone'
+import { ImportedPreview } from './ImportedPreview'
 import { initialReaderState, readerReducer, type ImageReader } from './import-reader-state'
 
 export type ImportImageDialogProps = {
@@ -37,7 +35,6 @@ export type ImportImageDialogProps = {
   onImported: (draft: ImportedDraft) => void
 }
 
-const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml'
 const EDITABLE =
   'input:not([type=file]), textarea, select, [contenteditable]:not([contenteditable=false])'
 
@@ -46,13 +43,10 @@ export function ImportImageDialog(props: ImportImageDialogProps): React.JSX.Elem
   const { open, onOpenChange, takenIds, onImported } = props
   const { reader = importImagePreview, save = importImageSave } = props
   const t = useTranslate()
-  const idField = useId()
-  const picker = useRef<HTMLInputElement>(null)
   const abort = useRef<AbortController | null>(null)
   const [state, dispatch] = useReducer(readerReducer, initialReaderState)
   const [picked, setPicked] = useState<PickedImage | null>(null)
   const [problem, setProblem] = useState<ImageProblem | null>(null)
-  const [dragging, setDragging] = useState(false)
   const [id, setId] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -181,59 +175,7 @@ export function ImportImageDialog(props: ImportImageDialogProps): React.JSX.Elem
             </DialogDescription>
           </DialogHeader>
 
-          <div
-            data-dragging={dragging}
-            className="flex flex-col items-center gap-2 rounded-md border border-dashed border-border p-5 text-center text-sm text-muted-foreground data-[dragging=true]:border-ring data-[dragging=true]:bg-accent/40"
-            onDragOver={(e) => {
-              e.preventDefault()
-              setDragging(true)
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault()
-              setDragging(false)
-              void take(e.dataTransfer.files[0])
-            }}
-          >
-            {picked ? (
-              <img
-                alt={t('planner.workflows.import.preview', 'Selected image')}
-                src={`data:${picked.mime};base64,${picked.base64}`}
-                className="max-h-40 rounded-sm border border-border object-contain"
-              />
-            ) : (
-              <ImageUp aria-hidden className="size-6" />
-            )}
-            <p className="text-foreground">
-              {picked
-                ? picked.name
-                : t(
-                    'planner.workflows.import.drop',
-                    'Drop a diagram image here, paste one, or choose one.'
-                  )}
-            </p>
-            <input
-              ref={picker}
-              type="file"
-              accept={ACCEPT}
-              className="sr-only"
-              tabIndex={-1}
-              aria-hidden
-              onChange={(e) => {
-                void take(e.target.files?.[0])
-                e.target.value = ''
-              }}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="toolbar"
-              disabled={state.kind === 'running'}
-              onClick={() => picker.current?.click()}
-            >
-              {t('planner.workflows.import.choose', 'Choose image…')}
-            </Button>
-          </div>
+          <ImageDropZone picked={picked} running={state.kind === 'running'} onFile={take} />
 
           {problem && (
             <p role="alert" className="text-sm text-destructive">
@@ -262,48 +204,13 @@ export function ImportImageDialog(props: ImportImageDialogProps): React.JSX.Elem
               </div>
             )}
             {done && (
-              <div className="grid gap-3">
-                <p className="text-sm">
-                  {t(
-                    'planner.workflows.import.found',
-                    '{{value0}} steps and {{value1}} connections found.',
-                    {
-                      value0: done.nodes.length,
-                      value1: done.edges.length
-                    }
-                  )}
-                </p>
-                {done.warnings.length > 0 && (
-                  <ul className="flex flex-wrap gap-1.5">
-                    {done.warnings.map((w) => (
-                      <li key={`${w.code}-${w.node ?? ''}`}>
-                        <Badge variant="secondary" title={w.message}>
-                          {w.code}
-                        </Badge>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div className="grid gap-1.5">
-                  <Label htmlFor={idField}>
-                    {t('planner.workflows.import.id', 'New workflow ID')}
-                  </Label>
-                  <Input
-                    id={idField}
-                    variant="code"
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={id}
-                    aria-invalid={idBad}
-                    onChange={(e) => setId(e.target.value.toLowerCase())}
-                  />
-                </div>
-                {saveError && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {saveError}
-                  </p>
-                )}
-              </div>
+              <ImportedPreview
+                done={done}
+                id={id}
+                idBad={idBad}
+                saveError={saveError}
+                onId={setId}
+              />
             )}
           </div>
 

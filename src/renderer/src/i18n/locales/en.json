@@ -37040,12 +37040,6 @@
       "engineFailedTitle": "The planner engine did not start",
       "engineBody": "Orca includes the planner engine. The first start downloads Python, so check your connection and try again. To use your own engine, enter its path."
     },
-    "kind": {
-      "approval": "Approvals",
-      "decision": "Decisions",
-      "step": "Steps",
-      "workflow": "Workflows"
-    },
     "loading": "Loading planner",
     "new": {
       "created": "Created task {{value0}}",

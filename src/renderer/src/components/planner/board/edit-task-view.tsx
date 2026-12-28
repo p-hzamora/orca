@@ -8,8 +8,8 @@ import { ProjectSelect } from '../ui/ProjectSelect'
 import type { ProjectChoice } from '../lib/use-project-choices'
 import { SubmitButton } from '../ui/SubmitButton'
 import { RequestEditor } from '../ui/RequestEditor'
-import type { CliError } from '../../../../../shared/planner/planner-types'
-import type { TaskEditRefusal } from '../../../../../shared/planner/task-edit'
+import type { CliError } from '#shared/planner/planner-types'
+import type { TaskEditRefusal } from '#shared/planner/task-edit'
 
 export type EditTaskView =
   | { phase: 'editing'; invalid?: string }

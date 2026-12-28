@@ -8,7 +8,7 @@ import {
   SheetTitle
 } from '@/components/ui/sheet'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Task, TaskEvent } from '../../../../../shared/planner/planner-types'
+import type { Task, TaskEvent } from '#shared/planner/planner-types'
 import { ProfileBadge } from '../domain/StepBits'
 import { roleLabel, workerLabel, type Card, type Column } from './board'
 import { GateBody } from './GateBody'

@@ -50,16 +50,6 @@ export function fitScale(size: Size, page: PageSpec): number {
 const endRoom = (direction: Direction, text: TerminalText = 'horizontal') =>
   TERMINAL_ROOM + (direction === 'TB' ? terminalSize(text).height : terminalSize(text).width)
 
-/** The size of the drawing laid out in one band, as the editor draws it on a Free page. */
-export function unfoldedSize(
-  draft: Draftish,
-  direction: Direction,
-  sizes: Record<string, Size> = {},
-  text: TerminalText = 'horizontal'
-): Size {
-  return foldedLayout(draft, direction, sizes, null, endRoom(direction, text)).size
-}
-
 /**
  * Lay the flow out for a page. `groupsFor(maxLen)` builds the expanded sub-workflows folded onto
  * a band length; the band length is searched so the drawing prints biggest (never counting past

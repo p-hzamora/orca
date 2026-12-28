@@ -7,12 +7,12 @@ import type {
   ImageReadReply,
   Plan,
   RunOptions
-} from '../../../../../shared/planner/planner-types'
+} from '#shared/planner/planner-types'
 import type {
   ReadPlanFileReply,
   SetLinkModeReply,
   SetLinkModeRequest
-} from '../../../../../shared/planner/plan-link-mode'
+} from '#shared/planner/plan-link-mode'
 import { translate } from '@/i18n/i18n'
 import { pushCall } from './call-log'
 

@@ -14,7 +14,7 @@ import type {
   Profile,
   StepDefinition,
   ToolKind
-} from '../../../../../shared/planner/planner-types'
+} from '#shared/planner/planner-types'
 
 export type Names = { skills: string[]; agents: string[] }
 

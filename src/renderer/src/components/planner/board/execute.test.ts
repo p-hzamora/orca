@@ -1,6 +1,6 @@
 // Execute opens the coordinator only; the worker model is named in its prompt for every dispatch.
 import { describe, expect, it } from 'vitest'
-import type { ExecutePorts, Run } from '../../../../../shared/planner/planner-ports'
+import type { ExecutePorts, Run } from '#shared/planner/planner-ports'
 import { withCatalogModels } from '../agents/agent-models'
 import { buildCoordinatorPrompt, type InstructionStep } from './execute'
 import { executePlan } from './execute-flow'

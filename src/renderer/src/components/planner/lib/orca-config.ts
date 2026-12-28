@@ -1,5 +1,6 @@
 /** Adapter for the `[orca]` table of the project's planner config, read and written by the main process. */
-import type { OrcaConfigPort, TargetConfig } from '../../../../../shared/planner/planner-ports'
+import { errorMessage } from '#shared/errors/error-message'
+import type { OrcaConfigPort, TargetConfig } from '#shared/planner/planner-ports'
 
 export class OrcaConfigBridgeError extends Error {
   readonly code: 'config_read_failed' | 'config_write_failed' = 'config_read_failed'
@@ -18,15 +19,12 @@ export class ConfigWriteFailed extends OrcaConfigBridgeError {
   override readonly code = 'config_write_failed'
 }
 
-const reasonOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
-
 export async function readOrcaConfig(): Promise<TargetConfig> {
   let body: { repo?: unknown; model?: unknown }
   try {
     body = await window.api.planner.orca.readConfig()
   } catch (error) {
-    throw new ConfigReadFailed(reasonOf(error), 0)
+    throw new ConfigReadFailed(errorMessage(error), 0)
   }
   return {
     ...(typeof body.repo === 'string' && body.repo !== '' && { repo: body.repo }),
@@ -38,7 +36,7 @@ export async function saveOrcaConfig(v: Required<TargetConfig>): Promise<void> {
   try {
     await window.api.planner.orca.saveConfig({ repo: v.repo, model: v.model })
   } catch (error) {
-    throw new ConfigWriteFailed(reasonOf(error), 0)
+    throw new ConfigWriteFailed(errorMessage(error), 0)
   }
 }
 

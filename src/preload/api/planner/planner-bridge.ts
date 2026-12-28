@@ -1,5 +1,5 @@
 import { ipcRenderer } from 'electron'
-import { PLANNER_CHANNELS as C } from '../../../shared/planner/planner-channels'
+import { PLANNER_CHANNELS as C } from '#shared/planner/planner-channels'
 import type { PlannerApi } from './planner-api'
 
 export const plannerApi: PlannerApi = {

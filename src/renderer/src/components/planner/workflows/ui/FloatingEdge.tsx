@@ -1,4 +1,3 @@
-/* oxlint-disable typescript/consistent-type-assertions -- SAFETY: React Flow's Position and route Side are the same four strings. */
 /**
  * An edge that leaves and enters whichever sides of its nodes face each other, so nodes can
  * sit anywhere (compact, side by side, wrapped) and the lines still read. Orthogonal, like a
@@ -10,42 +9,28 @@
  */
 import {
   BaseEdge,
-  EdgeLabelRenderer,
-  getSmoothStepPath,
   useInternalNode,
   useReactFlow,
   useViewportStore,
-  type EdgeProps,
-  type Position
+  type EdgeProps
 } from '@xyflow/react'
-import { Check, RotateCcw, X } from 'lucide-react'
-import { useEffect, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useRef, type MouseEvent, type PointerEvent } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { linesOf, RegisterLine, snapPoint, useAlign, type Lines } from '../align'
-import { cn } from '@/lib/class-names'
-import { asLayout, box, OUT, point, same } from '../model/edge-geometry'
+import { asLayout, box, OUT } from '../model/edge-geometry'
+import { edgeLine } from '../model/edge-line'
 import type { Point } from '../model/model'
 import type { FloatingFlowEdge } from '../model/canvas-types'
-import {
-  autoSides,
-  nearestSide,
-  orthogonal,
-  pathPoints,
-  roundedPath,
-  straighten,
-  STUB,
-  type Route,
-  type Side
-} from '../model/route'
+import { nearestSide, orthogonal, STUB, type Route } from '../model/route'
 import {
   insertAt,
-  midpoint,
   moveCorner,
   moveSegment,
-  pointBack,
   removeBend as without,
   workLine
 } from '../model/route-edit'
+import { FloatingEdgeHandles } from './FloatingEdgeHandles'
+import { FloatingEdgeLabel } from './FloatingEdgeLabel'
 
 export function FloatingEdge({
   id,
@@ -74,56 +59,8 @@ export function FloatingEdge({
   const a = box(from)
   const b = box(to)
   const route = data.route ?? {}
-  // A loop leaves and re-enters on the outer side, so it does not run back through the flow.
-  const [autoSource, autoTarget] = autoSides(asLayout(a), asLayout(b), data.direction, {
-    back: data.back,
-    sourceEnd: data.sourceEnd,
-    targetEnd: data.targetEnd,
-    free: data.free
-  })
-  const sourceSide = (route.source ?? autoSource) as Position
-  const targetSide = (route.target ?? autoTarget) as Position
-  const [sourceX, sourceY] = point(a, sourceSide)
-  const [targetX, targetY] = point(b, targetSide)
-  // A branch bends just after its gate and carries its label on the last stretch, right before
-  // the target, in the room the layout leaves there: labels never sit on nodes or on the bends.
-  const branch = !!data.label && !data.back
-  const [ox, oy] = OUT[sourceSide]
-  const [ix, iy] = OUT[targetSide]
-  const step = {
-    sourceX,
-    sourceY,
-    sourcePosition: sourceSide,
-    targetX,
-    targetY,
-    targetPosition: targetSide,
-    offset: data.back ? 36 : 18,
-    ...(branch && (ox ? { centerX: sourceX + ox * 16 } : { centerY: sourceY + oy * 16 }))
-  }
-  const start = { x: sourceX, y: sourceY }
-  const end = { x: targetX, y: targetY }
-  // The short straight run out of a side (16 px for a shaped line, up to 36 for an automatic
-  // one) is part of attaching to that side, not a bend the user would move.
-  const onStub = (p: Point, o: Point, [dx, dy]: number[]) => {
-    const k = (p.x - o.x) * dx + (p.y - o.y) * dy
-    return k > 0 && k <= 2 * STUB + 4 && same(p, { x: o.x + dx * k, y: o.y + dy * k })
-  }
-  const manual = !!route.points?.length
-  // The line as drawn, corner by corner: through the user's bends, or the automatic route.
-  const line = manual
-    ? orthogonal(start, sourceSide as Side, route.points!, end, targetSide as Side, true)
-    : straighten(pathPoints(getSmoothStepPath({ ...step, borderRadius: 0 })[0]))
-  let path: string, labelX: number, labelY: number
-  if (manual) {
-    path = roundedPath(line, 10)
-    const at = branch ? pointBack(line, ix ? 44 : 24) : midpoint(line)
-    ;[labelX, labelY] = [at.x, at.y]
-  } else {
-    // Drawn from the straightened corners, so an automatic route shows no sliver jogs either.
-    path = roundedPath(line, 10)
-    const [, midX, midY] = getSmoothStepPath({ ...step, borderRadius: 10 })
-    ;[labelX, labelY] = branch ? [targetX + ix * 44, targetY + iy * 24] : [midX, midY]
-  }
+  const shape = edgeLine(a, b, data)
+  const { line, path, start, end, sourceSide, targetSide, onStub } = shape
   // The bends a user can move or remove: every corner of the line as drawn, theirs or the
   // automatic route's, so an unwanted partition of an automatic line can go too. The stubs out of
   // each side stay.
@@ -142,20 +79,12 @@ export function FloatingEdge({
       ? [{ k, vertical, mid: { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 } }]
       : []
   })
-  const work = () => workLine(line, sourceSide as Side, targetSide as Side)
+  const work = () => workLine(line, sourceSide, targetSide)
   const editing = data.editable && data.focused && selected
   // After an edit, every corner the line now takes becomes a bend the user can grab.
   const settle = (r: Route): Route => {
     const pts = r.points?.length
-      ? corners(
-          orthogonal(
-            start,
-            (r.source ?? sourceSide) as Side,
-            r.points,
-            end,
-            (r.target ?? targetSide) as Side
-          )
-        )
+      ? corners(orthogonal(start, r.source ?? sourceSide, r.points, end, r.target ?? targetSide))
       : []
     return { ...r, points: pts }
   }
@@ -227,8 +156,10 @@ export function FloatingEdge({
   }
   const removeBend = (i: number) => {
     data.onRouteStart()
-    const from = { x: sourceX + ox * STUB, y: sourceY + oy * STUB }
-    const to = { x: targetX + ix * STUB, y: targetY + iy * STUB }
+    const [ox, oy] = OUT[sourceSide]
+    const [ix, iy] = OUT[targetSide]
+    const from = { x: start.x + ox * STUB, y: start.y + oy * STUB }
+    const to = { x: end.x + ix * STUB, y: end.y + iy * STUB }
     data.onRoute(tidy(settle({ ...route, points: without(from, bends, to, i) })))
   }
   const addBend = (e: MouseEvent) => {
@@ -237,28 +168,12 @@ export function FloatingEdge({
     data.onRouteStart()
     data.onRoute({ ...route, points: insertAt(line, bends, at(e)) })
   }
-  const onBendKey = (i: number) => (e: KeyboardEvent) => {
-    if (e.key !== 'Delete' && e.key !== 'Backspace') {
-      return
-    }
-    // Only the bend goes: React Flow must not delete the selected edge as well.
-    e.stopPropagation()
-    e.preventDefault()
-    removeBend(i)
-  }
-
-  const loopText = t('planner.workflows.edge.loop', 'loop')
   const color =
     data.tone === 'yes'
       ? 'var(--status-success)'
       : data.tone === 'no'
         ? 'var(--destructive)'
         : 'var(--ring)'
-  const grip = (x: number, y: number) => ({
-    transform: `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${1 / zoom})`
-  })
-  const handle =
-    'nodrag nopan pointer-events-auto absolute border-2 border-callout-note bg-card shadow-xs focus-visible:outline-2 focus-visible:outline-callout-note'
   return (
     <>
       <RegisterLine id={id} line={line} />
@@ -288,123 +203,22 @@ export function FloatingEdge({
         </path>
       )}
       {(data.label || data.back) && (
-        <EdgeLabelRenderer>
-          <button
-            type="button"
-            title={data.when ? `${data.label}: ${data.when}` : (data.label ?? loopText)}
-            onClick={data.onSelect}
-            className={cn(
-              'nodrag nopan pointer-events-auto absolute flex items-center gap-1 rounded-full border bg-card py-0.5 pr-2 pl-1 font-mono text-[11px] shadow-xs',
-              data.tone === 'yes' && 'border-status-success/50 text-status-success',
-              data.tone === 'no' && 'border-destructive/50 text-destructive',
-              data.tone === 'plain' && 'border-callout-important/50 text-callout-important',
-              selected && 'ring-2 ring-callout-note'
-            )}
-            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
-          >
-            <span
-              className={cn(
-                'grid size-4 place-items-center rounded-full [&>svg]:size-2.5',
-                data.tone === 'yes' && 'bg-status-success/20',
-                data.tone === 'no' && 'bg-destructive/20',
-                data.tone === 'plain' && 'bg-callout-important/20'
-              )}
-            >
-              {data.back ? (
-                <RotateCcw />
-              ) : data.tone === 'yes' ? (
-                <Check />
-              ) : data.tone === 'no' ? (
-                <X />
-              ) : null}
-            </span>
-            {data.label ?? loopText}
-            {data.when && (
-              <span
-                className="size-1 rounded-full bg-current opacity-60"
-                aria-label={t('planner.workflows.edge.hasMeaning', 'has a meaning')}
-              />
-            )}
-          </button>
-        </EdgeLabelRenderer>
+        <FloatingEdgeLabel data={data} selected={!!selected} x={shape.labelX} y={shape.labelY} />
       )}
       {editing && (
-        <EdgeLabelRenderer>
-          {(['source', 'target'] as const).map((end) => {
-            const [x, y] = end === 'source' ? [sourceX, sourceY] : [targetX, targetY]
-            return (
-              <button
-                key={end}
-                type="button"
-                aria-label={t(
-                  'planner.workflows.edge.pickSide',
-                  'Drag to pick the side of {{value0}} this edge attaches to',
-                  { value0: end === 'source' ? source : target }
-                )}
-                title={t(
-                  'planner.workflows.edge.pickSideTitle',
-                  'Drag round the node to pick a side'
-                )}
-                className={cn(
-                  handle,
-                  'size-3 cursor-grab touch-none rounded-full active:cursor-grabbing'
-                )}
-                style={grip(x, y)}
-                onPointerDown={dragEnd(end)}
-              />
-            )
-          })}
-          {segments.map(({ k, vertical, mid }) => {
-            const way = vertical
-              ? t('planner.workflows.edge.leftRight', 'left or right')
-              : t('planner.workflows.edge.upDown', 'up or down')
-            return (
-              <button
-                key={`s${k}`}
-                type="button"
-                aria-label={t(
-                  'planner.workflows.edge.segment',
-                  'Segment {{value0}}: drag to move it {{value1}}',
-                  { value0: k + 1, value1: way }
-                )}
-                title={t(
-                  'planner.workflows.edge.segmentTitle',
-                  'Drag to move this part of the line {{value0}}',
-                  { value0: way }
-                )}
-                className={cn(
-                  handle,
-                  // Filled, so a grip reads as part of the line rather than a gap in it.
-                  'touch-none rounded-full bg-callout-note',
-                  vertical ? 'h-4 w-1.5 cursor-ew-resize' : 'h-1.5 w-4 cursor-ns-resize'
-                )}
-                style={grip(mid.x, mid.y)}
-                onPointerDown={dragSegment(k, vertical)}
-              />
-            )
-          })}
-          {bends.map((p, i) => (
-            <button
-              // oxlint-disable-next-line react-doctor/no-array-index-as-key -- SAFETY: a bend is its position in the line; its drag handlers read the index
-              key={i}
-              type="button"
-              aria-label={t(
-                'planner.workflows.edge.bend',
-                'Bend {{value0}}: drag to move, double-click or Delete to remove',
-                { value0: i + 1 }
-              )}
-              title={t(
-                'planner.workflows.edge.bendTitle',
-                'Drag to move · double-click or Delete to remove'
-              )}
-              className={cn(handle, 'size-2.5 cursor-move touch-none rounded-[2px]')}
-              style={grip(p.x, p.y)}
-              onPointerDown={dragBend(i)}
-              onDoubleClick={(e) => (e.stopPropagation(), unselect(), removeBend(i))}
-              onKeyDown={onBendKey(i)}
-            />
-          ))}
-        </EdgeLabelRenderer>
+        <FloatingEdgeHandles
+          source={source}
+          target={target}
+          start={start}
+          end={end}
+          segments={segments}
+          bends={bends}
+          zoom={zoom}
+          onEnd={dragEnd}
+          onSegment={dragSegment}
+          onBend={dragBend}
+          onRemoveBend={(i) => (unselect(), removeBend(i))}
+        />
       )}
     </>
   )

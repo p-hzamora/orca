@@ -3,7 +3,7 @@
  * Display only: workflows, tasks and every CLI call keep the exact `ID@N`.
  */
 import { useCallback } from 'react'
-import type { StepDefinitionEntry } from '../../../../../shared/planner/planner-types'
+import type { StepDefinitionEntry } from '#shared/planner/planner-types'
 import { useCli } from '../lib/use-cli'
 
 /** Anything that is not a known step's newest version (a role, a workflow) comes back unchanged. */

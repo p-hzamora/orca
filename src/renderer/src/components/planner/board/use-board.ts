@@ -1,13 +1,8 @@
 import { useCallback } from 'react'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import type { PlanSummary } from '../../../../../shared/planner/plan-list'
-import type {
-  Plan,
-  Task,
-  TaskEvent,
-  TaskSummary
-} from '../../../../../shared/planner/planner-types'
+import type { PlanSummary } from '#shared/planner/plan-list'
+import type { Plan, Task, TaskEvent, TaskSummary } from '#shared/planner/planner-types'
 import { useCli, type Query } from '../lib/use-cli'
 import { usePlans } from './use-plans'
 

@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { toastOk } from '../../lib/toasts'
@@ -70,7 +71,7 @@ export function useGroupFlow(args: {
     setDialog({ ...CLOSED, open: true, ids, preview: 'loading' })
     cases.preview({ source: draft.id, nodeIds: ids }, draft, catalog).then(
       (preview) => setDialog((d) => (d.open ? { ...d, preview } : d)),
-      (e: unknown) => setDialog((d) => ({ ...d, preview: null, error: messageOf(e) }))
+      (e: unknown) => setDialog((d) => ({ ...d, preview: null, error: errorMessage(e) }))
     )
   }
 
@@ -110,13 +111,9 @@ export function useGroupFlow(args: {
   }
 }
 
-function messageOf(e: unknown): string {
-  return e instanceof Error ? e.message : String(e)
-}
-
 function errorText(t: (key: string, fallback: string) => string, e: unknown): string {
   if (e instanceof WorkflowStoreError && e.code === 'restore-failed') {
     return `${e.message} ${t('planner.workflows.group.orphan', 'Delete it from the Workflows list, then try again.')}`
   }
-  return messageOf(e)
+  return errorMessage(e)
 }

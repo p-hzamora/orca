@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useTranslate } from '@/i18n/use-translate'
-import { isLinkMode, LINK_MODES, type LinkMode } from '../../../../../shared/planner/plan-link-mode'
+import { isLinkMode, LINK_MODES, type LinkMode } from '#shared/planner/plan-link-mode'
 
 type Props = {
   readonly from: string

@@ -3,9 +3,9 @@ import {
   parseTaskEditResult,
   type TaskEditRefusal,
   type TaskEditResult
-} from '../../../../../shared/planner/task-edit'
+} from '#shared/planner/task-edit'
 import { translate } from '@/i18n/i18n'
-import type { CliError, Task } from '../../../../../shared/planner/planner-types'
+import type { CliError, Task } from '#shared/planner/planner-types'
 import { toCliError } from '../lib/planner-client'
 import { malformedReply, type Run } from './delete-plan-flow'
 

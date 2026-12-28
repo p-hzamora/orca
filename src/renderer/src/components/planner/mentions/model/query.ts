@@ -1,4 +1,4 @@
-import type { CatalogItem } from '../../../../../../shared/planner/planner-types'
+import type { CatalogItem } from '#shared/planner/planner-types'
 
 export type MentionKind = 'skill' | 'agent'
 

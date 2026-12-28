@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { PlannerProjectBadge } from '../ui/PlannerProjectBadge'
-import type { Task } from '../../../../../shared/planner/planner-types'
+import type { Task } from '#shared/planner/planner-types'
 
 export function TaskHeader({
   task,

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { Task } from '../../../../../shared/planner/planner-types'
+import type { Task } from '#shared/planner/planner-types'
 import {
   cards,
   COLUMNS,

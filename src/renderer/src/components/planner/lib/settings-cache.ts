@@ -1,4 +1,4 @@
-import type { PlannerSettings } from '../../../../../shared/planner/planner-channels'
+import type { PlannerSettings } from '#shared/planner/planner-channels'
 
 type Cached = Pick<PlannerSettings, 'devMode' | 'executeModels'>
 

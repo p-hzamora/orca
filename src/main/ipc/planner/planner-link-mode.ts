@@ -10,9 +10,9 @@ import {
   type SetLinkModeError,
   type SetLinkModeReply,
   type SetLinkModeRequest
-} from '../../../shared/planner/plan-link-mode'
-import { PLANNER_CHANNELS } from '../../../shared/planner/planner-channels'
-import { isRecord } from '../../../shared/planner/planner-guards'
+} from '#shared/planner/plan-link-mode'
+import { PLANNER_CHANNELS } from '#shared/planner/planner-channels'
+import { isRecord } from '#shared/planner/planner-guards'
 import { runPlannerCli } from './planner-cli'
 import { readPlannerSettings } from './planner-config'
 

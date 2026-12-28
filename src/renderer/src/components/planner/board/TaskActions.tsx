@@ -1,7 +1,7 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Task } from '../../../../../shared/planner/planner-types'
+import type { Task } from '#shared/planner/planner-types'
 import type { EditGate } from './use-edit-gate'
 
 function hasNoPlan(task: Task): boolean {

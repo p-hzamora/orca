@@ -12,7 +12,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import type { CatalogItem } from '../../../../../../shared/planner/planner-types'
+import type { CatalogItem } from '#shared/planner/planner-types'
 import type { MentionKind } from '../model/query'
 
 /** Picks an installed skill or agent by name, so a step never names one with a typo. */

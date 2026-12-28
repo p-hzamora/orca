@@ -1,6 +1,6 @@
 import { SettingsSearchableSelect } from '@/components/settings/form-controls/SettingsSearchableSelect'
 import { useTranslate } from '@/i18n/use-translate'
-import type { PlanSummary } from '../../../../../shared/planner/plan-list'
+import type { PlanSummary } from '#shared/planner/plan-list'
 import { planLabel } from './plan-label'
 
 // The empty string stands for the group of tasks outside any plan.

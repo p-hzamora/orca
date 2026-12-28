@@ -1,4 +1,4 @@
-import type { IncompleteStep, WorkflowShow } from '../../../../../../shared/planner/planner-types'
+import type { IncompleteStep, WorkflowShow } from '#shared/planner/planner-types'
 import type { TerminalText } from './layout'
 import {
   emptyDraft,

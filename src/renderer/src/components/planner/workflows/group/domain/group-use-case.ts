@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { extract } from './extract'
 import { draftYaml, toPreview } from './group-dto'
 import { groupable, suggestWorkflowId, WORKFLOW_ID } from './group'
@@ -76,7 +77,7 @@ export function createGroupUseCases(deps: {
       if (error instanceof WorkflowStoreError) {
         throw error
       }
-      throw new WorkflowStoreError('cli', error instanceof Error ? error.message : String(error))
+      throw new WorkflowStoreError('cli', errorMessage(error))
     }
     return { newId, sourceDraft: extraction.source, subflowNodeId: extraction.subflow }
   }

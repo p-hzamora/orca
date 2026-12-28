@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import type { CliError } from '../../../../../shared/planner/planner-types'
+import type { CliError } from '#shared/planner/planner-types'
 
 export function toastOk(title: string): void {
   toast.success(title)

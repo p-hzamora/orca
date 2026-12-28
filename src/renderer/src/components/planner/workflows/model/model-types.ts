@@ -1,10 +1,5 @@
 /** The shapes of a draft workflow, shared by the model's modules. */
-import type {
-  NodeKind,
-  Param,
-  Worker,
-  WorkflowShow
-} from '../../../../../../shared/planner/planner-types'
+import type { NodeKind, Param, Worker, WorkflowShow } from '#shared/planner/planner-types'
 
 export type DraftNode = {
   id: string

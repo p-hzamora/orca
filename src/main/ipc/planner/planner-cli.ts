@@ -1,4 +1,5 @@
 /** Runs the external `orca-planner` CLI with an argument array (never a shell) and returns its JSON envelope. */
+import { errorMessage } from '#shared/errors/error-message'
 import { runProcess } from '@orca/process-host'
 import { app } from 'electron'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -10,8 +11,8 @@ import {
   plannerUvProgram
 } from '../../../cli/planner/planner'
 import { plannerHomeEnv, plannerStorePath } from '../../../cli/planner/planner-home'
-import { checkCliRequest } from '../../../shared/planner/cli-allow-list'
-import { parseCliEnvelope, type CliEnvelope } from '../../../shared/planner/cli-envelope'
+import { checkCliRequest } from '#shared/planner/cli-allow-list'
+import { parseCliEnvelope, type CliEnvelope } from '#shared/planner/cli-envelope'
 import {
   DEFAULT_PLANNER_CLI_PATH,
   type PlannerInfo,
@@ -19,8 +20,8 @@ import {
   type PlannerRunRequest,
   type PlannerSettings,
   type PlannerStoreOrigin
-} from '../../../shared/planner/planner-channels'
-import type { CliError, FileEntry } from '../../../shared/planner/planner-types'
+} from '#shared/planner/planner-channels'
+import type { CliError, FileEntry } from '#shared/planner/planner-types'
 
 const FILE_TOKEN = /^@file:(.+)$/
 const DEFAULT_TIMEOUT_MS = 60_000
@@ -83,7 +84,7 @@ async function exec(
     return {
       stdout: '',
       stderr: '',
-      failure: error instanceof Error ? error.message : String(error)
+      failure: errorMessage(error)
     }
   }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { TaskEditRefusal, TaskEditResult } from '../../../../../shared/planner/task-edit'
+import type { TaskEditRefusal, TaskEditResult } from '#shared/planner/task-edit'
 import { run } from '../lib/planner-client'
 import type { Run } from './delete-plan-flow'
 import { editTask } from './edit-task-flow'

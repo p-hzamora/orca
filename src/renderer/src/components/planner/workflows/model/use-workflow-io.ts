@@ -1,9 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type {
-  IncompleteStep,
-  StepDefinitionEntry
-} from '../../../../../../shared/planner/planner-types'
+import type { IncompleteStep, StepDefinitionEntry } from '#shared/planner/planner-types'
 import { run, toCliError } from '../../lib/planner-client'
 import { toastError, toastOk } from '../../lib/toasts'
 import { problems, toYaml, type Draft } from './model'

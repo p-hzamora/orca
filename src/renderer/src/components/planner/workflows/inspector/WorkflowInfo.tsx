@@ -5,7 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
-import type { WorkflowShow } from '../../../../../../shared/planner/planner-types'
+import type { WorkflowShow } from '#shared/planner/planner-types'
 import { SectionTitle } from '../../ui/SectionTitle'
 import type { Draft, interfaceNames } from '../model/model'
 import { cn } from '@/lib/class-names'

@@ -4,11 +4,7 @@
  * that order so the workflow never points at a step version that does not exist.
  */
 import { fromStep, toStepYaml } from '../../domain/step-model'
-import type {
-  RunOptions,
-  StepDefinition,
-  StepDefinitionEntry
-} from '../../../../../../shared/planner/planner-types'
+import type { RunOptions, StepDefinition, StepDefinitionEntry } from '#shared/planner/planner-types'
 import { toYaml, type Draft } from './model'
 
 export type RunFn = <T>(args: string[], options?: RunOptions) => Promise<T>

@@ -1,4 +1,4 @@
-import type { RunOptions } from '../../../../../shared/planner/planner-types'
+import type { RunOptions } from '#shared/planner/planner-types'
 import { run, toCliError } from './planner-client'
 import { toastError, toastOk } from './toasts'
 

@@ -1,5 +1,5 @@
 import type { Edge, Node } from '@xyflow/react'
-import type { Decider, NodeKind, Profile } from '../../../../../../shared/planner/planner-types'
+import type { Decider, NodeKind, Profile } from '#shared/planner/planner-types'
 import type { Direction } from './model'
 import type { Route } from './route'
 
