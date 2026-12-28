@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 import re
-import shlex
 import subprocess
 import tempfile
 from collections.abc import Iterator
@@ -26,6 +25,7 @@ from orca_planner.bounded_context.workflow.domain.entities.step import (
 )
 from orca_planner.exceptions.base import PlannerError
 from orca_planner.exceptions.workflow_errors import InvalidStep
+from orca_planner.shared.os_files import replace_file, split_command
 
 FIELDS = {
     "id",
@@ -359,9 +359,9 @@ class YamlVersionedStore[T: _Item]:
         folder.mkdir(parents=True, exist_ok=True)
         fd, temp = tempfile.mkstemp(dir=folder, prefix=".item-", suffix=".yaml")
         try:
-            with os.fdopen(fd, "w", encoding="utf-8") as file:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
                 file.write(self._codec.encode(item))
-            os.replace(temp, version_file(folder, item.id, item.version))
+            replace_file(temp, version_file(folder, item.id, item.version))
         finally:
             Path(temp).unlink(missing_ok=True)
 
@@ -415,9 +415,9 @@ class ProjectRegistry:
             self._dir.mkdir(parents=True, exist_ok=True)
             fd, temp = tempfile.mkstemp(dir=self._dir, prefix=".project-")
             try:
-                with os.fdopen(fd, "w", encoding="utf-8") as file:
+                with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
                     file.write(content)
-                os.replace(temp, self._file)
+                replace_file(temp, self._file)
             finally:
                 Path(temp).unlink(missing_ok=True)
         except (OSError, UnicodeError):
@@ -605,9 +605,10 @@ class CommandCapabilityProbe:
             return "no [capabilities] probe is configured, so requirements were not checked"
         try:
             process = subprocess.run(
-                shlex.split(self.command),
+                split_command(self.command),
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
                 timeout=self.timeout,
                 check=False,
             )

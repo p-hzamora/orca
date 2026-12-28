@@ -1,8 +1,6 @@
 """Planning storage as plain files: one JSON document per task under ``<root>/tasks/<id>/``
 and one per plan under ``<root>/plans/<id>/``."""
 
-import asyncio
-import fcntl
 import json
 import os
 import shutil
@@ -11,7 +9,6 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import IO
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -43,6 +40,7 @@ from orca_planner.exceptions.planning_errors import (
     UnknownPlan,
     UnknownTask,
 )
+from orca_planner.shared.os_files import acquire_lock, remove_file, replace_file, retry_in_use
 
 _TASK = TypeAdapter(Task)
 _PLAN = TypeAdapter(Plan)
@@ -82,7 +80,7 @@ class FilePlanningRepositoryAdapter:
         if path is None or not path.exists():
             return None
         try:
-            return _TASK.validate_json(path.read_bytes())
+            return _TASK.validate_json(retry_in_use(path.read_bytes))
         except ValidationError as error:
             raise InvalidRecord(f"Cannot read the saved task {task_id!r}.") from error
 
@@ -104,7 +102,7 @@ class FilePlanningRepositoryAdapter:
         if path is None or not path.exists():
             return None
         try:
-            return _PLAN.validate_json(path.read_bytes())
+            return _PLAN.validate_json(retry_in_use(path.read_bytes))
         except ValidationError as error:
             raise InvalidRecord(f"Cannot read the saved plan {plan_id!r}.") from error
 
@@ -153,7 +151,7 @@ class FilePlanningRepositoryAdapter:
             document = self.plan_document(plan_id)
             if document is None:
                 continue
-            document.unlink(missing_ok=True)
+            remove_file(document)
             try:
                 document.parent.rmdir()
             except OSError:
@@ -166,13 +164,13 @@ class FilePlanningRepositoryAdapter:
             if document is None:
                 continue
             folder = document.parent
-            (folder / "events.jsonl").unlink(missing_ok=True)
+            remove_file(folder / "events.jsonl")
             evidence = folder / "evidence"
             if evidence.is_symlink():
                 evidence.unlink()
             elif evidence.exists():
                 shutil.rmtree(evidence)
-            document.unlink(missing_ok=True)
+            remove_file(document)
             try:
                 folder.rmdir()
             except OSError:
@@ -214,7 +212,7 @@ class FilePlanningRepositoryAdapter:
                     file.flush()
                     os.fsync(file.fileno())
             for temp, path in staged:
-                os.replace(temp, path)
+                replace_file(temp, path)
         finally:
             for temp, _ in staged:
                 Path(temp).unlink(missing_ok=True)
@@ -226,16 +224,6 @@ def now() -> str:
 
 def entry(at: str, event: TaskEvent) -> dict[str, object]:
     return {"at": event.at or at, "kind": event.kind, "node": event.node, "detail": event.detail}
-
-
-def _lock(path: Path) -> IO[str]:
-    file = path.open("a")
-    try:
-        fcntl.flock(file.fileno(), fcntl.LOCK_EX)
-    except BaseException:
-        file.close()
-        raise
-    return file
 
 
 class FilePlanningAdapter:
@@ -254,18 +242,6 @@ class FilePlanningAdapter:
     def _reader(self) -> FilePlanningRepositoryAdapter:
         return FilePlanningRepositoryAdapter(self.tasks, self.plans)
 
-    async def _acquire(self) -> IO[str]:
-        # flock blocks, so wait for it off the event loop. If the wait is cancelled, the thread
-        # still takes the lock later: close that handle as soon as it arrives.
-        pending = asyncio.ensure_future(asyncio.to_thread(_lock, self.root / ".lock"))
-        try:
-            return await asyncio.shield(pending)
-        except asyncio.CancelledError:
-            pending.add_done_callback(
-                lambda done: done.result().close() if not done.exception() else None
-            )
-            raise
-
     @asynccontextmanager
     async def write(self, *, create: bool = False) -> AsyncIterator[FilePlanningRepositoryAdapter]:
         if self.read_only:
@@ -276,7 +252,7 @@ class FilePlanningAdapter:
         try:
             self.tasks.mkdir(parents=True, exist_ok=True)
             self.plans.mkdir(parents=True, exist_ok=True)
-            lock = await self._acquire()
+            release = await acquire_lock(self.root / ".lock")
         except OSError as error:
             raise StoreError(f"Cannot use the plan store at {self.root}.") from error
         try:
@@ -288,7 +264,7 @@ class FilePlanningAdapter:
             except OSError as error:
                 raise StoreError(f"Cannot write the plan store at {self.root}.") from error
         finally:
-            lock.close()  # closing the descriptor releases the lock
+            release()
 
     @asynccontextmanager
     async def reading(self) -> AsyncIterator[FilePlanningRepositoryAdapter]:
@@ -377,7 +353,7 @@ class FilePlanningAdapter:
         try:
             return tuple(
                 EventDto.model_validate_json(line)
-                for line in path.read_text(encoding="utf-8").splitlines()
+                for line in retry_in_use(lambda: path.read_text(encoding="utf-8")).splitlines()
                 if line.strip()
             )
         except (OSError, ValidationError) as error:

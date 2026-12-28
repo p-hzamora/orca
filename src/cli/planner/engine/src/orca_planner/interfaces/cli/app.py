@@ -1,3 +1,4 @@
+import io
 import os
 import sys
 import traceback
@@ -223,4 +224,9 @@ def run(argv: Sequence[str]) -> int:
 
 
 def main() -> None:
+    if sys.platform == "win32":
+        # Pipes default to the ANSI code page there, but every reader expects UTF-8.
+        for stream in (sys.stdout, sys.stderr):
+            if isinstance(stream, io.TextIOWrapper):
+                stream.reconfigure(encoding="utf-8")
     sys.exit(run(sys.argv[1:]))

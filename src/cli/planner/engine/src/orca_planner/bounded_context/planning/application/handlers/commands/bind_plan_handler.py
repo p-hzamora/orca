@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import PurePosixPath
+from pathlib import PurePosixPath, PureWindowsPath
 
 from orca_planner.bounded_context.planning.application.dtos.workspace_receipt_dto import (
     Backend,
@@ -80,7 +80,12 @@ class BindPlanHandler:
                         {"workspace": command.workspace, "plan": other.plan_id},
                     )
             location = command.workspace.partition("::")[2] or command.workspace
-            name = PurePosixPath(location).name if location.startswith("/") else command.workspace
+            if PureWindowsPath(location).drive:
+                name = PureWindowsPath(location).name
+            elif location.startswith("/"):
+                name = PurePosixPath(location).name
+            else:
+                name = command.workspace
             return self.receipts.save(
                 WorkspaceReceiptDto(
                     plan_id=plan.id,
