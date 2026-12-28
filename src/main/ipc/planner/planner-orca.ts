@@ -1,9 +1,14 @@
 /** Orca side of "Execute task": the model menus and worker dispatch, through the runtime's own RPC methods (no `orca` executable). */
 import { randomUUID } from 'node:crypto'
+import path from 'node:path'
 import { ORCHESTRATION_CONTRACT_VERSION } from '#shared/orchestration/orchestration-runtime-capabilities'
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
 import type { OrcaModels } from '#shared/planner/planner-channels'
 import type { OrcaTarget } from '#shared/planner/planner-ports'
+import {
+  getRepoExecutionHostId,
+  LOCAL_EXECUTION_HOST_ID
+} from '#shared/execution-host/execution-host'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { RpcDispatcher } from '../../runtime/rpc/dispatcher'
 import { DESKTOP_RPC_CALLER } from '../../runtime/rpc/callers/rpc-caller-identity'
@@ -151,6 +156,18 @@ function newOperationId(): string {
   return `${Date.now()}-${randomUUID().replaceAll('-', '')}`
 }
 
+/** The config takes any repo selector the CLI takes (`id:`, `name:`, `path:`); a session is opened by path. */
+async function repoPath(runtime: OrcaRuntimeService, repo: string): Promise<string> {
+  if (path.isAbsolute(repo)) {
+    return repo
+  }
+  const found = await runtime.showRepo(repo)
+  if (getRepoExecutionHostId(found) !== LOCAL_EXECUTION_HOST_ID) {
+    throw new Error(`The planner runs on this computer only, and '${repo}' is on another host.`)
+  }
+  return found.path
+}
+
 /** Opens an agent terminal on the coordinator model in the repository's workspace; the coordinator creates its own Run. */
 export async function startOrcaCoordinator(
   runtime: OrcaRuntimeService,
@@ -163,9 +180,10 @@ export async function startOrcaCoordinator(
   if (agent === undefined) {
     throw new Error(`Unknown model '${model}': no Orca agent is known for it.`)
   }
+  const repo = await repoPath(runtime, target.repo)
   await call(
     runtime,
     'terminal.createAgentSession',
-    coordinatorSession(prompt, target, model, agent, newOperationId())
+    coordinatorSession(prompt, { ...target, repo }, model, agent, newOperationId())
   )
 }
