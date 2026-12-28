@@ -11,7 +11,12 @@ import {
   plannerUvProgram
 } from '../../../cli/planner/planner'
 import { plannerHomeEnv, plannerStorePath } from '../../../cli/planner/planner-home'
-import { isStoreRead, plannerStoreStamp, readThroughCache } from './planner-read-cache'
+import {
+  isStoreRead,
+  plannerStoreStamp,
+  readThroughCache,
+  STORE_OVERRIDES
+} from './planner-read-cache'
 import { checkCliRequest } from '#shared/planner/cli-allow-list'
 import { parseCliEnvelope, type CliEnvelope } from '#shared/planner/cli-envelope'
 import {
@@ -130,6 +135,17 @@ async function storeReadKey(
   return stamp === null ? null : { key: JSON.stringify([home, cwd, checked]), stamp }
 }
 
+/** Names the project, and the page's own plan store: a project's `[storage]` would hide the new task from the page. */
+async function projectArgs(project: string): Promise<string[]> {
+  const home = (await plannerHomeEnv(app.getPath('userData'))).ORCA_PLANNER_HOME
+  const keepsOwnStore = STORE_OVERRIDES.some((name) => process.env[name])
+  return [
+    '--project',
+    project,
+    ...(home && !keepsOwnStore ? ['--backend', 'file', '--store', home] : [])
+  ]
+}
+
 /** Runs argv the main process built itself (never renderer input), so the UI allow-list does not apply. */
 export async function runCheckedPlannerCli(
   checked: CheckedRequest,
@@ -155,7 +171,7 @@ export async function runCheckedPlannerCli(
       return match && dir ? path.join(dir, match[1]) : arg
     })
     const launch = resolveLaunch(settings, [
-      ...(checked.project ? ['--project', checked.project] : []),
+      ...(checked.project ? await projectArgs(checked.project) : []),
       ...args,
       '--json'
     ])

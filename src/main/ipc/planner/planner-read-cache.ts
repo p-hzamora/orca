@@ -16,7 +16,7 @@ const MAX_AGE_MS = 60_000
 const STORAGE_TABLE = /^\s*(\[\s*["']?storage\b|["']?storage["']?\s*[.=])/m
 
 /** Environment that can move the plans, or the config that places them, away from Orca's own folder. */
-const STORE_OVERRIDES = [
+export const STORE_OVERRIDES = [
   'ORCA_PLANNER_STORE',
   'ORCA_PLANNER_BACKEND',
   'ORCA_PLANNER_ENV_FILE',

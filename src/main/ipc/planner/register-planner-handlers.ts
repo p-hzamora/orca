@@ -115,7 +115,8 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
     if (!checked.ok) {
       return { ok: false, error: checked.error, ms: 0 }
     }
-    return runPlannerCli({ argv: checked.argv, files: checked.files }, await readPlannerSettings())
+    const { argv, files, project } = checked
+    return runPlannerCli({ argv, files, project }, await readPlannerSettings())
   })
   handle(C.info, async (): Promise<PlannerInfo> => readPlannerInfo(await readPlannerSettings()))
   handle(C.catalog, (project): Promise<Catalog> => {
