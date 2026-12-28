@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -66,7 +67,7 @@ export function RequestEditor({
         latest.current = joinRequest({ ...current, images: [...current.images, path] })
         onChange(latest.current)
       } catch (error) {
-        setFailure(error instanceof Error ? error.message : String(error))
+        setFailure(errorMessage(error))
       }
     }
   }

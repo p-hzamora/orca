@@ -1,3 +1,4 @@
+import { errorMessage } from '#shared/errors/error-message'
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { Columns3, FolderPlus, GitFork, Plus, Search } from 'lucide-react'
 import { RailPageSearch } from '@/components/rail-page/RailPageSearch'
@@ -87,7 +88,7 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
     try {
       return { instructions: toInstructions(rawInstructions.data) }
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) }
+      return { error: errorMessage(error) }
     }
   }, [rawInstructions.data])
 
