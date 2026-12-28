@@ -1,0 +1,13 @@
+id: plan-change
+kind: task
+description: Turn the request into a short plan the coder can follow.
+inputs:
+- request
+outputs:
+- change_plan
+prompt: |
+  Read the request and the code it touches. Write one Markdown file with the files to change, the
+  order to change them in, the cases that must work and what stays out of scope. Change no code.
+done_when:
+- every requirement of the request is covered by the plan
+- the plan names the files to change and the cases to check

@@ -1,0 +1,20 @@
+id: plan-code-review
+description: Plan a change, write it, review it, and repeat until the review passes.
+outputs: [implementation]
+diagram: |
+  flowchart TD
+    plan[Plan] --> code[Code]
+    code --> review[Review]
+    review --> verdict{Verdict}
+    verdict -->|changes| code
+    verdict -->|passed| signoff((Sign off))
+nodes:
+  plan: {uses: plan-change@1}
+  code: {uses: write-code@1}
+  review: {uses: review-code@1}
+  verdict:
+    uses: review-verdict@1
+    by: agent
+    when: {changes: the review has findings that must be fixed, passed: nothing in the review must be fixed}
+    max_loops: 3
+  signoff: {uses: sign-off@1}
