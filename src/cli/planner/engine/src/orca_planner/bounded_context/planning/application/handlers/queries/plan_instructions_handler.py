@@ -48,6 +48,13 @@ class PlanInstructionsHandler:
 
     async def handle(self, query: PlanInstructions) -> PlanInstructionsDto:
         dto = await self.repository.plan(query.plan_id)
+        worker = self.defaults.worker_for(dto.worker)
+        defaults = self.defaults.model_copy(
+            update={
+                "model": worker.model if worker else None,
+                "effort": worker.effort if worker else None,
+            }
+        )
         actions: list[ActionDto] = []
         blocked: list[BlockedDto] = []
         for task_id in dto.order:
@@ -55,7 +62,7 @@ class PlanInstructionsHandler:
             held = frozenset(
                 ref.partition(":")[2] for ref in dto.blocked if ref.startswith(f"{task_id}:")
             )
-            built_actions, built_blocked = build(task, held=held, defaults=self.defaults)
+            built_actions, built_blocked = build(task, held=held, defaults=defaults)
             checked = annotate(built_actions, task, self.installed)
             actions.extend(a.model_copy(update={"task": task_id}) for a in checked)
             blocked.extend(

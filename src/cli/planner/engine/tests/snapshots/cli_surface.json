@@ -101,6 +101,8 @@
     "file"
   ],
   "plan create": [
+    "--coordinator-effort",
+    "--coordinator-model",
     "--description",
     "--hitl",
     "--json",
@@ -109,6 +111,8 @@
     "--no-parallel-tasks",
     "--parallel-tasks",
     "--param",
+    "--worker-effort",
+    "--worker-model",
     "--workflow",
     "--yes",
     "-y",
@@ -123,6 +127,8 @@
     "plan_id"
   ],
   "plan edit": [
+    "--coordinator-effort",
+    "--coordinator-model",
     "--description",
     "--hitl",
     "--json",
@@ -130,6 +136,8 @@
     "--no-hitl",
     "--no-parallel-tasks",
     "--parallel-tasks",
+    "--worker-effort",
+    "--worker-model",
     "--yes",
     "-y",
     "plan_id"

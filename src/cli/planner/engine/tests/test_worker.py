@@ -255,6 +255,39 @@ def test_c_dispatch_worker_precedence_table(
     assert orca.option(start, "--effort") == effort
 
 
+# Rows: (step worker, project [orca] model, expected model, expected effort).
+@pytest.mark.parametrize(
+    ("step_worker", "configured", "model", "effort"),
+    [
+        pytest.param("", "", "claude-sonnet-5-5", "low", id="plan-default"),
+        pytest.param("", "claude-opus-5-5", "claude-sonnet-5-5", "low", id="over-the-project"),
+        pytest.param("{model: gpt-6-luna}", "", "gpt-6-luna", None, id="the-step-has-its-own"),
+        pytest.param("{effort: high}", "", "claude-sonnet-5-5", "high", id="step-effort-only"),
+    ],
+)
+def test_c_the_plan_default_worker_serves_steps_without_one(
+    step_worker: str,
+    configured: str,
+    model: str,
+    effort: str | None,
+    capsys: pytest.CaptureFixture[str],
+    orca: Orca,
+) -> None:
+    if configured:
+        Path(".orca-planner").mkdir(exist_ok=True)
+        Path(".orca-planner/config.toml").write_text(f'[orca]\nmodel = "{configured}"\n')
+    single(step_worker=step_worker)
+    make_plan(capsys)
+    call(capsys, "plan", "edit", "p", "--worker-model", "claude-sonnet-5-5",
+         "--worker-effort", "low", "--yes")  # fmt: skip
+    command = dispatch_command(capsys)
+    assert f"--model {model}" in command
+    assert (f"--effort {effort}" in command) if effort else ("--effort" not in command)
+    dispatch(capsys)
+    (start,) = orca.starts
+    assert (orca.option(start, "--model"), orca.option(start, "--effort")) == (model, effort)
+
+
 def test_c_repeating_a_dispatch_resolved_from_the_worker_is_unchanged(
     capsys: pytest.CaptureFixture[str], orca: Orca
 ) -> None:

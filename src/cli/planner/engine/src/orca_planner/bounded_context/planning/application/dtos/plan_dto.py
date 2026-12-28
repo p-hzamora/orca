@@ -2,6 +2,10 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Literal, Self
 
+from orca_planner.bounded_context.planning.application.dtos.step_dto import (
+    WorkerPreferenceDto,
+    to_worker_dto,
+)
 from orca_planner.bounded_context.planning.application.dtos.task_dto import TaskDto
 from orca_planner.bounded_context.planning.domain.entities.link import Link, LinkMode
 from orca_planner.bounded_context.planning.domain.entities.plan import Plan
@@ -88,6 +92,8 @@ class PlanSummaryDto(FrozenObject):
     finished_count: int
     name: str = ""
     description: str = ""
+    coordinator: WorkerPreferenceDto | None = None
+    worker: WorkerPreferenceDto | None = None
 
 
 def to_plan_summary_dto(plan: Plan, tasks: Sequence[Task]) -> PlanSummaryDto:
@@ -99,6 +105,8 @@ def to_plan_summary_dto(plan: Plan, tasks: Sequence[Task]) -> PlanSummaryDto:
         finished_count=sum(task.finished for task in tasks),
         name=plan.name,
         description=plan.description,
+        coordinator=to_worker_dto(plan.coordinator),
+        worker=to_worker_dto(plan.worker),
     )
 
 
@@ -123,6 +131,8 @@ class PlanDto:
     name: str = ""
     description: str = ""
     parallel_tasks: bool = False
+    coordinator: WorkerPreferenceDto | None = None  # default agent of the coordinators
+    worker: WorkerPreferenceDto | None = None  # default agent of the steps
     mermaid: str = ""  # the generated link diagram; filled by `ShowPlanHandler`
 
     @classmethod
@@ -172,4 +182,6 @@ class PlanDto:
             name=plan.name,
             description=plan.description,
             parallel_tasks=plan.parallel_tasks,
+            coordinator=to_worker_dto(plan.coordinator),
+            worker=to_worker_dto(plan.worker),
         )

@@ -5,6 +5,7 @@ from typing import Annotated, cast
 
 import typer
 
+from orca_planner.bounded_context.planning.application.dtos.step_dto import default_agent
 from orca_planner.bounded_context.planning.application.handlers.commands.bind_plan_handler import (
     BindPlan,
 )
@@ -36,6 +37,7 @@ from orca_planner.interfaces.cli.options import JsonOption, PreviewYesOption, Ye
 from orca_planner.interfaces.cli.output import emit
 from orca_planner.interfaces.cli.responses.deleted_plan_response import DeletedPlanResponse
 from orca_planner.interfaces.cli.responses.plan_response import (
+    DefaultAgentResponse,
     PlanListResponse,
     PlanResponse,
 )
@@ -45,6 +47,13 @@ from orca_planner.interfaces.cli.responses.workspace_response import (
 )
 
 plan_app = typer.Typer(no_args_is_help=True)
+
+
+def _agent_line(label: str, agent: DefaultAgentResponse | None) -> list[str]:
+    if agent is None:
+        return []
+    effort = f", effort {agent.effort}" if agent.effort else ""
+    return [f"{label}: {agent.model or 'project default'}{effort}"]
 
 
 def describe(plan: PlanResponse) -> str:
@@ -58,6 +67,8 @@ def describe(plan: PlanResponse) -> str:
         *([f"Name: {plan.name}"] if plan.name else []),
         *([f"Description: {plan.description}"] if plan.description else []),
         f"{count} {noun}, {policy}, {kind}{overlap}; done: {'yes' if plan.done else 'no'}",
+        *_agent_line("Default coordinator", plan.coordinator),
+        *_agent_line("Default step worker", plan.worker),
     ]
     if not plan.order:
         return "\n".join(
@@ -120,16 +131,47 @@ def edit(
             "worktree (`orca start`); the coordinator merges them and resolves conflicts.",
         ),
     ] = None,
+    coordinator_model: Annotated[
+        str | None,
+        typer.Option(
+            "--coordinator-model",
+            help="Default model of the plan and task coordinators; an empty value clears it.",
+        ),
+    ] = None,
+    coordinator_effort: Annotated[
+        str | None,
+        typer.Option(
+            "--coordinator-effort",
+            help="Effort of the default coordinator; an empty value clears it.",
+        ),
+    ] = None,
+    worker_model: Annotated[
+        str | None,
+        typer.Option(
+            "--worker-model",
+            help="Default model of the steps that name no worker; an empty value clears it.",
+        ),
+    ] = None,
+    worker_effort: Annotated[
+        str | None,
+        typer.Option(
+            "--worker-effort",
+            help="Effort of the default step worker; an empty value clears it.",
+        ),
+    ] = None,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Edit an open plan: its name, description human-in-the-loop and parallel-tasks settings. Omitted
-    options keep their value and the plan ID never changes. `--hitl`/`--no-hitl` applies to every task
-    of the plan. A compiled plan cannot be edited. Repeating an edit returns `unchanged`."""
-    if name is None and description is None and hitl is None and parallel_tasks is None:
+    """Edit an open plan: its name, description, human-in-the-loop and parallel-tasks settings, and
+    its default agents. Omitted options keep their value and the plan ID never changes.
+    `--hitl`/`--no-hitl` applies to every task of the plan. A new default model drops the old
+    effort. A compiled plan takes only new default agents. Repeating an edit returns `unchanged`."""
+    agents = (coordinator_model, coordinator_effort, worker_model, worker_effort)
+    if all(value is None for value in (name, description, hitl, parallel_tasks, *agents)):
         raise InvalidUsage(
-            "Nothing to edit: pass --name, --description, --hitl/--no-hitl or "
-            "--parallel-tasks/--no-parallel-tasks."
+            "Nothing to edit: pass --name, --description, --hitl/--no-hitl, "
+            "--parallel-tasks/--no-parallel-tasks, --coordinator-model, --coordinator-effort, "
+            "--worker-model or --worker-effort."
         )
     handlers = cast(CliState, ctx.obj).build()
     dto = asyncio.run(
@@ -140,6 +182,10 @@ def edit(
                 description=description,
                 hitl=hitl,
                 parallel_tasks=parallel_tasks,
+                coordinator_model=coordinator_model,
+                coordinator_effort=coordinator_effort,
+                worker_model=worker_model,
+                worker_effort=worker_effort,
             )
         )
     )
@@ -205,21 +251,59 @@ def create(
             "Default: they run in plan order.",
         ),
     ] = False,
+    coordinator_model: Annotated[
+        str | None,
+        typer.Option(
+            "--coordinator-model",
+            help="Default model of the plan and task coordinators; an empty value clears it.",
+        ),
+    ] = None,
+    coordinator_effort: Annotated[
+        str | None,
+        typer.Option(
+            "--coordinator-effort",
+            help="Effort of the default coordinator; an empty value clears it.",
+        ),
+    ] = None,
+    worker_model: Annotated[
+        str | None,
+        typer.Option(
+            "--worker-model",
+            help="Default model of the steps that name no worker; an empty value clears it.",
+        ),
+    ] = None,
+    worker_effort: Annotated[
+        str | None,
+        typer.Option(
+            "--worker-effort",
+            help="Effort of the default step worker; an empty value clears it.",
+        ),
+    ] = None,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
     """Create an open plan. Without REQUEST_FILE the plan is empty and tasks are added later
     with `task create`; with it the plan has one task, named PLAN_ID, built from the request.
     Repeating it with the same settings returns `unchanged`; another `--hitl`,
-    `--parallel-tasks`, `--name` or `--description` is `plan_exists`, so
+    `--parallel-tasks`, `--name`, `--description` or default agent is `plan_exists`, so
     repeat it with the name a named plan already has."""
+    coordinator = default_agent(coordinator_model, coordinator_effort)
+    worker = default_agent(worker_model, worker_effort)
     handlers = cast(CliState, ctx.obj).build()
     if request_file is None:
         if workflow is not None or param:
             raise InvalidUsage("--workflow and --param need a REQUEST_FILE.")
         dto = asyncio.run(
             handlers.create_plan.handle(
-                CreatePlan(plan_id, hitl, name or "", description or "", parallel_tasks)
+                CreatePlan(
+                    plan_id,
+                    hitl,
+                    name or "",
+                    description or "",
+                    parallel_tasks,
+                    coordinator,
+                    worker,
+                )
             )
         )
     else:
@@ -232,6 +316,8 @@ def create(
             name or "",
             description or "",
             parallel_tasks,
+            coordinator,
+            worker,
         )
         dto = asyncio.run(handlers.create_plan_with_task.handle(command))
     emit(PlanResponse.from_dto(dto), describe)

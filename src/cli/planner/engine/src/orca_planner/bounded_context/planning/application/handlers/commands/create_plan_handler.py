@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from orca_planner.bounded_context.planning.application.dtos.plan_dto import PlanDto
+from orca_planner.bounded_context.planning.application.dtos.step_dto import WorkerPreferenceDto
 from orca_planner.bounded_context.planning.application.ports.transactions.i_planning_unit_of_work import (
     IPlanningUnitOfWork,
 )
@@ -16,6 +17,8 @@ class CreatePlan:
     name: str = ""
     description: str = ""
     parallel_tasks: bool = False
+    coordinator: WorkerPreferenceDto | None = None
+    worker: WorkerPreferenceDto | None = None
 
 
 @dataclass
@@ -35,6 +38,8 @@ class CreatePlanHandler:
             name=command.name,
             description=command.description,
             parallel_tasks=command.parallel_tasks,
+            coordinator=command.coordinator.to_preference() if command.coordinator else None,
+            worker=command.worker.to_preference() if command.worker else None,
         )
         async with self.uow.write(create=True) as repository:
             existing = await repository.find_plan(plan.id)

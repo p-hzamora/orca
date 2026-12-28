@@ -7,6 +7,7 @@ from datetime import datetime
 from orca_planner.bounded_context.planning.application.dtos.orca_defaults_dto import (
     OrcaDefaultsDto,
 )
+from orca_planner.bounded_context.planning.application.dtos.step_dto import to_worker_dto
 from orca_planner.bounded_context.planning.application.dtos.workspace_receipt_dto import (
     Backend,
     WorkspaceReceiptDto,
@@ -22,6 +23,7 @@ from orca_planner.bounded_context.planning.application.ports.i_workspace_receipt
 from orca_planner.bounded_context.planning.application.ports.transactions.i_planning_unit_of_work import (
     IPlanningUnitOfWork,
 )
+from orca_planner.bounded_context.planning.domain.entities.plan import Plan
 from orca_planner.bounded_context.planning.domain.services.coordinator_prompt import (
     TEMPLATE_VERSION,
     Predecessor,
@@ -112,7 +114,7 @@ class OrcaStartHandler:
                 f"Task {command.task_id!r} depends on unfinished tasks {list(waiting)}.",
                 {"waiting_for": list(waiting), "plan": plan.id},
             )
-        coordinator = self.defaults.coordinator
+        coordinator = self.defaults.coordinator_for(to_worker_dto(plan.coordinator))
         if coordinator.model is None or coordinator.agent is None:
             raise MissingCoordinatorModel(plan.id)
         defaults = self.defaults
@@ -185,15 +187,15 @@ class OrcaStartHandler:
             UnknownWorkerModel: If the configured model has no known agent prefix.
             OrcaUnavailable: If Orca cannot open the workspace; nothing is saved.
         """
-        await self._require_plan(command.plan_id)
+        plan = await self._require_plan(command.plan_id)
         async with self.receipts.exclusive(command.plan_id):
             existing = self.receipts.find(command.plan_id)
             if existing is not None:
                 return existing
-            return await self._open(command)
+            return await self._open(command, plan)
 
-    async def _require_plan(self, plan_id: str) -> None:
-        """Check the plan exists, then release the store."""
+    async def _require_plan(self, plan_id: str) -> Plan:
+        """Read the plan, then release the store."""
         try:
             async with self.uow.write() as repository:
                 found = await repository.find_plan(plan_id)
@@ -201,10 +203,11 @@ class OrcaStartHandler:
             raise UnknownPlan(f"Plan {plan_id!r} does not exist.") from error
         if found is None:
             raise UnknownPlan(f"Plan {plan_id!r} does not exist.")
+        return found
 
-    async def _open(self, command: StartWorkspace) -> WorkspaceReceiptDto:
+    async def _open(self, command: StartWorkspace, plan: Plan) -> WorkspaceReceiptDto:
         """Resolve the coordinator, open the workspace, then save the receipt."""
-        coordinator = self.defaults.coordinator
+        coordinator = self.defaults.coordinator_for(to_worker_dto(plan.coordinator))
         if coordinator.model is None or coordinator.agent is None:
             raise MissingCoordinatorModel(command.plan_id)
         repo = self.defaults.repo

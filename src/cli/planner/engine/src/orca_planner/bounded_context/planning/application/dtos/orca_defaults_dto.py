@@ -7,6 +7,7 @@ from orca_planner.bounded_context.planning.domain.entities.worker_model import W
 from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
     WorkerPlacement,
 )
+from orca_planner.bounded_context.planning.domain.entities.worker_preference import with_default
 from orca_planner.utils import FrozenObject
 
 
@@ -22,7 +23,8 @@ class OrcaDefaultsDto(FrozenObject):
     """Used when a dispatch names no repo, base, model or placement of its own.
 
     `model` and `effort` are the lowest layer of the worker choice: a dispatch flag wins over
-    the workflow node, the node over the step, and the step over these defaults. The placement
+    the workflow node, the node over the step, the step over the plan's default agent, and that
+    over these defaults. The placement
     is where a dispatched worker starts, relative to the dispatcher's workspace.
 
     The `coordinator_*` keys configure the coordinator only and never affect `worker`.
@@ -57,3 +59,24 @@ class OrcaDefaultsDto(FrozenObject):
             return CoordinatorDto(model=None, agent=None, effort=effort)
         resolved = WorkerModel.parse(model)
         return CoordinatorDto(model=resolved.id, agent=resolved.agent, effort=effort)
+
+    def coordinator_for(self, preferred: WorkerPreferenceDto | None) -> CoordinatorDto:
+        """The plan's default coordinator over the one of these settings.
+
+        Raises:
+            UnknownWorkerModel: If a model has no known agent prefix.
+        """
+        if preferred is None:
+            return self.coordinator
+        if preferred.model is None:
+            return self.coordinator.model_copy(update={"effort": preferred.effort})
+        resolved = WorkerModel.parse(preferred.model)
+        return CoordinatorDto(model=resolved.id, agent=resolved.agent, effort=preferred.effort)
+
+    def worker_for(self, preferred: WorkerPreferenceDto | None) -> WorkerPreferenceDto | None:
+        """The plan's default step worker over the one of these settings."""
+        chosen = with_default(
+            preferred.to_preference() if preferred else None,
+            self.worker.to_preference() if self.worker else None,
+        )
+        return WorkerPreferenceDto(model=chosen.model, effort=chosen.effort) if chosen else None

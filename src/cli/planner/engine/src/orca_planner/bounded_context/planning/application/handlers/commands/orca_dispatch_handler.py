@@ -15,6 +15,7 @@ from orca_planner.bounded_context.planning.application.handlers.queries.step_bri
 from orca_planner.bounded_context.planning.application.ports.i_orca_defaults import IOrcaDefaults
 from orca_planner.bounded_context.planning.application.ports.i_orca_workers import IOrcaWorkers
 from orca_planner.bounded_context.planning.application.ports.read_repositories import (
+    IPlanReadRepository,
     ITaskReadRepository,
 )
 from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
@@ -54,6 +55,7 @@ class OrcaDispatchHandler:
     workers: IOrcaWorkers
     briefs: StepBriefHandler
     defaults: IOrcaDefaults
+    plans: IPlanReadRepository
     options: str = ""  # the --store and --project a worker needs to reach this plan
 
     @staticmethod
@@ -94,6 +96,7 @@ class OrcaDispatchHandler:
                 and not await self.workers.caller_shares_repository(project)
             ):
                 raise PlacementOutsideProject(command.step_id, project.display)
+            plan = await self.plans.plan(known.plan_id) if known.plan_id else None
             marker = f"orca-planner-{uuid4().hex}"
             intent = ReserveDispatch(
                 step_id=command.step_id,
@@ -106,7 +109,7 @@ class OrcaDispatchHandler:
                 model=command.model,
                 base=command.base or defaults.base,
                 effort=command.effort,
-                default=defaults.worker,
+                default=defaults.worker_for(plan.worker if plan else None),
                 allow_missing=command.allow_missing,
             )
             snapshot = await self.workflow.handle(command.task_id, intent)

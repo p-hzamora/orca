@@ -9,6 +9,10 @@ from orca_planner.bounded_context.planning.domain.entities.identifiers import (
     require_text,
 )
 from orca_planner.bounded_context.planning.domain.entities.link import Link, LinkMode
+from orca_planner.bounded_context.planning.domain.entities.worker_preference import (
+    WorkerPreference,
+    edited_preference,
+)
 from orca_planner.exceptions.planning_errors import InvalidIdentifier, InvalidPlan, SealedPlanEdit
 
 # Same grammar as task IDs: lowercase, 1-64, path-safe.
@@ -52,6 +56,9 @@ class Plan:
     description: str = ""  # empty = unset
     # Tasks that write the same files run together, each in its own worktree; merged later.
     parallel_tasks: bool = False
+    # Default agents: the plan and task coordinators, and the steps that name none.
+    coordinator: WorkerPreference | None = None
+    worker: WorkerPreference | None = None
 
     @classmethod
     def check(
@@ -170,6 +177,8 @@ class Plan:
         name: str = "",
         description: str = "",
         parallel_tasks: bool = False,
+        coordinator: WorkerPreference | None = None,
+        worker: WorkerPreference | None = None,
     ) -> "Plan":
         """An open plan with no tasks; only the ID is checked. Text is stored verbatim."""
         require_text(plan_id, "Plan ID")
@@ -184,6 +193,8 @@ class Plan:
             name=name,
             description=description,
             parallel_tasks=parallel_tasks,
+            coordinator=coordinator,
+            worker=worker,
         )
 
     def ensure_editable(self) -> None:
@@ -211,6 +222,27 @@ class Plan:
             description=self.description if description is None else description,
             hitl=self.hitl if hitl is None else hitl,
             parallel_tasks=self.parallel_tasks if parallel_tasks is None else parallel_tasks,
+        )
+
+    def with_agents(
+        self,
+        *,
+        coordinator_model: str | None = None,
+        coordinator_effort: str | None = None,
+        worker_model: str | None = None,
+        worker_effort: str | None = None,
+    ) -> "Plan":
+        """The plan with its default agents replaced; None keeps a value and "" clears it.
+
+        A sealed plan takes them too: they say who runs the work, not what the work is.
+
+        Raises:
+            UnknownWorkerModel: If a model has no known agent prefix.
+        """
+        return replace(
+            self,
+            coordinator=edited_preference(self.coordinator, coordinator_model, coordinator_effort),
+            worker=edited_preference(self.worker, worker_model, worker_effort),
         )
 
     def with_task(self, task_id: str, links: Sequence[Link]) -> "Plan":
@@ -274,10 +306,19 @@ class Plan:
         )
 
     def same_settings(self, other: "Plan") -> bool:
-        """Same hitl, parallel tasks, name and description."""
-        return (self.hitl, self.parallel_tasks, self.name, self.description) == (
+        """Same hitl, parallel tasks, default agents, name and description."""
+        return (
+            self.hitl,
+            self.parallel_tasks,
+            self.coordinator,
+            self.worker,
+            self.name,
+            self.description,
+        ) == (
             other.hitl,
             other.parallel_tasks,
+            other.coordinator,
+            other.worker,
             other.name,
             other.description,
         )

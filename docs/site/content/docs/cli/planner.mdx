@@ -58,7 +58,10 @@ Change an open plan with `plan edit`. Omitted options keep their value, and the 
 orca planner plan edit csv-import --description "Bulk import, v2" --yes
 orca planner plan edit csv-import --no-hitl --yes
 orca planner plan edit csv-import --parallel-tasks --yes
+orca planner plan edit csv-import --coordinator-model claude-opus-5-5 --worker-model claude-sonnet-5-5 --yes
 ```
+
+The last one sets the plan's default agents: one model for its coordinators and one for the steps that name no worker. They win over `[orca]` in `config.toml`, and a step's own worker wins over them.
 
 `--hitl` or `--no-hitl` applies to every task of the plan, so the plan and its tasks stay equal. An empty `--name ""` or `--description ""` clears the value. With no option, the command exits 2 with `invalid_usage`. Repeating an edit reports `unchanged` and writes nothing.
 

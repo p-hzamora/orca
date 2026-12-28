@@ -317,6 +317,15 @@ def test_coordinator_model_overrides_for_start_only(
     assert (orca.workers[0]["agent"], orca.workers[0]["model"]) == ("claude", "claude-sonnet-5-5")
 
 
+def test_the_plan_default_coordinator_runs_the_plan_and_its_tasks(started: Started) -> None:
+    config(BASE + 'coordinator_model = "claude-opus-5-5"\ncoordinator_effort = "high"\n')
+    started.flow.call("plan", "edit", "csv", "--coordinator-model", "gpt-6-luna", "--yes")
+    start(started.flow, "csv")
+    started.flow.call("orca", "start", "--task", "csv", "--yes")
+    opened = [(w["agent"], w["model"], w["effort"]) for w in started.orca.worktrees]
+    assert opened == [("codex", "gpt-6-luna", None)] * 2
+
+
 def test_coordinator_effort_alone_is_accepted(started: Started) -> None:
     """Kind: new. AC-17, D-05. `coordinator_effort` without `coordinator_model` is no error: the
     coordinator takes `model` and the explicit effort."""
