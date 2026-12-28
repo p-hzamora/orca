@@ -197,8 +197,15 @@ class Task:
         return changed
 
     @property
+    def open_gates(self) -> tuple[str, ...]:
+        """Decisions and approvals nobody has resolved, without those on a skipped branch."""
+        skipped = self.skipped
+        return tuple(k for k, g in self.gates.items() if g.resolution is None and k not in skipped)
+
+    @property
     def next_step(self) -> str:
-        if self.sealed and all(self.status(k) in {"completed", "skipped"} for k in self.steps):
+        done = all(self.status(k) in {"completed", "skipped"} for k in self.steps)
+        if self.sealed and done and not self.open_gates:
             return "review"
         return "execution" if self.sealed else "decomposition"
 

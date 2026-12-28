@@ -172,6 +172,27 @@ def test_hitl_change_reaches_every_task_and_keeps_the_rest(
     assert {task_id: task.hitl for task_id, task in tasks.items()} == {"a": False, "b": False}
 
 
+def test_default_agents_are_kept_replaced_and_cleared(
+    capsys: pytest.CaptureFixture[str], project: Path
+) -> None:
+    call(capsys, "plan", "create", "p", "--no-hitl", "--coordinator-model", "claude-opus-5-5",
+         "--worker-model", "gpt-6-luna", "--worker-effort", "high", "--yes")  # fmt: skip
+    (listed,) = call(capsys, "plan", "list")["plans"]
+    assert listed["worker"] == {"model": "gpt-6-luna", "effort": "high"}
+    kept = edit(capsys, "--name", "N")
+    assert kept["coordinator"] == {"model": "claude-opus-5-5", "effort": None}
+    assert kept["worker"] == {"model": "gpt-6-luna", "effort": "high"}
+    # A new model drops the effort chosen for the old one.
+    changed = edit(capsys, "--worker-model", "claude-sonnet-5-5", "--coordinator-model", "")
+    assert (changed["coordinator"], changed["worker"]) == (
+        None,
+        {"model": "claude-sonnet-5-5", "effort": None},
+    )
+    before = snapshot()
+    assert edit(capsys, "--worker-model", "opus", code=1)["code"] == "unknown_worker_model"
+    assert snapshot() == before
+
+
 # ----------------------------------------------------------------------- D2: sealed plan
 
 
@@ -181,12 +202,14 @@ def test_edit_of_a_sealed_plan_is_refused_and_changes_nothing(
     """kind: new. D2, criterion 7: a compiled plan refuses every edit with `plan_sealed`."""
     compile_plan(capsys, "p", {"a": "one", "b": "one"})
     before, state = snapshot(), plan_json_state()
-    for options in (("--name", "X"), ("--hitl",)):
+    for options in (("--name", "X"), ("--hitl",), ("--name", "X", "--worker-model", "gpt-6-luna")):
         error = edit(capsys, *options, code=1)
         assert error["code"] == "plan_sealed"
         assert "'p'" in error["message"]
     assert snapshot() == before
     assert plan_json_state() == state
+    # Who runs the work is not part of the sealed contract.
+    assert edit(capsys, "--worker-model", "gpt-6-luna")["worker"]["model"] == "gpt-6-luna"
 
 
 # ------------------------------------------------------------- D3: started tasks block hitl

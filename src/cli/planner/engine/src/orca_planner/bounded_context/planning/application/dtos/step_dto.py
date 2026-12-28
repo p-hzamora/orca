@@ -12,6 +12,7 @@ from orca_planner.bounded_context.planning.domain.entities.worker_placement impo
 )
 from orca_planner.bounded_context.planning.domain.entities.worker_preference import (
     WorkerPreference,
+    edited_preference,
 )
 from orca_planner.utils import FrozenObject
 
@@ -40,6 +41,21 @@ class WorkerPreferenceDto(FrozenObject):
     def to_preference(self) -> WorkerPreference:
         """Maps model, effort and the legacy agent (lossless; no silent drop)."""
         return WorkerPreference(model=self.model, effort=self.effort, agent=self.agent)
+
+
+def to_worker_dto(worker: WorkerPreference | None) -> WorkerPreferenceDto | None:
+    if worker is None:
+        return None
+    return WorkerPreferenceDto(model=worker.model, effort=worker.effort, agent=worker.agent)
+
+
+def default_agent(model: str | None, effort: str | None) -> WorkerPreferenceDto | None:
+    """A new plan's default agent; None when neither value says anything.
+
+    Raises:
+        UnknownWorkerModel: If the model has no known agent prefix.
+    """
+    return to_worker_dto(edited_preference(None, model, effort))
 
 
 class StepSpecDto(FrozenObject):

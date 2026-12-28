@@ -92,6 +92,7 @@ elif verb == "worker-start":
         "worktree": opts.get("--worktree"),
         "repo": opts.get("--repo"),
         "name": opts.get("--name"),
+        "display": opts["--display-name"],
         "effort": opts.get("--effort"),
         "model": opts.get("--model"),
     }
@@ -473,6 +474,7 @@ def test_placement_maps_to_worktree_selector(
     for key, value in expected.items():
         assert worker[key] == value, key
     dispatch = attempt(flow, "parser")["dispatch"]
+    assert worker["display"] == dispatch["name"]  # what Orca's sidebar shows, in every placement
     if "name" not in expected:  # a created worktree is named after the task, not the marker
         assert dispatch["name"] == worker["name"]
         assert dispatch["name"].startswith("parser-")

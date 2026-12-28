@@ -119,6 +119,9 @@ placement = "current"         # where workers go: current (default) | child | to
 coordinator_model = "claude-opus-5-5"  # orca start only; also coordinator_effort
 ```
 
+A plan can name its own default agents, which win over this file: `plan edit PLAN
+--coordinator-model M --worker-model M --yes`. A step's own `worker` wins over both.
+
 The Orca agent is derived from the model id (`claude-*` is `claude`, `gpt-*` and `codex-*` are
 `codex`); `orca dispatch --model` overrides `model` for one step, and the legacy `agent` and
 `coordinator_agent` keys are refused with `invalid_settings`.

@@ -840,7 +840,9 @@ class CliState:
             briefs,
             DecisionBriefHandler(adapter, WorkflowBriefRenderer()),
             workflow,
-            OrcaDispatchHandler(workflow, adapter, workers, briefs, defaults, self._options()),
+            OrcaDispatchHandler(
+                workflow, adapter, workers, briefs, defaults, adapter, self._options()
+            ),
             ParseHarnessHandler(HarnessParser()),
             TaskEventsHandler(adapter),
             CompilePlanHandler(adapter, catalog, PlanParserAdapter(), invoking),

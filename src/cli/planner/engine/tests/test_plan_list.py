@@ -42,6 +42,8 @@ def test_plan_list_json_lists_every_plan_with_all_fields(
                 "finished_count": 0,
                 "name": "",
                 "description": "",
+                "coordinator": None,
+                "worker": None,
             },
             {
                 "plan_id": "open1",
@@ -51,6 +53,8 @@ def test_plan_list_json_lists_every_plan_with_all_fields(
                 "finished_count": 1,
                 "name": "",
                 "description": "",
+                "coordinator": None,
+                "worker": None,
             },
             {
                 "plan_id": "sealed1",
@@ -60,6 +64,8 @@ def test_plan_list_json_lists_every_plan_with_all_fields(
                 "finished_count": 3,
                 "name": "",
                 "description": "",
+                "coordinator": None,
+                "worker": None,
             },
         ]  # fmt: skip
     }

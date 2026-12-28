@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from orca_planner.bounded_context.planning.domain.entities.worker_model import WorkerModel
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class WorkerPreference:
@@ -15,6 +17,30 @@ class WorkerPreference:
     model: str | None = None
     effort: str | None = None
     agent: str | None = None
+
+
+def edited_preference(
+    current: WorkerPreference | None, model: str | None, effort: str | None
+) -> WorkerPreference | None:
+    """The preference with each given value replaced; None keeps it and "" clears it.
+
+    A new model drops the effort chosen for the old one, and clearing the model clears both,
+    unless an effort is given too.
+
+    Raises:
+        UnknownWorkerModel: If the model has no known agent prefix.
+    """
+    kept_model = current.model if current else None
+    kept_effort = current.effort if current else None
+    chosen = kept_model
+    if model is not None:
+        chosen = WorkerModel.parse(model).id if model.strip() else None
+    if chosen != kept_model:
+        kept_effort = None
+    level = kept_effort if effort is None else (effort.strip() or None)
+    if chosen is None and level is None:
+        return None
+    return WorkerPreference(model=chosen, effort=level)
 
 
 def with_default(

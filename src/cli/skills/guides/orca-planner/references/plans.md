@@ -6,9 +6,9 @@ below when the work spans several tasks.
 
 ```text
 orca-planner plan compile FILE --yes
-orca-planner plan create PLAN_ID --hitl|--no-hitl [--parallel-tasks] [--name TEXT] [--description TEXT] --yes
+orca-planner plan create PLAN_ID --hitl|--no-hitl [--parallel-tasks] [--name TEXT] [--description TEXT] [--coordinator-model MODEL] [--coordinator-effort LEVEL] [--worker-model MODEL] [--worker-effort LEVEL] --yes
 orca-planner plan create PLAN_ID REQUEST_FILE --hitl|--no-hitl --workflow W[@V] --yes   # one-task shortcut
-orca-planner plan edit PLAN_ID [--name TEXT] [--description TEXT] [--hitl|--no-hitl] [--parallel-tasks|--no-parallel-tasks] --yes
+orca-planner plan edit PLAN_ID [--name TEXT] [--description TEXT] [--hitl|--no-hitl] [--parallel-tasks|--no-parallel-tasks] [--coordinator-model MODEL] [--coordinator-effort LEVEL] [--worker-model MODEL] [--worker-effort LEVEL] --yes
 orca-planner task create TASK_ID REQUEST_FILE --plan PLAN_ID [--workflow W[@V]] [--param NAME=VALUE ...] [--takes FROM_TASK:OUTPUT ...] --yes
 orca-planner plan bind PLAN_ID --workspace WORKTREE_ID_OR_ABSOLUTE_PATH --yes
 orca-planner plan show PLAN_ID [--mermaid]
@@ -48,7 +48,7 @@ the next request is another `task create`.
 - `plan create PLAN_ID`: makes the plan with no tasks. `--hitl` or `--no-hitl` is required and
   applies to every task added later. `--name` and `--description` are optional text, stored as
   given; an empty value means unset, and plans made before they existed read as empty. Same
-  settings again: `unchanged`; another `--hitl`, `--parallel-tasks`, `--name` or `--description` (so repeating a
+  settings again: `unchanged`; another `--hitl`, `--parallel-tasks`, `--name`, `--description` or default agent (so repeating a
   create without `--name` on a named plan too), or an ID that `compile` made: `plan_exists`.
 - `task create --plan`: creates the task, adds it to the plan and records the links with
   `compile`'s checks: no cycle (links only point into the new task from tasks already in the
@@ -138,16 +138,19 @@ Relations are written once, in `links:`; `plan show` generates the Mermaid diagr
 - `plan edit PLAN_ID` changes an open plan; the ID never changes. Omitted options keep their
   value; an empty `--name ""` or `--description ""` clears it. At least one option is needed
   (`invalid_usage`, exit 2). `--hitl`/`--no-hitl` applies to every task of the plan;
-  `--parallel-tasks` may change while tasks run. The result is
+  `--parallel-tasks` may change while tasks run. So may the default agents, which every
+  coordinator and every step without a worker of its own take; agents already running keep
+  theirs. An empty value clears one, and a new model drops the old effort. The result is
   the plan view with `outcome` `saved`, or `unchanged` when nothing differs (nothing is written).
   Turning hitl on reopens approvals that passed on evidence without a person. Refusals change
-  nothing, in order: `unknown_plan`; `plan_sealed` (a compiled plan, even for a name change);
+  nothing, in order: `unknown_plan`; `plan_sealed` (a compiled plan, for anything but its default agents);
   `incomplete_plan` (a member task is gone: finish with `plan delete PLAN_ID --force --yes`);
   `task_started` (a task whose hitl must change has a claim, evidence or a decision; `--name` and
   `--description` still work); `workflow_gate` (`--no-hitl` while a decision has no resolve rule
   and no agent, `metadata.decisions` as `TASK:NODE`). On the file store an interrupted edit can
   leave tasks and plan disagreeing; repeat the same `--hitl` to repair it.
-- `plan list` returns `plans`, ordered by `plan_id`: `plan_id`, `name`, `description`, `open`,
+- `plan list` returns `plans`, ordered by `plan_id`: `plan_id`, `name`, `description`, `coordinator`,
+  `worker`, `open`,
   `hitl`, `task_count`, `finished_count`. An empty store is `{"plans": []}`.
 - `plan delete PLAN_ID` without `--yes` exits 2 with `confirmation_required` and the counts
   (`tasks`, `links`, `evidence_files`, `pins`, `runs`, `receipt`). With `--yes` it removes the plan,

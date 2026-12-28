@@ -17,6 +17,16 @@ class EditPlan(FrozenObject):
     description: str | None = None
     hitl: bool | None = None
     parallel_tasks: bool | None = None
+    coordinator_model: str | None = None  # None keeps it; "" clears it
+    coordinator_effort: str | None = None
+    worker_model: str | None = None
+    worker_effort: str | None = None
+
+    @property
+    def changes_contract(self) -> bool:
+        """Whether anything but the default agents changes; a sealed plan refuses that."""
+        settings = (self.name, self.description, self.hitl, self.parallel_tasks)
+        return any(value is not None for value in settings)
 
 
 @dataclass
@@ -40,7 +50,7 @@ class EditPlanHandler:
 
         Raises:
             UnknownPlan: If the plan does not exist.
-            SealedPlanEdit: If the plan was compiled from a file.
+            SealedPlanEdit: If the plan was compiled and more than its default agents change.
             IncompletePlan: If a member task is missing.
             PlanTaskStarted: If a task that must change has started.
             PlanDecisionsNeedPerson: If `--no-hitl` leaves a decision nobody can settle.
@@ -50,7 +60,8 @@ class EditPlanHandler:
                 plan = await repository.find_plan(command.plan_id)
                 if plan is None:
                     raise UnknownPlan(f"Plan {command.plan_id!r} does not exist.")
-                plan.ensure_editable()
+                if command.changes_contract:
+                    plan.ensure_editable()
                 members: dict[str, Task] = {}
                 for task_id in plan.tasks:
                     task = await repository.find_task(task_id)
@@ -64,6 +75,10 @@ class EditPlanHandler:
                     description=command.description,
                     hitl=command.hitl,
                     parallel_tasks=command.parallel_tasks,
+                    coordinator_model=command.coordinator_model,
+                    coordinator_effort=command.coordinator_effort,
+                    worker_model=command.worker_model,
+                    worker_effort=command.worker_effort,
                 )
                 if not result.changed:
                     return PlanDto.from_plan(plan, members, "unchanged")

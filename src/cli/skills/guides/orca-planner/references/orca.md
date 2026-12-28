@@ -93,7 +93,10 @@ only what the plan cannot answer.
   coordinator's plan store, and read inputs without changing them. `worker_done` reports
   each output as an absolute path or `branch@sha`; pass those values to `step complete` unchanged.
 - The worker's model and effort come from, first match wins: `--model`/`--effort`, the
-  workflow node's `worker`, the step definition's `worker`, then `[orca]` `model`/`effort`. A flag model
+  workflow node's `worker`, the step definition's `worker`, the plan's default step worker
+  (`plan edit PLAN --worker-model M`), then `[orca]` `model`/`effort`. A coordinator, of the plan
+  or of a task, takes the plan's default coordinator (`--coordinator-model M`), then `[orca]`.
+  Pass a `--model` of your own only when the user asks: it replaces the step's worker. A flag model
   drops an effort declared for another model. orca-planner derives the Orca agent from the
   model id prefix: `claude-*` is `claude`, `gpt-*` and `codex-*` are `codex`. The worker starts
   with `orca orchestration worker-start --agent A --model M [--effort E]`.
@@ -142,7 +145,7 @@ So `instructions` prints complete dispatch commands and `orca start` needs no fl
 placement = "current" # --placement: current (default) | child | top-level
 repo = "id:REPO_ID" # --repo, for top-level workers and the coordinator workspace
 base = "main" # --base
-model = "claude-sonnet-5-5" # --model, after the node and step definition worker
+model = "claude-sonnet-5-5" # --model, after the node, step definition and plan workers
 effort = "medium" # --effort, with that model
 coordinator_model = "claude-opus-5-5" # orca start only; defaults to model
 coordinator_effort = "high" # orca start only; defaults to effort

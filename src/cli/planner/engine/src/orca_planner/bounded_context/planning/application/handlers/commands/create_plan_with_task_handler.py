@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from orca_planner.bounded_context.planning.application.dtos.plan_dto import PlanDto
+from orca_planner.bounded_context.planning.application.dtos.step_dto import WorkerPreferenceDto
 from orca_planner.bounded_context.planning.application.handlers.commands.member_task import (
     task_inputs,
 )
@@ -31,6 +32,8 @@ class CreatePlanWithTask:
     name: str = ""
     description: str = ""
     parallel_tasks: bool = False
+    coordinator: WorkerPreferenceDto | None = None
+    worker: WorkerPreferenceDto | None = None
 
 
 @dataclass
@@ -54,6 +57,8 @@ class CreatePlanWithTaskHandler:
             name=command.name,
             description=command.description,
             parallel_tasks=command.parallel_tasks,
+            coordinator=command.coordinator.to_preference() if command.coordinator else None,
+            worker=command.worker.to_preference() if command.worker else None,
         ).with_task(command.id, ())
         compiled = None
         pin = None

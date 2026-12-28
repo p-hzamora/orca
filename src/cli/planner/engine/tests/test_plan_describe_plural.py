@@ -14,6 +14,8 @@ def test_describe_pluralises_task_count(count: int, text: str) -> None:
         description="",
         hitl=False,
         parallel_tasks=False,
+        coordinator=None,
+        worker=None,
         open=True,
         done=False,
         order=["t"] * count,

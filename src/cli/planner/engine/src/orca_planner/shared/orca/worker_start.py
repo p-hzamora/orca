@@ -17,7 +17,8 @@ class WorkerStartSpec:
     model: str | None = None
     effort: str | None = None
     base: str | None = None
-    # Workspace name; the title is the fallback. The title stays the unique task key.
+    # Shown for the worker, and the name of a new workspace; the title is the fallback and
+    # stays the unique task key.
     name: str | None = None
 
 
@@ -38,6 +39,8 @@ def worker_start_args(spec: WorkerStartSpec) -> list[str]:
         "-",
         "--task-title",
         spec.title,
+        "--display-name",
+        spec.name or spec.title,
         "--worktree",
         placement_selector(spec.placement),
     ]

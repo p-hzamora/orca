@@ -1,6 +1,7 @@
 from typing import Any, Literal
 
 from orca_planner.bounded_context.planning.application.dtos.plan_dto import LinkDto, PlanDto
+from orca_planner.bounded_context.planning.application.dtos.step_dto import WorkerPreferenceDto
 from orca_planner.interfaces.cli.responses import Response
 
 
@@ -35,6 +36,15 @@ class PlanTaskResponse(Response):
     steps: dict[str, PlanStepResponse]
 
 
+class DefaultAgentResponse(Response):
+    model: str | None
+    effort: str | None
+
+    @classmethod
+    def from_dto(cls, dto: WorkerPreferenceDto | None) -> "DefaultAgentResponse | None":
+        return None if dto is None else cls(model=dto.model, effort=dto.effort)
+
+
 class PlanResponse(Response):
     """Key order is the JSON key order of `plan show`."""
 
@@ -44,6 +54,8 @@ class PlanResponse(Response):
     description: str
     hitl: bool
     parallel_tasks: bool
+    coordinator: DefaultAgentResponse | None
+    worker: DefaultAgentResponse | None
     open: bool
     order: tuple[str, ...]
     links: tuple[LinkResponse, ...]
@@ -62,6 +74,8 @@ class PlanResponse(Response):
             description=dto.description,
             hitl=dto.hitl,
             parallel_tasks=dto.parallel_tasks,
+            coordinator=DefaultAgentResponse.from_dto(dto.coordinator),
+            worker=DefaultAgentResponse.from_dto(dto.worker),
             open=dto.open,
             order=dto.order,
             links=tuple(to_link_response(link) for link in dto.links),
@@ -93,6 +107,8 @@ class PlanSummaryResponse(Response):
     finished_count: int
     name: str
     description: str
+    coordinator: DefaultAgentResponse | None
+    worker: DefaultAgentResponse | None
 
 
 class PlanListResponse(Response):
