@@ -11,6 +11,7 @@ import {
   plannerUvProgram
 } from '../../../cli/planner/planner'
 import { plannerHomeEnv, plannerStorePath } from '../../../cli/planner/planner-home'
+import { isStoreRead, plannerStoreStamp, readThroughCache } from './planner-read-cache'
 import { checkCliRequest } from '#shared/planner/cli-allow-list'
 import { parseCliEnvelope, type CliEnvelope } from '#shared/planner/cli-envelope'
 import {
@@ -20,13 +21,15 @@ import {
   type PlannerRunRequest,
   type PlannerSettings
 } from '#shared/planner/planner-channels'
-import type { CliError } from '#shared/planner/planner-types'
+import type { CliError, FileEntry } from '#shared/planner/planner-types'
 
 const FILE_TOKEN = /^@file:(.+)$/
 const DEFAULT_TIMEOUT_MS = 60_000
 // The first call may download Python and the engine's dependencies.
 const SETUP_TIMEOUT_MS = 10 * 60_000
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024
+
+type CheckedRequest = { argv: string[]; files: Record<string, FileEntry> }
 
 type SpawnResult = { stdout: string; stderr: string; failure: string | null }
 
@@ -41,11 +44,15 @@ const UV_GUIDANCE = [
   'or install uv yourself (https://docs.astral.sh/uv/) and try again.'
 ].join('\n')
 
+function hasCliOverride(settings: PlannerSettings): boolean {
+  const override = settings.cliPath.trim()
+  return override !== '' && override !== DEFAULT_PLANNER_CLI_PATH
+}
+
 /** An explicit cliPath wins; otherwise the engine bundled with `orca planner`, then `orca-planner` on PATH. */
 function resolveLaunch(settings: PlannerSettings, argv: string[]): Launch {
-  const override = settings.cliPath.trim()
-  if (override !== '' && override !== DEFAULT_PLANNER_CLI_PATH) {
-    return { command: override, args: argv, env: {} }
+  if (hasCliOverride(settings)) {
+    return { command: settings.cliPath.trim(), args: argv, env: {} }
   }
   const launch = buildPlannerLaunch(argv, findPlannerEngineDir(), app.isPackaged)
   return { command: launch.command, args: launch.args, env: launch.env }
@@ -99,11 +106,36 @@ export async function runPlannerCli(
   signal?: AbortSignal
 ): Promise<PlannerRunReply> {
   const started = Date.now()
-  const ms = (): number => Date.now() - started
   const checked = checkCliRequest(req)
   if (!checked.ok) {
-    return { ok: false, error: checked.error, ms: ms() }
+    return { ok: false, error: checked.error, ms: Date.now() - started }
   }
+  const read = (): Promise<PlannerRunReply> => runCheckedPlannerCli(checked, settings, signal)
+  const cached = signal ? null : await storeReadKey(checked, settings)
+  return cached ? readThroughCache(cached.key, cached.stamp, read) : read()
+}
+
+/** Where a read may be answered from memory, or null when it has to run. */
+async function storeReadKey(
+  checked: CheckedRequest,
+  settings: PlannerSettings
+): Promise<{ key: string; stamp: string } | null> {
+  if (!isStoreRead(checked.argv) || hasCliOverride(settings)) {
+    return null
+  }
+  const home = (await plannerHomeEnv(app.getPath('userData'))).ORCA_PLANNER_HOME
+  const cwd = settings.projectFolder ?? process.cwd()
+  const stamp = home ? await plannerStoreStamp(home, cwd) : null
+  return stamp === null ? null : { key: JSON.stringify([home, cwd, checked]), stamp }
+}
+
+async function runCheckedPlannerCli(
+  checked: CheckedRequest,
+  settings: PlannerSettings,
+  signal?: AbortSignal
+): Promise<PlannerRunReply> {
+  const started = Date.now()
+  const ms = (): number => Date.now() - started
   const hasFiles = Object.keys(checked.files).length > 0
   const dir = hasFiles ? await mkdtemp(path.join(tmpdir(), 'orca-planner-ui-')) : null
   try {
