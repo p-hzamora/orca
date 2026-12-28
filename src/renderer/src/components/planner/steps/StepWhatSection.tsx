@@ -63,7 +63,7 @@ export function StepWhatSection({
               value={d.kind}
               disabled={locked}
               choices={[
-                { value: 'step', label: t('planner.steps.kindStep', 'Step') },
+                { value: 'task', label: t('planner.steps.kindStep', 'Step') },
                 { value: 'decision', label: t('planner.steps.kindDecision', 'Decision') },
                 { value: 'approval', label: t('planner.steps.kindApproval', 'Approval') }
               ]}
