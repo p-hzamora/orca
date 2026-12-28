@@ -99,7 +99,7 @@ Run these from the repository root. Scripts for the phone app are in [`mobile/RE
 
 ## Planner
 
-The Planner page (Tasks header button) drives the external `orca-planner` CLI. User docs: `docs/site/content/docs/review/planner.mdx`.
+The Planner page (Tasks header button) drives the bundled planner engine, `orca-planner`. User docs: `docs/site/content/docs/review/planner.mdx`.
 
 - `src/shared/planner/`: IPC channel names, GUI types and ports, `cli-allow-list.ts`.
 - `src/main/ipc/planner/`: handlers registered in `register-planner-handlers.ts`; CLI spawn, catalog, layouts, `[orca]` config, in-process Orca calls.
@@ -107,6 +107,8 @@ The Planner page (Tasks header button) drives the external `orca-planner` CLI. U
 - `src/renderer/src/components/planner/`: page, button, dev log, `lib/` adapters and shared pieces. Layout and import rules: [Planner frontend boundaries](#planner-frontend-boundaries).
 
 `planner:run` accepts only a non-empty array of strings starting with an allow-listed group (`task step decision workflow step-definition instructions plan orca import`; `store` is not listed). `--store`, `--backend` and `--env-file` are refused; `import` takes only known flags and uploaded `@file:NAME` documents. Main runs the CLI with an argv array and no shell.
+
+The board polls, and each engine call starts a Python process, so `planner-read-cache.ts` answers repeated reads from memory until a plan, task, event or project config file changes, and for a minute at most. It is off when the environment, the project config or a custom engine path can move the plans elsewhere.
 
 ### Planner store
 
@@ -117,7 +119,7 @@ The engine (`src/cli/planner/engine`, Python) resolves the plan store in `CliSta
 The page reads the Orca-wide store and never a project folder. `PlannerSettings.projectFolder` is legacy: nothing reads it. Pieces:
 
 - `PlannerSettings.storeFolder` (userData `planner/settings.json`, absolute single-line path or `null`) and `importDismissed`. `plannerHomeEnv` resolves the store root as `ORCA_PLANNER_STORE`, then `ORCA_PLANNER_HOME`, then `storeFolder`, then `<userData>/planner`, so GUI and terminal runs agree. With `storeFolder` it also sets `ORCA_PLANNER_WORKFLOW_HOME` to the default home, so the workflow store does not move with the plans. `PlannerInfo.storeOrigin` (`env`, `setting`, `default`) drives the read-only state of `ui/StoreBar.tsx`. `PlannerPage` keys the panel by `storePath` so a change reloads the plans.
-- `planner:run` takes an optional `project`, passed as `--project`, so tasks and plans record it. The spawn `cwd` is never a project folder: a project `.orca-planner/config.toml` `[storage]` would outrank the Orca-wide store.
+- `planner:run` takes an optional `project`, passed as `--project` together with the page's own store, so tasks and plans record it and a project `[storage]` cannot hide them from the page. The spawn `cwd` is never a project folder: a project `.orca-planner/config.toml` `[storage]` would outrank the Orca-wide store.
 - `planner:store-import` (`planner-store.ts`) runs `store import --from P` (preview), `--yes` (apply) and `--yes --skip-clashes`. `P` comes from the native `planner:pick-folder` dialog kept in main, never from renderer text. `store` stays out of the `planner:run` allow-list.
 - `catalog(project?)`, `orca.models(project?)`, `orca.readConfig/saveConfig(.., project?)` and link-mode path checks use the task's project. `planner-bindings.ts` reads receipts from `<store root>/workspaces` and returns each `project`. The handoff prompt no longer passes `--store`; agent terminals inherit `ORCA_PLANNER_CENTRAL` and `ORCA_PLANNER_HOME`.
 - Renderer: `ui/StoreBar`, `ui/ImportStoreDialog`, `ui/ProjectSelect`, `ui/PlannerProjectBadge`; `lib/use-project-choices.ts` (local repos and folder workspaces only, `isLocal`), `lib/store-import.ts`. No git calls: a project is a path.
