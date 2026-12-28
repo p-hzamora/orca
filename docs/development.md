@@ -229,24 +229,22 @@ The planner uses plan > task > step. A plan holds tasks and the links between th
 
 ### Plan view
 
-`components/planner/plan-view/` is the Plan view, not mounted anywhere today. `PlanView` shows the tasks of one plan with their steps and status, and a graph of the links. Rules:
+The Planner tab draws the shown plan as a board or a graph of its links (`board/PlanBoard.tsx`, `ui/PlanGraph.tsx`). The older links panel, with its mode controls, was removed because nothing opened it. Rules:
 
 - The graph comes from the `links` of `plan show --json` (`from_task`, `to_task`, `outputs`, `mode`, `metadata`) through `link-view.ts`. The `mermaid` field is never parsed.
 - `link-mode.ts` and `src/shared/planner/plan-link-mode.ts` read and set a link's `mode` (`after-output` or `after-task`) in an uncompiled plan file. Only that key changes: an absent key is added as text, so the rest of the file keeps its layout.
-- A sealed (compiled) plan shows the mode read-only with the reason "Plan is sealed". The CLI has no command to edit a link.
-- Writes go through two IPC calls, `window.api.planner.readPlanFile` and `setLinkMode` (`planner-link-mode.ts` in main). Main checks the path is inside the project folder and refuses a sealed plan. They are disabled for a remote host, with a visible reason.
-- The graph loads lazily behind `PlanGraphBoundary`; if it fails, the links table still lists every link.
+- The CLI has no command to edit a link.
+- Writes go through two IPC calls, `window.api.planner.readPlanFile` and `setLinkMode` (`planner-link-mode.ts` in main). Main checks the path is inside the project folder and refuses a sealed plan. No screen calls them today.
+- The graph loads lazily behind `PlanGraphBoundary`.
 
 Verify:
 
 ```bash
 ORCA_BACKGROUND_LAUNCH=1 pnpm test src/renderer/src/components/planner/domain/link-view.test.ts src/renderer/src/components/planner/plan-view/link-mode.test.ts src/main/ipc/planner/planner-link-mode.test.ts --maxWorkers=2
-pnpm fixtures:shot planner__plan-view__PlanView--graph
+pnpm fixtures:shot planner__ui__PlanGraph--graph
 ```
 
 A new workspace coordinates a plan: `new-workspace/composer/` (`PlannerPlanFields.tsx`, `use-planner-handoff.ts`, `PlannerHandoffSwitch.tsx`) runs `orca start PLAN_ID` and `plan bind`, and `lib/work-items/planner-handoff-prompt.ts` writes the prompt in plan/task/step words.
-
-Rendered check against the real CLI (hidden renderer, isolated profile, seeded store): a compiled plan with two linked tasks shows both tasks, both links with their modes (`after-output`, `after-task`) and the step statuses; the mode controls are disabled with "Plan is sealed". On an uncompiled plan file, changing a link to **After task** changed one line (`outputs: [contract]` became `outputs: [contract], mode: after-task`) and `plan compile` kept it. Screenshots hang in hidden launches, so this evidence is DOM text; the graph itself is shown by `pnpm fixtures:shot`. Not checked: step statuses other than Pending in the real app.
 
 Seed a throwaway store with the new CLI (never the global `orca-planner`, never your real store):
 

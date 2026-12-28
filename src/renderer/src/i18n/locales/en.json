@@ -36793,7 +36793,6 @@
   },
   "planner": {
     "agents": {
-      "defaultEffort": "Default effort",
       "defaultWorker": "Default worker",
       "none": "No models",
       "search": "Search…"
@@ -37603,30 +37602,6 @@
       "body": "Finish or delete its tasks on the Planner board, then delete the workspace."
     },
     "openShortcut": "Open the Planner",
-    "planView": {
-      "modeAfterOutput": "After output",
-      "modeAfterTask": "After task",
-      "modeLegend": "Mode of link {{value0}} to {{value1}}",
-      "linksCaption": "Links between tasks",
-      "from": "From",
-      "to": "To",
-      "outputs": "Outputs",
-      "mode": "Mode",
-      "statusPending": "Pending",
-      "statusClaimed": "Running",
-      "statusCompleted": "Completed",
-      "statusFailed": "Failed",
-      "statusSkipped": "Skipped",
-      "statusSplit": "Split",
-      "title": "Plan",
-      "titleWithId": "Plan {{value0}}",
-      "modeSaved": "Mode of link {{value0}} to {{value1}} set to {{value2}}",
-      "loading": "Loading plan",
-      "retry": "Try again",
-      "empty": "This plan has no tasks yet",
-      "graphFailed": "The graph could not load; the links table lists every link",
-      "sealedReason": "Plan is sealed"
-    },
     "preparing": "Preparing the planner engine. The first start can take a few minutes.",
     "planBoard": {
       "title": "Plan board",
