@@ -52,6 +52,16 @@ nodes:
   merge: {uses: merge@1}
 """
 
+APPROVED_LAST = """id: signed
+description: Build, then approve.
+diagram: |
+  flowchart TD
+    impl[Build] --> ok((Approve))
+nodes:
+  impl: {uses: build@1}
+  ok: {uses: approve@1}
+"""
+
 
 @pytest.fixture(autouse=True)
 def isolate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -261,6 +271,19 @@ def test_a_person_approves_and_settles_open_decisions(capsys: pytest.CaptureFixt
     assert steps["deliver"]["options"] == {"mr": ["mr"], "direct": ["merge"]}
     resolved = call(capsys, "decision", "resolve", "csv", "deliver", "direct", "--yes")
     assert resolved["ready"] == ["merge"]
+
+
+def test_a_task_that_ends_in_an_approval_waits_for_it(capsys: pytest.CaptureFixture[str]) -> None:
+    Path("w.yaml").write_text(APPROVED_LAST)
+    call(capsys, "workflow", "create", "signed", "--from", "w.yaml", "--yes")
+    create(capsys, "--workflow", "signed", "--hitl")
+    finish(capsys, "impl")
+    open_plan = call(capsys, "plan", "show", "csv")
+    assert open_plan["done"] is False
+    assert open_plan["tasks"]["csv"]["finished"] is False
+    call(capsys, "decision", "resolve", "csv", "ok", "approved", "--yes")
+    signed = call(capsys, "plan", "show", "csv")
+    assert (signed["done"], signed["tasks"]["csv"]["finished"]) == (True, True)
 
 
 def test_plan_list_shows_progress_and_waiting_gates(capsys: pytest.CaptureFixture[str]) -> None:
