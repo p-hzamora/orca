@@ -49,13 +49,14 @@ Click a task on the board to see its steps in the same six columns, and click a 
 
 ### Create a plan
 
-1. Click **New plan** and give it an **ID**. The name and description are optional.
+1. Click **New plan** and give it an **ID**. The name and description are optional, and so is its **Workspace**: you can choose one later.
 1. Click **New task**, choose a workflow and version, and write the request. You can attach images.
-1. Choose the **Project** the task works in: a local project that Orca knows, or **Choose a folder...**. It starts at the project of the current workspace.
+
+The task runs in the project of the plan's workspace; the dialog names it. While the plan has no workspace, its tasks have no project, and they all get one when you attach it. A greyed-out workflow only runs inside another one, which is named next to it.
 
 **Default agents** set one agent for the coordinators and one for the steps. A step that names its own agent keeps it. With **Human in the loop** on, approvals wait for a person.
 
-Each task shows its project, or **No project** for a task made before projects existed. **Edit task** can move a task to another project until it has started.
+Each task shows its project, or **No project** until the plan has a workspace. On this page a plan works in one project. For a plan across several, give each task its own with `--project` on `orca planner task create`.
 
 ### Execute a plan
 
@@ -68,7 +69,7 @@ A plan needs no workspace. Attach one when you want **Execute plan** to run ther
 - Right-click a workspace and choose **Attach to Plan**, then search for the plan. **Remove from Plan** takes it off again.
 - Or pick the workspace next to **Execute plan** in the plan header. **None** removes it.
 
-A workspace holds one plan, and a plan has one workspace. Choosing a pair moves both, and the list says where a plan is now. This is refused while a step of either plan is being worked on. Attaching starts nothing: **Execute plan** does, and its dialog names the workspace. If that workspace was deleted, Execute stops and says so. Its steps can only run on tasks of the same project; the dialog names the projects it cannot reach. Folder workspaces work too; workspaces on another host do not.
+A workspace holds one plan, and a plan has one workspace. Choosing a pair moves both, and the list says where a plan is now. This is refused while a step of either plan is being worked on. The plan's tasks move to the workspace's project with it; if one has already started in another project, nothing changes and Orca names it. Attaching starts nothing: **Execute plan** does, and its dialog names the workspace. If that workspace was deleted, Execute stops and says so. Its steps can only run on tasks of the same project; the dialog names the projects it cannot reach. Folder workspaces work too; workspaces on another host do not.
 
 ### Bring edits into a plan
 
@@ -117,10 +118,10 @@ The Workflows tab is a canvas editor for reusable workflows. Pick a workflow fro
 - **Connect**: drag from a node handle to another node. Decision nodes label each branch (for example `merged` and `retry`); a branch that goes back to an earlier node is a loop and is routed around the nodes.
 - **Sub-workflows**: open `feature-tdd` and click **Expand the sub-workflow in place** on its sub-workflow node. The child steps appear inside a dashed frame with entry and exit ports. Collapse it the same way.
 - **Inspector**: select a node to pick its **Model** (agent, model and effort), or for a role node its **Variant**. Select the background to edit the workflow's `str` parameters and their values.
-- **Pinned by**: with the background selected, a workflow that tasks pin lists them under **Pinned by (N)**, where N is the number of entries. Up to 8 entries show open; more start collapsed, and the heading toggles the list. Entries are grouped by store: the store path is printed once as a heading and its tags show only the entry name. Entries without a store (`task:ID~HASH`, `workflow:W@V`) sit in a group with no heading. Hover a tag to see the full entry, store path included.
+- **Pinned by**: with the background selected, a workflow that tasks pin lists them under **Pinned by (N)**, where N is the number of entries. Up to 8 entries show open; more start collapsed, and the heading toggles the list. Entries are grouped by store: the store path is printed once as a heading and its tags show only the entry name. Entries without a store (`task:ID~HASH`, `workflow:W@V`) sit in a group with no heading. Hover a tag to see the full entry, store path included. Click a workflow's tag to open it.
 - **Page control**: the page button in the toolbar opens **Lay the flow out for**, with the page size (Screen, Free, A4, A3 or Custom), orientation (Portrait or Landscape), margin, and a line with the resulting size and fit. Custom adds Width and Height fields and lists any invalid value. The popover closes when you click the canvas (empty space or a node), the toolbar, a side panel, or press Escape; choosing a size in its list keeps it open.
 - **Fold**, **align and snap**, and the **Legend** help with large graphs.
-- **Validate** runs `orca-planner workflow validate` on the draft and shows the result in a toast. **Save** changes the version you have open. When several workflows run it as a sub-workflow, Save asks where the change applies: every workflow, one of them on its own copy, or none of them, as a new version.. **Save as new version**, in the menu next to it, keeps that version, with the steps only this workflow uses, and writes the next one. **Delete** asks for confirmation and is refused by the CLI while a task pins the workflow.
+- **Validate** runs `orca-planner workflow validate` on the draft and shows the result in a toast. **Save** changes the version you have open. When several workflows run it as a sub-workflow, Save asks where the change applies: every workflow, one of them on its own copy, or none of them, as a new version. **Save as new version**, in the menu next to it, keeps that version, with the steps only this workflow uses, and writes the next one. **Delete** removes every version, or only the one you have open. When other workflows run it, the dialog lists them, and the ones that run those in turn, with an **Open** button for each; take it out of them or delete them first. Tasks made from it never block the delete, because they keep their own copy.
 
 - **Group selection**: right-drag a box (or Shift-click) to pick connected steps, then right-click a picked step or the frame over the picks, or use the **Group selection** button. The dialog names the new workflow and its store; the steps move into it and one sub-workflow node takes their place. A selection that cannot become one node says why.
 - **Import from image**: choose, drop or paste a diagram image (PNG, JPEG, WEBP, GIF or SVG, up to 5 MB). An Orca worker reads it; name the new workflow and **Create draft** saves it as a draft with placeholder steps.
@@ -155,7 +156,7 @@ Turn on **Developer log** in the page header to list every `orca-planner` call O
 
 ## Projects follow the task
 
-Plan bindings (which workspace coordinates a plan), the new-workspace handoff and the skill and agent catalog use the task's project, not one global folder. Two tasks in different projects each get their own `.claude` skills and their own `[orca]` defaults. Without a project, the catalog lists your user and plugin skills only. Folder workspaces work like any other project: a project is a folder, not a git worktree.
+Plan bindings (which workspace coordinates a plan), the new-workspace handoff and the skill and agent catalog use the task's project, not one global folder. Tasks of two plans in different projects each get their own `.claude` skills and their own `[orca]` defaults. Without a project, the catalog lists your user and plugin skills only. Folder workspaces work like any other project: a project is a folder, not a git worktree.
 
 ## Local repositories only
 

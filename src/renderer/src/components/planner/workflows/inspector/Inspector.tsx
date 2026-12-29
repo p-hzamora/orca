@@ -22,6 +22,7 @@ export type InspectorProps = {
   onDraft: (d: Draft) => void
   onClose: () => void
   onEditStep?: (stepRef: string) => void
+  onOpenWorkflow?: (id: string, version: number) => void
   route?: Route
   onRoute?: (route: Route | null) => void
   incomplete?: IncompleteStep
@@ -44,6 +45,7 @@ export function Inspector(props: InspectorProps): React.JSX.Element {
         show={show}
         names={interfaceNames(draft, steps, workflows)}
         onDraft={onDraft}
+        onOpenWorkflow={props.onOpenWorkflow}
       />
     )
   }

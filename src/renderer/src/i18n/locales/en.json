@@ -37297,7 +37297,12 @@
       "versionN": "v{{value0}}",
       "workflow": "Workflow",
       "titleInPlan": "New task in {{value0}}",
-      "submit": "Create"
+      "submit": "Create",
+      "onlyInside": "Only inside {{value0}}",
+      "needsInputs": "Needs {{value0}}",
+      "versionNeedsInputs": "This version runs only inside another workflow, which gives it {{value0}}.",
+      "noProject": "The plan has no workspace yet. Its tasks get their project when you choose one.",
+      "runsIn": "Runs in {{value0}}"
     },
     "open": "Planner",
     "orca": {
@@ -37506,11 +37511,20 @@
       },
       "checking": "checking…",
       "delete": {
-        "body": "Every version in the {{value0}} store is deleted. This cannot be undone.",
         "button": "Delete workflow",
         "cancel": "Cancel",
         "confirm": "Delete workflow",
-        "title": "Delete workflow {{value0}}?"
+        "title": "Delete workflow {{value0}}?",
+        "from": "It is deleted from the {{value0}} store. This cannot be undone.",
+        "which": "What to delete",
+        "all": "Every version",
+        "one": "Only version {{value0}}",
+        "checking": "Checking what uses it…",
+        "blocked": "It cannot be deleted while these workflows run it. Open one to take it out, or delete that one first.",
+        "tasks": "Tasks were made from it: {{value0}}. They keep their own copy, so nothing changes for them.",
+        "confirmOne": "Delete version",
+        "openOne": "Open {{value0}}",
+        "open": "Open"
       },
       "deleted": "Deleted {{value0}}",
       "diagram": "Diagram",
@@ -37922,7 +37936,9 @@
       "name": "Plan ID",
       "optionalName": "Name (optional)",
       "optionalDescription": "Description (optional)",
-      "submit": "Create"
+      "submit": "Create",
+      "workspace": "Workspace (optional)",
+      "workspaceNote": "Every task runs in the workspace's project. You can choose it later."
     },
     "store": {
       "title": "Plan store",
@@ -37943,11 +37959,7 @@
       "hintDismiss": "Dismiss import hint"
     },
     "project": {
-      "label": "Project",
       "none": "No project",
-      "choose": "Choose a folder...",
-      "localOnly": "Projects are folders on this computer. The Planner runs on this computer only.",
-      "startedLocked": "The project cannot change once the task has started.",
       "fullPath": "Project folder: {{path}}"
     },
     "workspace": {

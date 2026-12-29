@@ -78,6 +78,16 @@ export async function saveCopyFor(
   }
 }
 
-export function deleteWorkflow(id: string, scope: Scope): Promise<unknown> {
-  return run(['workflow', 'delete', id, '--yes', ...(scope === 'user' ? ['--user'] : [])])
+/** The delete command, for one version or for all of them; still without `--yes` or `--preview`. */
+export function deleteArgs(id: string, scope: Scope, version: number | null): string[] {
+  const ref = version === null ? id : `${id}@${version}`
+  return ['workflow', 'delete', ref, ...(scope === 'user' ? ['--user'] : [])]
+}
+
+export function deleteWorkflow(
+  id: string,
+  scope: Scope,
+  { version = null, force = false }: { version?: number | null; force?: boolean } = {}
+): Promise<unknown> {
+  return run([...deleteArgs(id, scope, version), ...(force ? ['--force'] : []), '--yes'])
 }

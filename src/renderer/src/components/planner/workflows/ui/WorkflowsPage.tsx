@@ -87,9 +87,9 @@ export function WorkflowsPage({
         setNaming(false)
         setFresh({ id, scope })
       }}
-      onSwitch={(id) => {
+      onSwitch={(id, at) => {
         setFresh(null)
-        setVersion(null)
+        setVersion(at ?? null)
         if (id === '+new') {
           setNaming(true)
           return

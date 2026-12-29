@@ -4,7 +4,13 @@ import { useTranslate } from '@/i18n/use-translate'
 /** Option values cannot be empty, so "nothing chosen" travels as this marker. */
 const NONE = '__none__'
 
-export type SelectChoice = { value: string; label: string }
+export type SelectChoice = {
+  value: string
+  label: string
+  detail?: string
+  disabled?: boolean
+  keywords?: string[]
+}
 
 export type OptionSelectProps = {
   value: string | null

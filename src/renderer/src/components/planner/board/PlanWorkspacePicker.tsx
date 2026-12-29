@@ -3,7 +3,8 @@ import { SettingsSearchableSelect } from '@/components/settings/form-controls/Se
 import { useTranslate } from '@/i18n/use-translate'
 import { attachPlan, detachPlan } from '../lib/plan-attach'
 import { refreshPlanBindings, usePlanBindings } from '../lib/plan-bindings'
-import { findWorkspace, useLocalWorkspaces } from '../lib/use-local-workspaces'
+import { findWorkspace } from '../lib/use-local-workspaces'
+import { useWorkspaceOptions } from './use-workspace-options'
 
 const NONE = ''
 
@@ -11,7 +12,7 @@ const NONE = ''
 export function PlanWorkspacePicker({ planId }: { planId: string }): React.JSX.Element {
   const t = useTranslate()
   const bindings = usePlanBindings()
-  const workspaces = useLocalWorkspaces()
+  const { workspaces, options } = useWorkspaceOptions(planId)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     void refreshPlanBindings()
@@ -20,18 +21,6 @@ export function PlanWorkspacePicker({ planId }: { planId: string }): React.JSX.E
   const bound = bindings.find((b) => b.plan === planId)?.worktree
   const current = bound === undefined ? undefined : findWorkspace(workspaces, bound)
   const value = current?.id ?? bound ?? NONE
-  const options = workspaces.map((w) => {
-    const other = bindings.find(
-      (b) => b.plan !== planId && (b.worktree === w.id || b.worktree === w.path)
-    )
-    const plan = other ? t('planner.workspace.hasPlan', 'plan {{plan}}', { plan: other.plan }) : ''
-    return {
-      value: w.id,
-      label: w.name,
-      detail: [w.project, plan].filter((part) => part !== '').join(' · '),
-      keywords: [w.path, w.project]
-    }
-  })
   const missing =
     bound !== undefined && current === undefined
       ? [

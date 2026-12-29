@@ -6,9 +6,9 @@ import { toastError, toastOk } from '../../lib/toasts'
 import { problems, toYaml, type Draft } from './model'
 import { privateCopyId, type NestingWorkflow } from '../../domain/step-users'
 import { fillPrompt } from './prompt-fill'
+import { useDeleteWorkflow } from './use-delete-workflow'
 import {
   allIssues,
-  deleteWorkflow,
   saveCopyFor,
   saveWorkflow,
   validateDraft,
@@ -44,7 +44,7 @@ export function useWorkflowIo(a: Args) {
   const { draft, dirty, setIssues, gaps } = a
   const checks = useRef(0)
   const [checking, setChecking] = useState(false)
-  const [deleting, setDeleting] = useState<{ id: string; busy: boolean } | null>(null)
+  const { deleting, setDeleting, removeWorkflow } = useDeleteWorkflow(a)
   /** Asking whether a save should reach every workflow that runs this one. */
   const [asking, setAsking] = useState(false)
   const shared = a.nesting.length > 1
@@ -184,27 +184,6 @@ export function useWorkflowIo(a: Args) {
     a.setDirty(false)
     await Promise.all([a.refetchList(), a.refetchShow(), a.refetchSteps()])
     return true
-  }
-
-  const removeWorkflow = async (): Promise<void> => {
-    if (!deleting) {
-      return
-    }
-    setDeleting({ ...deleting, busy: true })
-    const error = await deleteWorkflow(deleting.id, a.layer === 'user' ? 'user' : 'project').then(
-      () => null,
-      (e: unknown) => toCliError(e)
-    )
-    setDeleting(null)
-    if (error) {
-      toastError(error)
-      return
-    }
-    toastOk(t('planner.workflows.deleted', 'Deleted {{value0}}', { value0: deleting.id }))
-    a.setDirty(false)
-    setIssues(null)
-    a.onDeleted()
-    await a.refetchList()
   }
 
   const fillNodePrompt = async (

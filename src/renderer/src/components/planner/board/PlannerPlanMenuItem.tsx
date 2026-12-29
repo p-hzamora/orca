@@ -94,8 +94,9 @@ function PlanChoices({ worktree }: { worktree: Worktree }): React.JSX.Element {
                 key={plan.plan_id}
                 value={plan.plan_id}
                 onSelect={() => {
-                  if (plan.plan_id !== current) {
-                    void attachPlan(plan.plan_id, { id: worktree.id, name: worktree.displayName })
+                  const workspace = findWorkspace(workspaces, worktree.id)
+                  if (plan.plan_id !== current && workspace) {
+                    void attachPlan(plan.plan_id, workspace)
                   }
                 }}
               >

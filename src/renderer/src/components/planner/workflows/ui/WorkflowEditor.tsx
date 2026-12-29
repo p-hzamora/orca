@@ -43,7 +43,7 @@ export type WorkflowEditorProps = {
   refetchSteps: () => Promise<void>
   onCancelNaming: () => void
   onCreate: (id: string, scope: Scope) => void
-  onSwitch: (id: string) => void
+  onSwitch: (id: string, version?: number) => void
   onPickVersion: (v: number) => void
   onSaved: (id: string) => void
   onDeleted: () => void
@@ -273,6 +273,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
             onClose={() => setSelected(null)}
             onFillPrompt={io.fillNodePrompt}
             onEditStep={stepEdit.open}
+            onOpenWorkflow={switchTo}
           />
         ) : null}
       </div>
@@ -297,11 +298,18 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
         onVersion={() => void io.save({ newVersion: true })}
       />
       <DeleteWorkflowDialog
-        id={io.deleting?.id ?? null}
-        layer={shown?.layer}
+        open={io.deleting !== null}
+        id={io.deleting?.id ?? ''}
+        layer={shown?.layer === 'user' ? 'user' : 'project'}
+        versions={shown?.versions ?? []}
+        version={loaded?.version}
         busy={io.deleting?.busy ?? false}
-        onConfirm={() => void io.removeWorkflow()}
+        onConfirm={(choice) => void io.removeWorkflow(choice)}
         onCancel={() => io.setDeleting(null)}
+        onOpen={(id, version) => {
+          io.setDeleting(null)
+          switchTo(id, version)
+        }}
       />
     </section>
   )
