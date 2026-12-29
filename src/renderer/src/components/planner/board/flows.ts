@@ -3,6 +3,7 @@ import type { OrcaModels } from '#shared/planner/planner-channels'
 import type { ExecuteModels, TargetPrompterPort } from '#shared/planner/planner-ports'
 import { insideOrca, listOrcaModels, OrcaAdapter } from '../lib/orca'
 import { OrcaConfigAdapter } from '../lib/orca-config'
+import { readBoundWorkspace } from '../lib/plan-bindings'
 import { run } from '../lib/planner-client'
 import { executePlan, type ExecuteResult } from './execute-flow'
 import type { PlanAgents } from './plan-agents'
@@ -28,7 +29,13 @@ async function configFolders(projects: readonly string[]): Promise<readonly stri
 
 export const plannerFlows: PlannerFlows = {
   execute: async ({ planId, models, saved, projects, askTargets }) => {
-    const ports = { run, askTargets, ...OrcaAdapter, ...OrcaConfigAdapter }
+    const ports = {
+      run,
+      askTargets,
+      boundWorkspace: readBoundWorkspace,
+      ...OrcaAdapter,
+      ...OrcaConfigAdapter
+    }
     return executePlan(planId, ports, models, saved, await configFolders(projects))
   },
   orca: { inside: insideOrca, models: listOrcaModels }

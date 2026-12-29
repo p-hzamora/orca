@@ -4,7 +4,10 @@ import type { FileEntry } from './planner-types'
 /** `model` is the worker model; the coordinator model travels on its own. `run` is empty until the coordinator creates its own Run. */
 export type OrcaTarget = {
   readonly run: string
-  readonly repo: string
+  /** Where the coordinator opens when the plan has no workspace of its own. */
+  readonly repo?: string
+  /** The workspace the plan is bound to: an Orca worktree ID, or an absolute path. */
+  readonly workspace?: string
   readonly model: string
   readonly effort?: string
 }
@@ -48,6 +51,8 @@ export type TargetPrompterPort = {
 
 export type ExecutePorts = {
   run: Run
+  /** The workspace bound to the plan, read now; null when it has none. */
+  boundWorkspace(planId: string): Promise<string | null>
 } & OrcaOrchestrationPort &
   OrcaConfigPort &
   TargetPrompterPort

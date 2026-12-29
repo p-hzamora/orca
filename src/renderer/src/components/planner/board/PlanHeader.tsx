@@ -15,10 +15,13 @@ export function PlanHeader({
   plan,
   cards,
   execute,
+  workspace,
   onDeletePlan,
   onPlanEdited
 }: {
   execute?: React.ReactNode
+  /** Where the plan runs. */
+  workspace?: React.ReactNode
   plan: PlanSummary | null
   cards: readonly PlanCard[]
   onDeletePlan: () => void
@@ -110,6 +113,7 @@ export function PlanHeader({
       </span>
       {plan ? (
         <div className="ml-auto flex items-center gap-1.5">
+          {workspace}
           {execute}
           {editState?.reason ? (
             <p className="text-xs text-muted-foreground">{editState.reason}</p>

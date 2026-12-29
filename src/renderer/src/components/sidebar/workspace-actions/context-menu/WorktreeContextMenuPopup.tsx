@@ -33,6 +33,7 @@ import {
   WorktreeProjectGroupSubMenu
 } from './WorktreeContextMenuSubMenus'
 import { shouldRevealWorktreeDeveloperMenu } from './worktree-context-menu-policy'
+import { PlannerPlanMenuItem } from '@/components/planner'
 import { WorktreeHandToBotMenuItem } from '@/components/bots/hand-to-bot/WorktreeHandToBotMenuItem'
 import {
   shouldShowWorktreeContextMenuDeleteShortcut,
@@ -235,6 +236,7 @@ export function WorktreeContextMenuPopup({
                   workspaceStatuses={workspaceStatuses}
                 />
               )}
+              {!isMultiContext && <PlannerPlanMenuItem worktree={worktree} disabled={isDeleting} />}
               {isMultiContext && (
                 <WorktreeBatchWindowMenuItems
                   worktrees={activeContextWorktrees}

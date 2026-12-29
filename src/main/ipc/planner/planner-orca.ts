@@ -1,6 +1,7 @@
 /** Orca side of "Execute task": the model menus and worker dispatch, through the runtime's own RPC methods (no `orca` executable). */
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
+import { errorMessage } from '#shared/errors/error-message'
 import { ORCHESTRATION_CONTRACT_VERSION } from '#shared/orchestration/orchestration-runtime-capabilities'
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
 import type { OrcaModels } from '#shared/planner/planner-channels'
@@ -27,6 +28,8 @@ function installedAgentIds(reply: unknown): string[] {
 
 /** Runs and workers belong to a live coordinator terminal or agent session; a desktop call has neither. */
 export const NEEDS_COORDINATOR_MARKER = 'planner_needs_coordinator'
+/** The workspace a plan is bound to no longer exists. */
+const WORKSPACE_MISSING_MARKER = 'planner_workspace_missing'
 const NEEDS_COORDINATOR_CODES: ReadonlySet<string> = new Set([
   'stable_pane_required',
   'run_required'
@@ -169,7 +172,28 @@ async function repoPath(runtime: OrcaRuntimeService, repo: string): Promise<stri
   return found.path
 }
 
-/** Opens an agent terminal on the coordinator model in the repository's workspace; the coordinator creates its own Run. */
+/** A bound workspace that is gone is an error: the repository is never used in its place. */
+async function coordinatorWorktree(
+  runtime: OrcaRuntimeService,
+  { workspace, repo }: OrcaTarget
+): Promise<string> {
+  if (workspace === undefined) {
+    return `path:${await repoPath(runtime, repo ?? '')}`
+  }
+  const selector = path.isAbsolute(workspace) ? `path:${workspace}` : `id:${workspace}`
+  try {
+    await call(runtime, 'worktree.show', { worktree: selector, matchFolderWorkspaces: true })
+  } catch (error) {
+    throw new Error(
+      errorMessage(error).includes('selector_not_found')
+        ? WORKSPACE_MISSING_MARKER
+        : errorMessage(error)
+    )
+  }
+  return selector
+}
+
+/** Opens an agent terminal on the coordinator model in the plan's workspace, else in the repository's; the coordinator creates its own Run. */
 export async function startOrcaCoordinator(
   runtime: OrcaRuntimeService,
   models: OrcaModels,
@@ -182,10 +206,10 @@ export async function startOrcaCoordinator(
   if (agent === undefined) {
     throw new Error(`Unknown model '${model}': no Orca agent is known for it.`)
   }
-  const repo = await repoPath(runtime, target.repo)
+  const worktree = await coordinatorWorktree(runtime, target)
   await call(
     runtime,
     'terminal.createAgentSession',
-    coordinatorSession(prompt, { ...target, repo }, { model, effort }, agent, newOperationId())
+    coordinatorSession(prompt, worktree, { model, effort }, agent, newOperationId())
   )
 }

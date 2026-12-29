@@ -1,10 +1,10 @@
 /** The agent-session parameters of a coordinator start. */
 import type { AgentLaunchPreferences } from '#shared/agent-session/lifecycle/operations/agent-session-host-authority'
-import type { OrcaTarget } from '#shared/planner/planner-ports'
 
 export function coordinatorSession(
   prompt: string,
-  target: OrcaTarget,
+  /** An Orca worktree selector: `id:` or `path:`. */
+  worktree: string,
   { model, effort }: { model: string; effort: string | undefined },
   agent: string,
   clientOperationId: string
@@ -12,7 +12,7 @@ export function coordinatorSession(
   const launchPreferences: AgentLaunchPreferences = { model, ...(effort ? { effort } : {}) }
   return {
     clientOperationId,
-    worktree: `path:${target.repo}`,
+    worktree,
     agent,
     prompt,
     launchPreferences,

@@ -21,7 +21,10 @@ import type { OrcaModels } from '#shared/planner/planner-channels'
 import type { ExecuteModels, TargetKey, TargetPrompterPort } from '#shared/planner/planner-ports'
 import { DefaultAgentFields } from '../agents'
 import { loadModels, saveModels } from '../lib/execute-models'
+import { usePlanBindings } from '../lib/plan-bindings'
+import { projectLabel } from '../lib/project-label'
 import { toastOk } from '../lib/toasts'
+import { findWorkspace, useLocalWorkspaces } from '../lib/use-local-workspaces'
 import { withCatalogModels } from '../agents/agent-models'
 import {
   buildCoordinatorPrompt,
@@ -204,6 +207,7 @@ export function ExecutePlan({
                 choose(executeModelsOf({ coordinator, worker }, models))
               }
             />
+            <ExecutePlace planId={planId} projects={projects} />
             {modelsError ? <DialogError>{modelsError}</DialogError> : null}
             <details className="rounded-md border border-border p-2">
               <summary className="cursor-pointer text-xs font-medium">
@@ -240,6 +244,42 @@ export function ExecutePlan({
         ) : null}
       </Dialog>
     </>
+  )
+}
+
+/** Where Send opens the coordinator, and the projects its workers cannot reach from there. */
+function ExecutePlace({
+  planId,
+  projects
+}: {
+  planId: string
+  projects: readonly string[]
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const bound = usePlanBindings().find((b) => b.plan === planId)?.worktree
+  const workspaces = useLocalWorkspaces()
+  const workspace = bound === undefined ? undefined : findWorkspace(workspaces, bound)
+  if (!workspace) {
+    return null
+  }
+  const outside = projects.filter((p) => !workspace.projectPaths.includes(p))
+  return (
+    <div className="flex flex-col gap-1 text-[13px]">
+      <p>
+        {t('planner.execute.inWorkspace', 'Runs in workspace {{workspace}}.', {
+          workspace: workspace.name
+        })}
+      </p>
+      {outside.length > 0 ? (
+        <p className="text-muted-foreground">
+          {t(
+            'planner.execute.outsideWorkspace',
+            'Tasks of {{projects}} belong to another project, so their steps cannot run in this workspace.',
+            { projects: outside.map(projectLabel).join(', ') }
+          )}
+        </p>
+      ) : null}
+    </div>
   )
 }
 

@@ -50,7 +50,9 @@ function parseTarget(value: unknown): OrcaTarget {
   const v = isRecord(value) ? value : {}
   return {
     run: typeof v.run === 'string' ? v.run : '',
-    repo: requireString(v.repo, 'repo'),
+    ...(v.workspace === undefined
+      ? { repo: requireString(v.repo, 'repo') }
+      : { workspace: requireString(v.workspace, 'workspace') }),
     model: requireString(v.model, 'model')
   }
 }

@@ -16,9 +16,16 @@ export class OrcaCallFailed extends Error {
 }
 
 const NEEDS_COORDINATOR_MARKER = 'planner_needs_coordinator'
+const WORKSPACE_MISSING_MARKER = 'planner_workspace_missing'
 
 function reasonOf(error: unknown): string {
   const message = errorMessage(error)
+  if (message.includes(WORKSPACE_MISSING_MARKER)) {
+    return translate(
+      'planner.orca.workspaceMissing',
+      'The workspace of this plan no longer exists. Choose another one in the plan header, or None.'
+    )
+  }
   return message.includes(NEEDS_COORDINATOR_MARKER)
     ? translate(
         'planner.orca.needsCoordinator',

@@ -37240,7 +37240,9 @@
       "title": "Execute {{value0}}",
       "workerModel": "Worker model",
       "planButton": "Execute plan",
-      "agentsDescription": "Opens a coordinator agent terminal that runs the plan’s tasks. Send saves these agents as the plan’s defaults."
+      "agentsDescription": "Opens a coordinator agent terminal that runs the plan’s tasks. Send saves these agents as the plan’s defaults.",
+      "inWorkspace": "Runs in workspace {{workspace}}.",
+      "outsideWorkspace": "Tasks of {{projects}} belong to another project, so their steps cannot run in this workspace."
     },
     "import": {
       "checkWorker": "Check the worker in the Orca workspace.",
@@ -37294,7 +37296,8 @@
     },
     "open": "Planner",
     "orca": {
-      "needsCoordinator": "Orca runs and workers need a coordinator terminal or agent session, which the Planner page does not have yet. Run the task from an Orca coordinator terminal."
+      "needsCoordinator": "Orca runs and workers need a coordinator terminal or agent session, which the Planner page does not have yet. Run the task from an Orca coordinator terminal.",
+      "workspaceMissing": "The workspace of this plan no longer exists. Choose another one in the plan header, or No workspace."
     },
     "profile": {
       "research": "Answers from sources and cites them; changes no files.",
@@ -37915,6 +37918,24 @@
       "localOnly": "Projects are folders on this computer. The Planner runs on this computer only.",
       "startedLocked": "The project cannot change once the task has started.",
       "fullPath": "Project folder: {{path}}"
+    },
+    "workspace": {
+      "hasPlan": "plan {{plan}}",
+      "missing": "Missing workspace",
+      "label": "Workspace of the plan",
+      "search": "Search workspaces",
+      "none": "No workspace",
+      "heading": "Workspace"
+    },
+    "attach": {
+      "done": "Plan {{plan}} attached to {{workspace}}",
+      "removed": "Plan {{plan}} has no workspace now",
+      "menu": "Attach to Plan",
+      "loading": "Loading plans…",
+      "noMatches": "No plans match",
+      "elsewhere": "Now in {{workspace}}",
+      "missing": "a missing workspace",
+      "remove": "Remove from Plan"
     }
   },
   "rightSidebar": {

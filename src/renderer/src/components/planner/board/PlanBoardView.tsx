@@ -4,6 +4,7 @@ import { FolderPlus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
+import { refreshPlanBindings } from '../lib/plan-bindings'
 import { toastOk } from '../lib/toasts'
 import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { planLinksFromJson } from '../domain/link-view'
@@ -17,6 +18,7 @@ import { PlanBoard } from './PlanBoard'
 import { planCards } from './plan-board'
 import { PlanHeader } from './PlanHeader'
 import { PlanBoardToolbar } from './PlanBoardToolbar'
+import { PlanWorkspacePicker } from './PlanWorkspacePicker'
 import { usePlanBoardMode } from './use-plan-board-mode'
 import type { BoardState } from './use-board'
 
@@ -102,6 +104,11 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
             cards={cards}
             onDeletePlan={() => setDeletingPlan(true)}
             onPlanEdited={() => void board.refetchAll()}
+            workspace={
+              selectedPlanId ? (
+                <PlanWorkspacePicker key={selectedPlanId} planId={selectedPlanId} />
+              ) : null
+            }
             execute={
               selectedPlanId ? (
                 <ExecutePlan
@@ -165,6 +172,7 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
           onDeleted={() => {
             setDeletingPlan(false)
             toastOk(t('planner.board.deleteDone', 'Plan deleted'))
+            void refreshPlanBindings()
             void board.refetchAll()
           }}
         />

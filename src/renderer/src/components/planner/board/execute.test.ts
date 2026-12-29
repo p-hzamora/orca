@@ -29,7 +29,8 @@ function ports(steps: InstructionStep[]) {
     },
     readConfig: async () => ({ repo: '/repo', model: 'claude-haiku-5-5' }),
     saveConfig: async () => {},
-    askTargets: async () => null
+    askTargets: async () => null,
+    boundWorkspace: async () => null
   }
   return { p, argvs, started }
 }

@@ -21,23 +21,24 @@ function focusAdjacentMenuItem(from: HTMLElement, step: 1 | -1): void {
 function HostListSearchInput({
   value,
   onChange,
+  label,
   inputRef,
   onKeyDown
 }: {
   value: string
+  label: string
   onChange: (value: string) => void
   inputRef?: React.RefObject<HTMLInputElement | null>
   onKeyDown?: React.KeyboardEventHandler<HTMLInputElement>
 }): React.JSX.Element {
-  const t = useTranslate()
   return (
     <Input
       ref={inputRef}
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={onKeyDown}
-      placeholder={searchHostsLabel(t)}
-      aria-label={searchHostsLabel(t)}
+      placeholder={label}
+      aria-label={label}
       className="h-7"
     />
   )
@@ -47,17 +48,22 @@ function HostListSearchInput({
 export function HostListSearchField({
   value,
   onChange,
-  inMenu = false
+  inMenu = false,
+  label
 }: {
   value: string
   onChange: (value: string) => void
   inMenu?: boolean
+  /** Defaults to "Search hosts". */
+  label?: string
 }): React.JSX.Element {
+  const t = useTranslate()
+  const name = label ?? searchHostsLabel(t)
   const inputRef = useRef<HTMLInputElement>(null)
   if (!inMenu) {
     return (
       <div className="p-1">
-        <HostListSearchInput value={value} onChange={onChange} />
+        <HostListSearchInput value={value} onChange={onChange} label={name} />
       </div>
     )
   }
@@ -73,6 +79,7 @@ export function HostListSearchField({
       <HostListSearchInput
         value={value}
         onChange={onChange}
+        label={name}
         inputRef={inputRef}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing) {

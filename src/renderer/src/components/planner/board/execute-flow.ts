@@ -82,8 +82,9 @@ export async function executePlan(
     if (!validTargetValue(models.worker)) {
       throw new Error('Worker model is invalid.')
     }
-    const repo = await resolveRepo(ports, models, projects)
-    if (repo === undefined) {
+    const workspace = await ports.boundWorkspace(planId)
+    const repo = workspace === null ? await resolveRepo(ports, models, projects) : undefined
+    if (workspace === null && repo === undefined) {
       return { status: 'cancelled' }
     }
     const flags = planAgentFlags(saved, agentsOf(models))
@@ -92,7 +93,7 @@ export async function executePlan(
     }
     const target: OrcaTarget = {
       run: '',
-      repo,
+      ...(workspace === null ? { repo } : { workspace }),
       model: models.worker,
       ...(models.effort ? { effort: models.effort } : {})
     }
