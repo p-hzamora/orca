@@ -12,6 +12,7 @@ from orca_planner.interfaces.cli.bootstrap import build_workflows
 from orca_planner.interfaces.cli.commands.step_definition_commands import (
     FromOption,
     LayerOption,
+    NewVersionOption,
     UserOption,
     edit_text,
     split_ref,
@@ -98,16 +99,22 @@ def create(
 
 @workflow_app.command()
 def edit(
-    workflow_id: str,
+    ref: Annotated[
+        str, typer.Argument(help="WORKFLOW_ID (its latest version) or WORKFLOW_ID@VERSION.")
+    ],
     source: FromOption = None,
     user: UserOption = False,
+    new_version: NewVersionOption = False,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Change a workflow. Tested or pinned versions are frozen: you get a new draft."""
+    """Change a workflow in place; a tested one is a draft again. Refused when it would break a
+    workflow that uses it. Tasks keep the copy they were built from until `plan refresh`."""
     service = build_workflows()
-    text = document(source) if source else edit_text(None, service.document(workflow_id))
-    _emit(service.edit(EditWorkflow(workflow_id, text, "user" if user else "project")))
+    text = document(source) if source else edit_text(None, service.document(ref))
+    workflow_id, version = split_ref(ref)
+    layer = "user" if user else "project"
+    _emit(service.edit(EditWorkflow(workflow_id, text, layer, version, new_version)))
 
 
 @workflow_app.command()

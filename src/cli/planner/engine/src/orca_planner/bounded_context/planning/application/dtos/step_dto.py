@@ -133,3 +133,9 @@ class StepDto(FrozenObject):
     attempts: tuple[AttemptDto, ...]
     children: tuple[str, ...] = ()
     split_reason: str | None = None
+    # Chosen for this task alone; it wins over `spec.worker`.
+    worker: WorkerPreferenceDto | None = None
+
+    @property
+    def suggested_worker(self) -> WorkerPreferenceDto | None:
+        return self.worker or self.spec.worker

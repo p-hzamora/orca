@@ -1,6 +1,7 @@
 """A user-store step used by a workflow in another repo's project store counts as used there."""
 
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Any
@@ -79,7 +80,16 @@ def test_another_repos_workflow_protects_a_user_step(
     original = tmp_path / "home/steps/probe@1.yaml"
     before = original.read_text()
     edited = write("edited.yaml", PROBE.replace("Report it.", "Report it fully."))
-    entry = call(capsys, "step-definition", "edit", "probe", "--from", edited, "--user", "--yes")
+    narrower = write("narrower.yaml", re.sub(r"outputs: \[.*\]", "outputs: [other]", PROBE))
+    refused = call(
+        capsys, "step-definition", "edit", "probe", "--from", narrower, "--user", "--yes", code=1
+    )
+    assert refused["code"] == "breaks_workflows"
+    assert list(refused["metadata"]["workflows"]) == [label]
+    entry = call(
+        capsys, "step-definition", "edit", "probe", "--from", edited, "--user", "--new-version",
+        "--yes",
+    )  # fmt: skip
     assert (entry["outcome"], entry["step"]["version"]) == ("versioned", 2)
     assert original.read_text() == before
 
@@ -177,7 +187,10 @@ def test_latest_reports_whether_a_version_is_the_newest(
 ) -> None:
     project_a_uses_probe(capsys, tmp_path, monkeypatch)
     edited = write("edited.yaml", PROBE.replace("Report it.", "Report it fully."))
-    call(capsys, "step-definition", "edit", "probe", "--from", edited, "--user", "--yes")
+    call(
+        capsys, "step-definition", "edit", "probe", "--from", edited, "--user", "--new-version",
+        "--yes",
+    )  # fmt: skip
     old = call(capsys, "step-definition", "latest", "probe@1")
     assert (old["is_latest"], old["latest"], old["label"]) == (False, 2, "probe@1")
     new = call(capsys, "step-definition", "latest", "probe@2")
@@ -191,7 +204,10 @@ def test_prune_removes_old_versions_nothing_uses(
 ) -> None:
     project_a_uses_probe(capsys, tmp_path, monkeypatch)
     edited = write("edited.yaml", PROBE.replace("Report it.", "Report it fully."))
-    call(capsys, "step-definition", "edit", "probe", "--from", edited, "--user", "--yes")
+    call(
+        capsys, "step-definition", "edit", "probe", "--from", edited, "--user", "--new-version",
+        "--yes",
+    )  # fmt: skip
 
     kept = call(capsys, "step-definition", "prune", "probe", "--user", "--yes")
     assert kept["removed"] == []

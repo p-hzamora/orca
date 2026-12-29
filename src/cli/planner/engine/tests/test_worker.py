@@ -366,13 +366,15 @@ def test_e_decision_by_agent_carries_its_worker(capsys: pytest.CaptureFixture[st
 # ----------------------------------------------------------------------------------------- F
 
 
-def test_f_worker_only_edit_versions_a_pinned_step(capsys: pytest.CaptureFixture[str]) -> None:
-    """[new] F: editing only `worker` of a pinned step writes s@2 and leaves s@1 untouched."""
+def test_f_worker_only_edit_with_new_version(capsys: pytest.CaptureFixture[str]) -> None:
+    """[new] F: `--new-version` with only `worker` changed writes s@2 and leaves s@1 untouched."""
     single()
     first = Path(".orca-planner/steps/s@1.yaml").read_text()
     edited = Path("edited.yaml")
     edited.write_text(first.replace("kind: task\n", "kind: task\nworker: {model: gpt-6-luna}\n"))
-    result = call(capsys, "step-definition", "edit", "s", "--from", str(edited), "--yes")
+    result = call(
+        capsys, "step-definition", "edit", "s", "--from", str(edited), "--new-version", "--yes"
+    )
     assert (result["outcome"], result["step"]["version"]) == ("versioned", 2)
     assert Path(".orca-planner/steps/s@1.yaml").read_text() == first
     assert "worker" in Path(".orca-planner/steps/s@2.yaml").read_text()

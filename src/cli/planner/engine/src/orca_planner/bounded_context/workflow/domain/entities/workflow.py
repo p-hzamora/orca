@@ -517,6 +517,15 @@ class Workflow:
     def same_content(self, other: "Workflow") -> bool:
         return self == replace(other, version=self.version, status=self.status)
 
+    def same_work(self, other: "Workflow") -> bool:
+        """Equal apart from the version, the status and who runs each node."""
+
+        def plain(workflow: "Workflow") -> "Workflow":
+            nodes = {k: replace(n, worker=None) for k, n in workflow.nodes.items()}
+            return replace(workflow, nodes=nodes)
+
+        return plain(self).same_content(plain(other))
+
     def with_version(self, version: int, status: WorkflowStatus) -> "Workflow":
         return replace(self, version=version, status=status)
 

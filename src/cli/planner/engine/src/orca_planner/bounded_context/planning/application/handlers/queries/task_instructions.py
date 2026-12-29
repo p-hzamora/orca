@@ -165,7 +165,7 @@ def build(
                             f"orca-planner orca dispatch {tid} {key} {assignment}",
                             "--run <run-id>",
                             dispatch_flags(defaults),
-                            model_flags(step.spec.worker, defaults.worker),
+                            model_flags(step.suggested_worker, defaults.worker),
                             "--yes",
                         )
                         if part
@@ -174,7 +174,7 @@ def build(
                     f"orca-planner step complete {tid} {key} {assignment} evidence.json --yes",
                     f'orca-planner step fail {tid} {key} {assignment} "<reason>" --yes',
                 ],
-                worker=step.spec.worker,
+                worker=step.suggested_worker,
             )
         elif current is not None and step.status == "claimed":
             commands = []

@@ -86,7 +86,11 @@ class ReleasedDto(FrozenObject):
 
 
 class IWorkflowCatalog(Protocol):
-    def compile(self, ref: str, params: dict[str, str]) -> CompiledWorkflowDto: ...
+    def compile(
+        self, ref: str, params: dict[str, str], project: ProjectRef | None = None
+    ) -> CompiledWorkflowDto:
+        """Compile from the workflow layers of `project`; None is the invoking one."""
+        ...
 
     def pin(self, ref: str, task_id: str) -> None:
         """Record that a task uses this exact workflow version, freezing it."""

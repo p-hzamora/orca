@@ -61,6 +61,7 @@ class StepDefinitionEntryResponse(Response):
     capabilities: CapabilityReportResponse
     outcome: Literal["created", "saved", "versioned", "unchanged", "current", "valid"]
     gaps: tuple[str, ...] = ()
+    owner: str | None = None
 
 
 class StepDefinitionListResponse(Response):

@@ -61,6 +61,7 @@ class StepEntryDto(FrozenObject):
     capabilities: CapabilityReportDto
     outcome: Literal["created", "saved", "versioned", "unchanged", "current", "valid"]
     gaps: tuple[str, ...] = ()
+    owner: str | None = None  # the only workflow that uses it; None for a shared step
 
 
 class BriefTextDto(FrozenObject):

@@ -341,7 +341,7 @@ def test_plans_pin_their_workflow_version(capsys: pytest.CaptureFixture[str]) ->
     assert call(capsys, "workflow", "show", "review")["pinned_by"] == ["task:csv"]
     Path("w.yaml").write_text(REVIEW.replace("Build, check", "Build, then check"))
     edited = call(capsys, "workflow", "edit", "review", "--from", "w.yaml", "--yes")
-    assert (edited["outcome"], edited["workflow"]["version"]) == ("versioned", 2)
+    assert (edited["outcome"], edited["workflow"]["version"]) == ("saved", 1)
     assert call(capsys, "task", "show", "csv")["workflow"] == "review@1"
 
 

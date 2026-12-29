@@ -1,6 +1,7 @@
 """Use cases for steps: create, edit, show, list, validate and preview briefs."""
 
-from collections.abc import Mapping, Sequence
+import re
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from orca_planner.bounded_context.workflow.application.dtos.step_dto import (
@@ -14,6 +15,7 @@ from orca_planner.bounded_context.workflow.application.dtos.step_dto import (
 )
 from orca_planner.bounded_context.workflow.application.ports.i_step_store import (
     ICapabilityProbe,
+    ISharedSteps,
     IStepCodec,
     IStepStore,
     IStepUsage,
@@ -49,9 +51,16 @@ class CreateStep:
 
 @dataclass(frozen=True)
 class EditStep:
+    """Change a step in place: its latest version, or the one `version` names.
+
+    `new_version` keeps the version as it is and saves the text as the next one.
+    """
+
     step_id: str
     text: str
     layer: str = "project"
+    version: int | None = None
+    new_version: bool = False
 
 
 @dataclass(frozen=True)
@@ -96,6 +105,7 @@ class StepService:
     codec: IStepCodec
     usage: IStepUsage
     probe: ICapabilityProbe
+    shared: ISharedSteps
 
     def resolve(self, ref: StepRef) -> tuple[Step, str]:
         """The step version a reference names, and the layer it comes from."""
@@ -175,13 +185,41 @@ class StepService:
             missing_agents=tuple(a for a in required_agents if not _installed(a, agents)),
         )
 
+    def _owner(self, step_id: str, users: Sequence[tuple[str, int]]) -> str | None:
+        # Two versions of one workflow are one user: compare the names without `@N`.
+        workflows = {
+            re.sub(r"@\d+", "", name.removeprefix("workflow:"), count=1) for name, _ in users
+        }
+        if len(workflows) != 1 or self.shared.marked(step_id):
+            return None
+        return workflows.pop()
+
+    def owner(self, step_id: str) -> str | None:
+        """The only workflow that uses the step, unless the step is marked as shared."""
+        return self._owner(step_id, self.usage.users(step_id))
+
+    def share(self, step_id: str) -> StepEntryDto:
+        """Mark the step as shared, so it is offered to every workflow."""
+        step, layer = self.resolve(StepRef(step_id))
+        self._writable(layer)
+        self.shared.mark(step_id, layer)
+        return self.entry(step, layer, "saved")
+
+    def unshare(self, step_id: str) -> StepEntryDto:
+        """Take the mark off; the step then belongs to the one workflow that uses it."""
+        step, layer = self.resolve(StepRef(step_id))
+        self.shared.unmark(step_id)
+        return self.entry(step, layer, "saved")
+
     def entry(self, step: Step, layer: str, outcome: str) -> StepEntryDto:
+        users = self.usage.users(step.id)
         return StepEntryDto.model_validate(
             {
                 "step": StepDto.model_validate(step),
                 "layer": layer,
                 "versions": tuple(sorted({v for _, v in self.store.versions(step.id)})),
-                "pinned_by": self.usage.pinned_by(step.id, step.version),
+                "pinned_by": tuple(name for name, version in users if version == step.version),
+                "owner": self._owner(step.id, users),
                 "capabilities": self.capabilities(step),
                 "outcome": outcome,
                 "gaps": step.gaps(),
@@ -211,23 +249,34 @@ class StepService:
         self.store.save(step, command.layer)
         return self.entry(step, command.layer, "created")
 
-    def edit(self, command: EditStep) -> StepEntryDto:
+    def edit(
+        self, command: EditStep, before_replace: Callable[[Step, Step], None] | None = None
+    ) -> StepEntryDto:
+        """Save the text over the version it changes, or as a new version when that is asked
+        for or the version lives in another layer.
+
+        `before_replace` gets the old and the new step before a version is overwritten; it
+        raises to refuse.
+        """
         self._writable(command.layer)
-        current, layer = self.resolve(StepRef(command.step_id))
+        current, layer = self.resolve(StepRef(command.step_id, command.version))
         step = self.codec.decode(command.text)
         if step.id != command.step_id:
             raise InvalidStep(f"The document defines {step.id!r}, not {command.step_id!r}.")
-        if current.same_content(step):
+        if current.same_content(step) and not command.new_version:
             return self.entry(current, layer, "unchanged")
-        editable = layer == command.layer and not self.usage.pinned_by(current.id, current.version)
-        version = next_version(current.version, editable)
-        step = step.with_version(version)
+        in_place = layer == command.layer and not command.new_version
+        step = step.with_version(
+            current.version
+            if in_place
+            else next_version(v for _, v in self.store.versions(step.id))
+        )
         step.validate()
         self._check_interface(step, command.layer)
+        if in_place and before_replace is not None:
+            before_replace(current, step)
         self.store.save(step, command.layer)
-        return self.entry(
-            step, command.layer, "saved" if version == current.version else "versioned"
-        )
+        return self.entry(step, command.layer, "saved" if in_place else "versioned")
 
     def delete(self, command: DeleteStep) -> DeletedDto:
         """Refused while any workflow uses a version: that workflow would stop validating."""
@@ -244,6 +293,8 @@ class StepService:
             )
         for version in versions:
             self.store.delete(command.step_id, version, command.layer)
+        if not self.store.versions(command.step_id):
+            self.shared.unmark(command.step_id)
         return DeletedDto(id=command.step_id, layer=command.layer, versions=versions)
 
     def latest(self, ref: str) -> LatestDto:

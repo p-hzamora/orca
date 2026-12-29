@@ -848,7 +848,9 @@ def test_t10d_delete_of_a_used_version_is_refused_with_in_use(
     Path("inner2.yaml").write_text(
         original.replace("description: inner.", "description: inner, edited.")
     )
-    edited = call(capsys, "workflow", "edit", "inner", "--from", "inner2.yaml", "--yes")
+    edited = call(
+        capsys, "workflow", "edit", "inner", "--from", "inner2.yaml", "--new-version", "--yes"
+    )
     assert (edited["outcome"], edited["workflow"]["version"]) == ("versioned", 2)
     assert inner_file.read_text() == original
     error = call(capsys, "workflow", "delete", "inner@1", "--yes", code=1)

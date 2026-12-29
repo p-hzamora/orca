@@ -41,8 +41,22 @@ class IStepCodec(Protocol):
 
 class IStepUsage(Protocol):
     def pinned_by(self, step_id: str, version: int) -> tuple[str, ...]:
-        """Who pins this exact version (workflows, tasks); empty when it is free to edit."""
+        """Who pins this exact version; empty when nothing does."""
         ...
+
+    def users(self, step_id: str) -> tuple[tuple[str, int], ...]:
+        """(workflow version, step version) for every workflow file that uses the step."""
+        ...
+
+
+class ISharedSteps(Protocol):
+    """The steps a person marked as shared; any other step used by one workflow is its own."""
+
+    def marked(self, step_id: str) -> bool: ...
+
+    def mark(self, step_id: str, layer: str) -> None: ...
+
+    def unmark(self, step_id: str) -> None: ...
 
 
 class ICapabilityProbe(Protocol):
