@@ -73,6 +73,8 @@ the next request is another `task create`.
   existing absolute directory; spaces inside a path are fine, empty or padded values are
   `invalid_usage`. bind does not call Orca. `--replace` moves the plan here from its workspace and
   unbinds the plan this workspace had. It is a person's choice: use it only when the user asks.
+  With it, `--move-task TASK_ID` also points that task at `--project`: `task_started` if it has
+  started in another project.
 - `plan unbind`: forgets the plan's workspace; the plan and the workspace stay. It, and
   `bind --replace` for either plan, is `plan_step_active` while a step is claimed.
 

@@ -9,7 +9,7 @@ orca-planner workflow edit ID[@V] [--from FILE] [--user] [--new-version] --yes
 orca-planner workflow promote ID@V --yes
 orca-planner workflow export ID[@V] --output FILE --yes
 orca-planner workflow import FILE [--user] --yes
-orca-planner workflow delete ID[@V] [--user] [--force] --yes
+orca-planner workflow delete ID[@V] [--user] [--force] (--preview | --yes)
 orca-planner import --path IMAGE|--diagram FILE [--id ID] [--name NAME] [--dry-run] [--model ID] [--placement P] [--timeout S] [--no-wait | --result HANDLE] --yes
 ```
 

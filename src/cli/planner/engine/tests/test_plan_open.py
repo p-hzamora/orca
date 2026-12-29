@@ -333,6 +333,38 @@ def test_bind_takes_orca_worktree_ids_and_paths_with_spaces(
         check_workspace(value)
 
 
+def test_bind_moves_the_named_tasks_or_changes_nothing(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    create(capsys)
+    call(capsys, "task", "create", "api", request("api"), "--plan", "svc", "--workflow",
+         "producer@1", "--no-project", "--yes")  # fmt: skip
+    call(capsys, "task", "create", "ui", request("ui"), "--plan", "svc", "--workflow",
+         "standalone@1", "--no-project", "--yes")  # fmt: skip
+    store = bind(capsys, "wt_first")["store"]
+    here = str(Path.cwd())
+    other = tmp_path / "other"
+    other.mkdir()
+
+    def move(project: str, workspace: str, *, code: int = 0) -> Any:
+        return call(
+            capsys, "--store", store, "--project", project, "plan", "bind", "svc", "--workspace",
+            workspace, "--replace", "--move-task", "ui", "--move-task", "api", "--yes", code=code,
+        )  # fmt: skip
+
+    def projects() -> list[str | None]:
+        return [call(capsys, "task", "show", t).get("project") for t in ("ui", "api")]
+
+    assert projects() == [None, None]
+    move(here, "wt_here")
+    assert projects() == [here, here]
+    call(capsys, "step", "claim", "api", "contract", "a-1", "--worker", "w", "--yes")
+    refused = move(str(other), "wt_here", code=1)
+    assert (refused["code"], refused["metadata"]["task_id"]) == ("task_started", "api")
+    assert projects() == [here, here]
+    assert bind(capsys, "wt_here")["worktree"] == "wt_here"
+
+
 def test_bind_unknown_plan_and_a_task_id_is_not_a_plan(
     capsys: pytest.CaptureFixture[str],
     orca: Orca,  # noqa: F811

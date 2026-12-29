@@ -862,7 +862,7 @@ class CliState:
             OrcaStartHandler(adapter, workers, receipts, lambda: datetime.now(UTC), orca, defaults),
             CreatePlanHandler(adapter),
             CreateTaskHandler(adapter, catalog, PlanDiagramGenerator(), invoking),
-            BindPlanHandler(adapter, receipts, lambda: datetime.now(UTC)),
+            BindPlanHandler(adapter, receipts, lambda: datetime.now(UTC), host_flavour()),
             UnbindPlanHandler(adapter, receipts),
             ListPlansHandler(adapter),
             DeletePlanHandler(adapter, catalog, archive, receipts),

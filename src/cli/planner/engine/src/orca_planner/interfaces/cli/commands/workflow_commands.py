@@ -19,11 +19,13 @@ from orca_planner.interfaces.cli.commands.step_definition_commands import (
 )
 from orca_planner.interfaces.cli.commands.task_commands import ExpandOption, check_expand
 from orca_planner.interfaces.cli.documents import document
-from orca_planner.interfaces.cli.errors import InvalidUsage
+from orca_planner.interfaces.cli.errors import ConfirmationRequired, InvalidUsage
 from orca_planner.interfaces.cli.options import JsonOption, YesOption
 from orca_planner.interfaces.cli.output import emit
 from orca_planner.interfaces.cli.responses.step_definition_response import (
     DeletedResponse,
+    DeletePreviewResponse,
+    describe_delete_preview,
     describe_deleted,
 )
 from orca_planner.interfaces.cli.responses.workflow_response import (
@@ -127,13 +129,25 @@ def delete(
             "--force", help="Delete even if tasks pin it; they keep their own copy of the steps."
         ),
     ] = False,
-    yes: YesOption = False,
+    preview: Annotated[
+        bool,
+        typer.Option("--preview", help="Only show what uses it, and what uses that in turn."),
+    ] = False,
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="Delete it.")] = False,
     machine: JsonOption = False,
 ) -> None:
-    """Delete a workflow from the project (or user) workflow store. Refused while tasks pin it."""
+    """Delete a workflow from the project (or user) workflow store. Refused while another
+    workflow uses it, or while tasks pin it unless --force."""
+    if not preview and not yes:
+        raise ConfirmationRequired("Deleting a workflow: repeat with --yes, or use --preview.")
     workflow_id, version = split_ref(ref)
     layer = "user" if user else "project"
-    deleted = build_workflows().delete(DeleteWorkflow(workflow_id, version, layer, force))
+    command = DeleteWorkflow(workflow_id, version, layer, force)
+    if preview:
+        found = build_workflows().preview_delete(command)
+        emit(DeletePreviewResponse.model_validate(found), describe_delete_preview)
+        return
+    deleted = build_workflows().delete(command)
     emit(DeletedResponse.model_validate(deleted), describe_deleted)
 
 
