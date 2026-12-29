@@ -14,12 +14,12 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { PlanSummary } from '#shared/planner/plan-list'
 import type { Worktree } from '#shared/worktree/types'
-import { planLabel } from '../board/plan-label'
-import { usePlans } from '../board/use-plans'
+import { planLabel } from './plan-label'
+import { usePlans } from './use-plans'
 import { attachPlan, detachPlan } from '../lib/plan-attach'
 import { refreshPlanBindings, usePlanBindings } from '../lib/plan-bindings'
 import { canHoldPlan, findWorkspace, useLocalWorkspaces } from '../lib/use-local-workspaces'
-import { PlannerIcon } from './PlannerIcon'
+import { PlannerIcon } from '../ui/PlannerIcon'
 
 /** Workspace menu: attach the workspace to a plan, or take it off the one it has. */
 export function PlannerPlanMenuItem({
@@ -84,41 +84,43 @@ function PlanChoices({ worktree }: { worktree: Worktree }): React.JSX.Element {
       />
       <DropdownMenuSeparator />
       {note ? <p className="px-2 py-1.5 text-xs text-muted-foreground">{note}</p> : null}
-      <DropdownMenuRadioGroup value={current} className="scrollbar-sleek max-h-72 overflow-y-auto">
-        {shown.map((plan) => {
-          const bound = bindings.find((b) => b.plan === plan.plan_id)?.worktree
-          const elsewhere = bound !== undefined && plan.plan_id !== current
-          return (
-            <DropdownMenuRadioItem
-              key={plan.plan_id}
-              value={plan.plan_id}
-              onSelect={() => {
-                if (plan.plan_id !== current) {
-                  void attachPlan(plan.plan_id, { id: worktree.id, name: worktree.displayName })
-                }
-              }}
-            >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate" title={planLabel(plan)}>
-                  {planLabel(plan)}
-                </span>
-                {elsewhere ? (
-                  <span className="truncate text-xs text-muted-foreground">
-                    {t('planner.attach.elsewhere', 'Now in {{workspace}}', {
-                      workspace:
-                        findWorkspace(workspaces, bound)?.name ??
-                        t('planner.attach.missing', 'a missing workspace')
-                    })}
+      <div className="scrollbar-sleek max-h-72 overflow-y-auto">
+        <DropdownMenuRadioGroup value={current}>
+          {shown.map((plan) => {
+            const bound = bindings.find((b) => b.plan === plan.plan_id)?.worktree
+            const elsewhere = bound !== undefined && plan.plan_id !== current
+            return (
+              <DropdownMenuRadioItem
+                key={plan.plan_id}
+                value={plan.plan_id}
+                onSelect={() => {
+                  if (plan.plan_id !== current) {
+                    void attachPlan(plan.plan_id, { id: worktree.id, name: worktree.displayName })
+                  }
+                }}
+              >
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate" title={planLabel(plan)}>
+                    {planLabel(plan)}
                   </span>
-                ) : null}
-              </span>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {plan.finished_count}/{plan.task_count}
-              </span>
-            </DropdownMenuRadioItem>
-          )
-        })}
-      </DropdownMenuRadioGroup>
+                  {elsewhere ? (
+                    <span className="truncate text-xs text-muted-foreground">
+                      {t('planner.attach.elsewhere', 'Now in {{workspace}}', {
+                        workspace:
+                          findWorkspace(workspaces, bound)?.name ??
+                          t('planner.attach.missing', 'a missing workspace')
+                      })}
+                    </span>
+                  ) : null}
+                </span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {plan.finished_count}/{plan.task_count}
+                </span>
+              </DropdownMenuRadioItem>
+            )
+          })}
+        </DropdownMenuRadioGroup>
+      </div>
       {current ? (
         <>
           <DropdownMenuSeparator />

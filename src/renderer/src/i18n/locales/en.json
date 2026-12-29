@@ -37297,7 +37297,7 @@
     "open": "Planner",
     "orca": {
       "needsCoordinator": "Orca runs and workers need a coordinator terminal or agent session, which the Planner page does not have yet. Run the task from an Orca coordinator terminal.",
-      "workspaceMissing": "The workspace of this plan no longer exists. Choose another one in the plan header, or No workspace."
+      "workspaceMissing": "The workspace of this plan no longer exists. Choose another one in the plan header, or None."
     },
     "profile": {
       "research": "Answers from sources and cites them; changes no files.",
@@ -37924,7 +37924,7 @@
       "missing": "Missing workspace",
       "label": "Workspace of the plan",
       "search": "Search workspaces",
-      "none": "No workspace",
+      "none": "None",
       "heading": "Workspace"
     },
     "attach": {
