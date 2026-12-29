@@ -113,7 +113,7 @@ The board polls, and each engine call starts a Python process, so `planner-read-
 
 ### Planner store
 
-The engine (`src/cli/planner/engine`, Python) resolves the plan store in `CliState._resolve_store` (`bootstrap.py`): option, environment, settings file, project `[storage]`, then the Orca-wide store, then the standalone default. The Orca-wide store applies only when `ORCA_PLANNER_CENTRAL=1` and `ORCA_PLANNER_HOME` are set; `plannerHomeEnv` in `src/cli/planner/planner-home.ts` sets both for every engine run started by the CLI or main. `ORCA_PLANNER_HOME` alone never switches the store, because standalone users set it for workflows. Tasks carry `project` (`ProjectRef`, compared lexically per OS); `store import` (`ImportStoreHandler`, `StoreImportPlanner`) copies another store without touching it. Project workflow layers stay in the project. User reference: the `orca-planner` guide `references/store.md`.
+The engine (`src/cli/planner/engine`, Python) resolves the plan store in `CliState._resolve_store` (`bootstrap.py`): option, environment, settings file, project `[storage]`, then the Orca-wide store, then the standalone default. The Orca-wide store applies only when `ORCA_PLANNER_CENTRAL=1` and `ORCA_PLANNER_HOME` are set; `plannerHomeEnv` in `src/shared/planner/planner-home.ts` sets both for every engine run started by the CLI or main. `ORCA_PLANNER_HOME` alone never switches the store, because standalone users set it for workflows. Tasks carry `project` (`ProjectRef`, compared lexically per OS); `store import` (`ImportStoreHandler`, `StoreImportPlanner`) copies another store without touching it. Project workflow layers stay in the project. User reference: the `orca-planner` guide `references/store.md`.
 
 #### Planner page and the store
 
@@ -147,7 +147,7 @@ Verify from the engine folder, plus the bridge test:
 
 ```bash
 uv run pytest tests/test_store_location.py tests/test_central_store_cli.py tests/test_central_dispatch.py tests/test_store_import_cli.py tests/test_store_import_planner.py tests/test_project_ref.py
-pnpm test src/cli/planner/planner-home.test.ts --maxWorkers=2
+pnpm test src/shared/planner/planner-home.test.ts --maxWorkers=2
 ```
 
 ### Planner frontend boundaries

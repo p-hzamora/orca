@@ -8,8 +8,8 @@ import {
   findPlannerEngineDir,
   readResourcesPath,
   type PlannerLaunch
-} from './planner'
-import { plannerHomeEnv } from './planner-home'
+} from '#shared/planner/planner-launch'
+import { plannerHomeEnv } from '#shared/planner/planner-home'
 
 export const PLANNER_UV_MISSING_EXIT_CODE = 127
 

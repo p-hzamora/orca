@@ -1,4 +1,4 @@
-// Imported by main too: keep CLI dispatch and runtime imports in planner-command.ts.
+// Shared by main and the CLI; Node only, so the renderer must not import it.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
