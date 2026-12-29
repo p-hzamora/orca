@@ -39,6 +39,7 @@ class CreateTask:
     workflow: str | None = None  # NAME or NAME@VERSION; None leaves the task to decompose by hand
     params: Mapping[str, str] = field(default_factory=dict)
     takes: tuple[tuple[str, str], ...] = ()  # (producing task, output)
+    no_project: bool = False  # record none, until the plan is bound to a workspace
 
 
 def _invalid(issues: list[PlanIssue]) -> InvalidPlan:
@@ -108,7 +109,7 @@ class CreateTaskHandler:
             command.params,
             hitl=plan.hitl,
             imports=imports,
-            project=self.project,
+            project=None if command.no_project else self.project,
         )
 
         async with self.uow.write() as repository:

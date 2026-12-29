@@ -153,6 +153,13 @@ def create(
             "plan. Repeat for several.",
         ),
     ] = None,
+    no_project: Annotated[
+        bool,
+        typer.Option(
+            "--no-project",
+            help="Record no project; the task gets one from `plan bind --move-task`.",
+        ),
+    ] = False,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
@@ -165,6 +172,7 @@ def create(
         workflow=workflow,
         params=pairs(param, "--param"),
         takes=takes(takes_option),
+        no_project=no_project,
     )
     dto = asyncio.run(cast(CliState, ctx.obj).build().create_task.handle(command))
     emit(PlanResponse.from_dto(dto), describe_plan)

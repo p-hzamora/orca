@@ -78,6 +78,26 @@ class DeletedDto(FrozenObject):
     forgotten_pins: tuple[str, ...] = ()
 
 
+class WorkflowUseDto(FrozenObject):
+    """One workflow that runs another as a node; `project` is set when it lives in another one."""
+
+    workflow: str
+    uses: str
+    project: str | None = None
+
+
+class DeletePreviewDto(FrozenObject):
+    """What a delete would remove, and what holds it. `workflows` follows the chain: the
+    workflows that use it, then the ones that use those. Any of them refuses the delete;
+    tasks keep their own copy, so they only ask for `--force`."""
+
+    id: str
+    layer: str
+    versions: tuple[int, ...]
+    workflows: tuple[WorkflowUseDto, ...]
+    tasks: tuple[str, ...]
+
+
 class LatestDto(FrozenObject):
     """Whether a step version is the newest one in the workflow store, across layers."""
 

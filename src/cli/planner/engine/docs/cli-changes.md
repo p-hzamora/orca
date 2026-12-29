@@ -24,6 +24,9 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | --- | --- | --- |
 | `--force` | flag of `plan delete` | Allows deleting unfinished work (`plan_unfinished`), finished work (`plan_finished`) and a bound plan (`plan_bound`, the receipt is removed). Never overrides `plan_step_active`. |
 | `--replace` | flag of `plan bind` | Moves the plan to this workspace and unbinds the plan the workspace coordinated, instead of `plan_bound` or `workspace_bound`. |
+| `--move-task TASK_ID` | flag of `plan bind --replace` | Points the task at `--project` together with the bind. Repeatable. |
+| `--preview` | flag of `workflow delete` | Lists what uses the workflow, and what uses that in turn; deletes nothing. |
+| `--no-project` | flag of `task create` | Records no project instead of the current folder. |
 | `--new-version` | flag of `step-definition edit`, `workflow edit` | Saves the change as the next version. Without it the edit is now in place, also when something uses the version; before, that made a new version. Both take `ID@V`. |
 | `--yes` | flag of `plan delete`, `task edit` | Confirms the write. Without it `plan delete` is a dry run. |
 | `--project PATH` | flag of `task edit` | Moves an unstarted task to another project (an absolute folder). |
@@ -69,7 +72,7 @@ Refusals of `plan delete` fire in this order: `unknown_plan`, `plan_step_active`
 | `workflow_gate` | error code | A `plan edit --no-hitl` while an open decision has no `resolve` rule and no agent; `error.metadata.decisions` lists them. |
 | `confirmation_required` | error code | A `plan delete` without `--yes`, exit 2; `error.metadata` holds the counts. |
 | `task_in_plan` | error code | A `task delete` of a task in a plan. The message and next steps now name `plan delete PLAN_ID`. |
-| `task_started` | error code | A `task edit`, or a `plan edit` that changes `hitl`, after a claim, evidence or a resolved decision; the message gives the reason. |
+| `task_started` | error code | A `task edit`, a `plan edit` that changes `hitl`, or a `plan bind --move-task` to another project, after a claim, evidence or a resolved decision; the message gives the reason. |
 | `plan_sealed` | error code | A `plan edit`, or a `task edit` of a task whose plan was compiled from a plan file: edit the file and compile a new plan. |
 | `invalid_plan` | error code | A `task edit` with a workflow that does not produce every output a link names, or `--param` with no workflow. Nothing changes; `error.metadata.errors` lists each problem. |
 | `breaks_workflows` | error code | A `step-definition edit` or `workflow edit` in place would break workflows that use the item; `error.metadata.workflows` lists the problems of each. |

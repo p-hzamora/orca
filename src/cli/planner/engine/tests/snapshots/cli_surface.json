@@ -89,6 +89,7 @@
   "plan": [],
   "plan bind": [
     "--json",
+    "--move-task",
     "--replace",
     "--workspace",
     "--yes",
@@ -340,6 +341,7 @@
   "task": [],
   "task create": [
     "--json",
+    "--no-project",
     "--param",
     "--plan",
     "--takes",
@@ -397,6 +399,7 @@
   "workflow delete": [
     "--force",
     "--json",
+    "--preview",
     "--user",
     "--yes",
     "-y",

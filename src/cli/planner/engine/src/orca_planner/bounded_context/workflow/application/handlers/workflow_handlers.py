@@ -6,8 +6,10 @@ from functools import partial
 
 from orca_planner.bounded_context.workflow.application.dtos.step_dto import (
     DeletedDto,
+    DeletePreviewDto,
     StepEntryDto,
     WorkerDto,
+    WorkflowUseDto,
 )
 from orca_planner.bounded_context.workflow.application.dtos.workflow_dto import (
     BundleDto,
@@ -419,11 +421,7 @@ class WorkflowService:
         it only drops the version's pins and run statistics.
         """
         self._writable(command.layer)
-        found = self.store.versions(command.workflow_id)
-        versions = targets(found, command.layer, command.version)
-        if not versions:
-            name = command.workflow_id + (f"@{command.version}" if command.version else "")
-            raise UnknownWorkflow(f"No workflow {name!r} in the {command.layer} workflow store.")
+        versions = self._targets(command)
         pins = {v: self.usage.pinned_by(command.workflow_id, v) for v in versions}
         busy = {f"{command.workflow_id}@{v}": list(p) for v, p in pins.items() if p}
         if any(entry.startswith("workflow:") for held in busy.values() for entry in held):
@@ -450,6 +448,52 @@ class WorkflowService:
             versions=versions,
             forgotten_pins=tuple(p for ps in pins.values() for p in ps),
         )
+
+    def preview_delete(self, command: DeleteWorkflow) -> DeletePreviewDto:
+        """What `delete` would remove and everything that holds it; nothing changes."""
+        versions = self._targets(command)
+        tasks: dict[str, None] = {}
+        workflows: list[WorkflowUseDto] = []
+        waiting = [(command.workflow_id, version) for version in versions]
+        seen = set(waiting)
+        while waiting:
+            workflow_id, version = waiting.pop(0)
+            for entry in self.usage.pinned_by(workflow_id, version):
+                kind, _, rest = entry.partition(":")
+                if kind == "task":
+                    if workflow_id == command.workflow_id:
+                        tasks[rest] = None
+                    continue
+                name, _, project = rest.partition(" (")
+                workflows.append(
+                    WorkflowUseDto(
+                        workflow=name,
+                        uses=f"{workflow_id}@{version}",
+                        project=project.removesuffix(")") or None,
+                    )
+                )
+                user = StepRef.parse(name)
+                # A user in another project is not resolved here: its IDs are its own.
+                if not project and user.version is not None:
+                    key = (user.id, user.version)
+                    if key not in seen:
+                        seen.add(key)
+                        waiting.append(key)
+        return DeletePreviewDto(
+            id=command.workflow_id,
+            layer=command.layer,
+            versions=versions,
+            workflows=tuple(workflows),
+            tasks=tuple(tasks),
+        )
+
+    def _targets(self, command: DeleteWorkflow) -> tuple[int, ...]:
+        found = self.store.versions(command.workflow_id)
+        versions = targets(found, command.layer, command.version)
+        if not versions:
+            name = command.workflow_id + (f"@{command.version}" if command.version else "")
+            raise UnknownWorkflow(f"No workflow {name!r} in the {command.layer} workflow store.")
+        return versions
 
     def pin(self, ref: str, task_id: str) -> None:
         parsed = StepRef.parse(ref)

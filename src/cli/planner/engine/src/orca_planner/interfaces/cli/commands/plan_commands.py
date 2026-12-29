@@ -402,6 +402,13 @@ def bind(
             "workspace coordinated. Refused while a step of either plan is claimed.",
         ),
     ] = False,
+    move_task: Annotated[
+        list[str] | None,
+        typer.Option(
+            help="With --replace: point this task of the plan at --project too. Repeat for "
+            "several. Refused when one has started in another project.",
+        ),
+    ] = None,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
@@ -410,6 +417,8 @@ def bind(
     same workspace returns the receipt; another workspace is `plan_bound`, and a workspace
     that coordinates another plan is `workspace_bound`, unless `--replace` is given."""
     check_workspace(workspace)
+    if move_task and not replace:
+        raise InvalidUsage("--move-task needs --replace.")
     state = cast(CliState, ctx.obj)
     location = state.location()
     command = BindPlan(
@@ -419,6 +428,7 @@ def bind(
         project=str(location.project),
         backend=location.backend,
         replace=replace,
+        move_tasks=tuple(move_task or ()),
     )
     dto = asyncio.run(state.build().bind_plan.handle(command))
     emit(WorkspaceReceiptResponse.model_validate(dto), workspace_text)
