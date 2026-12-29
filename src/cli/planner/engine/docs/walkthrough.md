@@ -232,7 +232,7 @@ Output files that exist locally are copied to
 `.orca-planner/tasks/issue-42/evidence/intake/intake-1/`, so later steps read a stable copy
 even after a worker's worktree is gone. An output inside `.orca-planner/tasks/` is refused with
 `output_in_plan_store` and nothing is archived; move it out and complete again
-([brief-outputs guide](design/brief-outputs/guide.md)).
+([brief-outputs guide](guides/brief-outputs.md)).
 
 ## 6. Loop: run what is ready, in parallel
 

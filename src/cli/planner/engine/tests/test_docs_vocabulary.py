@@ -1,7 +1,7 @@
 """Docs, skills and examples use the new vocabulary (AC3, AC12, AC13).
 
 Heuristic, not a review: it finds old command spellings that survive outside the rename map
-and the README "old name, new name" section. `docs/design/**` is history and is skipped.
+and the README "old name, new name" section. `docs/adr/**` is history and is skipped.
 """
 
 import re
@@ -16,7 +16,7 @@ OLD_COMMAND = re.compile(
     r"|step (create|edit|delete|prune|latest|validate))\b"
 )
 ROOTS = ("README.md", "docs/", "examples/")
-SKIPPED = ("docs/design/", "docs/adr/")
+SKIPPED = ("docs/adr/",)
 
 
 def scanned() -> list[str]:

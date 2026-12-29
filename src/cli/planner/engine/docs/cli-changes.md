@@ -1,7 +1,7 @@
 # CLI changes: `plan_id`, `plan list`, `plan delete`, `task edit`
 
 New commands, flags, JSON keys, outcomes and error codes added after the rename. One row per name.
-Read [rename-map.md](rename-map.md) first for the plan, task and step vocabulary. Every command
+Read ["Old name, new name"](../README.md#old-name-new-name) first for the plan, task and step vocabulary. Every command
 accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false, "error": ...}`.
 
 ## Commands

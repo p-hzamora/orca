@@ -1,8 +1,6 @@
 # Plan and task workspaces
 
 This guide covers how workspaces and workers are placed, and how work moves between tasks.
-[spec.md](spec.md) and [verification.md](verification.md) record the earlier one-workspace-per-plan
-design with nested worktrees and are kept as history.
 
 ## What happens
 
