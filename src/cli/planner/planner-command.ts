@@ -28,10 +28,10 @@ function missingToolMessage(launch: PlannerLaunch): string {
 
 export async function runPlanner(args: string[], cwd: string): Promise<number> {
   const homeEnv = await plannerHomeEnv(getDefaultUserDataPath())
-  const engineDir = findPlannerEngineDir()
+  const engineDir = await findPlannerEngineDir()
   const resourcesPath = readResourcesPath()
   const packaged = engineDir !== null && engineDir === join(resourcesPath ?? '', 'planner')
-  const launch = buildPlannerLaunch(args, engineDir, packaged)
+  const launch = await buildPlannerLaunch(args, engineDir, packaged)
   return new Promise((resolveExit) => {
     // Inherited stdio keeps the engine's JSON envelope and exit code byte-for-byte unchanged.
     const child = spawnProcess({
