@@ -17,8 +17,6 @@ WORD = re.compile(r"\bprograms?\b", re.IGNORECASE)
 ALLOWED = {
     "docs/adr/0001-plan-task-step-naming.md",
     "docs/CONTEXT.md",
-    "docs/design/authoring-gaps/notes.md",
-    "docs/design/rename-cli/contract.md",
     "src/orca_planner/interfaces/cli/legacy_names.py",
     "tests/test_legacy_names.py",
     "tests/test_no_program_word.py",

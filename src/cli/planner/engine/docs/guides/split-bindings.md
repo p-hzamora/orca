@@ -1,7 +1,6 @@
 # Split bindings: split children find their own inputs
 
-This guide covers what changed, how to use it, and how it is verified. The requirements and
-decisions are in [spec.md](spec.md) and the domain design in [contract.md](contract.md).
+This guide covers what changed, how to use it, and how it is verified.
 
 ## What changed
 

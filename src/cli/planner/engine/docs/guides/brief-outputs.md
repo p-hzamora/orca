@@ -1,7 +1,6 @@
 # Brief outputs: where executors write outputs, and how they report them
 
-This guide covers what changed, how to use it, and how it is verified. The full requirements
-are in [spec.md](spec.md) and the design is in [contract.md](contract.md).
+This guide covers what changed, how to use it, and how it is verified.
 
 ## What changed
 
