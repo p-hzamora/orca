@@ -1,3 +1,4 @@
+import { isStartPageHandingOver } from './start-page-state'
 import { previewWorkspaceHistory } from './app-rail-preview-history'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
@@ -30,6 +31,7 @@ export type WorktreeNavHistoryAutomationsPageEntry = {
   location: AutomationsPageLocation
 }
 export type WorktreeNavHistoryViewEntry =
+  | { kind: 'start-page'; id: number }
   | WorktreeNavHistorySimpleViewEntry
   | WorktreeNavHistoryTaskDetailEntry
   | WorktreeNavHistoryAutomationsPageEntry
@@ -75,7 +77,6 @@ function isSimpleViewEntry(
   )
 }
 
-// Why: view entries count as live unconditionally — findWorktreeById can't resolve page sentinels.
 export function isViewEntry(entry: WorktreeNavHistoryEntry): entry is WorktreeNavHistoryViewEntry {
   return isSimpleViewEntry(entry) || typeof entry === 'object'
 }
@@ -90,6 +91,9 @@ export function getHistoryEntryKey(entry: WorktreeNavHistoryEntry): string {
   }
   if (entry.kind === 'planner-page') {
     return plannerHistoryKey(entry.location)
+  }
+  if (entry.kind === 'start-page') {
+    return `view:start-page:${entry.id}`
   }
   if (entry.kind === 'automations-page') {
     return `view:automations-page:${automationsPageLocationKey(entry.location)}`
@@ -137,9 +141,18 @@ type WorkspaceCatalog = Pick<AppState, 'folderWorkspaces' | 'worktreesByRepo'>
 
 export function isLiveEntry(
   entry: WorktreeNavHistoryEntry,
-  state: WorkspaceCatalog & Partial<Pick<AppState, 'settings'>>,
+  state: WorkspaceCatalog &
+    Partial<Pick<AppState, 'settings' | 'startPages' | 'pendingWorktreeCreations'>>,
   snap?: OwnershipSnap
 ): boolean {
+  if (typeof entry === 'object' && entry.kind === 'start-page') {
+    const page = state.startPages?.find(({ id }) => id === entry.id)
+    return (
+      page !== undefined &&
+      state.settings?.experimentalUnifiedSidebar === true &&
+      !isStartPageHandingOver(page, state.pendingWorktreeCreations ?? {})
+    )
+  }
   if (entry === 'skills') {
     return state.settings?.skillsPageAvailable === true
   }
@@ -213,6 +226,71 @@ export function findPrevLiveNonTaskStackHistoryIndex(
     }
   }
   return null
+}
+
+export function taskHistoryDetail(
+  data: AppState['taskPageData']
+): WorktreeNavHistoryTaskDetailEntry | null {
+  return data.openGitHubWorkItem
+    ? ({
+        kind: 'task-detail',
+        source: 'github',
+        workItem: data.openGitHubWorkItem,
+        sourceContext: data.openGitHubSourceContext,
+        initialTab: data.openGitHubInitialTab
+      } as const)
+    : data.openGitLabWorkItem
+      ? ({
+          kind: 'task-detail',
+          source: 'gitlab',
+          workItem: data.openGitLabWorkItem,
+          sourceContext: data.openGitLabSourceContext
+        } as const)
+      : data.openLinearIssue
+        ? ({
+            kind: 'task-detail',
+            source: 'linear',
+            issue: data.openLinearIssue,
+            sourceContext: data.openLinearSourceContext
+          } as const)
+        : data.openJiraIssue
+          ? ({
+              kind: 'task-detail',
+              source: 'jira',
+              issue: data.openJiraIssue,
+              sourceContext: data.openJiraSourceContext
+            } as const)
+          : null
+}
+
+/** Escape reveals the opener, which may be ahead of the composer after Back. */
+export function historyIndexAfterLeavingStartPage(
+  state: AppState,
+  view: AppState['activeView']
+): number {
+  const { worktreeNavHistory: history, worktreeNavHistoryIndex: cursor } = state
+  const current = history[cursor]
+  if (state.isNavigatingHistory || typeof current !== 'object' || current.kind !== 'start-page') {
+    return cursor
+  }
+  const matches = (entry: WorktreeNavHistoryEntry): boolean => {
+    if (view === 'terminal') {
+      return entry === state.activeWorktreeId
+    }
+    if (view === 'tasks') {
+      return isSameHistoryEntry(entry, taskHistoryDetail(state.taskPageData) ?? 'tasks')
+    }
+    return view === 'automations' ? isAutomationsHistoryEntry(entry) : entry === view
+  }
+  for (let distance = 1; distance < history.length; distance++) {
+    if (cursor >= distance && matches(history[cursor - distance])) {
+      return cursor - distance
+    }
+    if (cursor + distance < history.length && matches(history[cursor + distance])) {
+      return cursor + distance
+    }
+  }
+  return cursor
 }
 
 /** Index to park on after closing `view`'s page: the nearest live prior entry, or the current index when there is none. */

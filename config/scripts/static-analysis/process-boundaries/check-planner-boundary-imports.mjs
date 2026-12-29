@@ -58,10 +58,14 @@ export function plannerViolation(file, target) {
   return null
 }
 
+export function mayImportPlanner(file, contents) {
+  return file.startsWith('src/renderer/') && (within(file) || contents.includes('planner'))
+}
+
 export function assessPlannerBoundaryImports(sources, specifiersFor = collectModuleSpecifiers) {
   const violations = []
   for (const [file, contents] of sources) {
-    if (!file.startsWith('src/renderer/') || (!within(file) && !contents.includes('planner'))) {
+    if (!mayImportPlanner(file, contents)) {
       continue
     }
     for (const specifier of specifiersFor(file, contents)) {
@@ -79,7 +83,7 @@ export function assessPlannerBoundaryImports(sources, specifiersFor = collectMod
 
 export function main(root, sharedSources, specifiersFor = collectModuleSpecifiers) {
   const violations = assessPlannerBoundaryImports(
-    sharedSources ?? collectProcessHostSources(root),
+    sharedSources ?? collectProcessHostSources(root, mayImportPlanner),
     specifiersFor
   )
   if (violations.length > 0) {

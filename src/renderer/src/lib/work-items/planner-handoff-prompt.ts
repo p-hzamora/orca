@@ -28,9 +28,10 @@ export function buildPlannerHandoffPrompt(task: string, handoff: PlannerHandoff)
 export function resolveComposerAgentPrompt(
   linkedWorkItem: Parameters<typeof resolveQuickCreateLinkedWorkItemPrompt>[0],
   note: string,
-  planner: PlannerHandoff | undefined
+  planner: PlannerHandoff | undefined,
+  typedPrompt = ''
 ): { prompt: string; draftPrompt: string | null } {
-  const base = resolveQuickCreateLinkedWorkItemPrompt(linkedWorkItem, note)
+  const base = resolveQuickCreateLinkedWorkItemPrompt(linkedWorkItem, note, typedPrompt)
   const task = (base.draftPrompt ?? base.prompt).trim()
   if (!planner || !task) {
     return base
