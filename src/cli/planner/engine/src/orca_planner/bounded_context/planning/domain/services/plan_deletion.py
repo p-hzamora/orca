@@ -12,6 +12,21 @@ from orca_planner.exceptions.planning_errors import (
 )
 
 
+def refuse_active_step(plan: Plan, tasks: Mapping[str, Task]) -> None:
+    """Raise when a step of the plan is being worked on; a member missing from `tasks` is skipped.
+
+    Raises:
+        PlanStepActive: If a step is claimed and not yet completed or failed.
+    """
+    for task_id in plan.tasks:
+        task = tasks.get(task_id)
+        if task is None:
+            continue
+        for step_id, step in task.steps.items():
+            if step.status == "claimed":
+                raise PlanStepActive(plan.id, task_id, step_id)
+
+
 class PlanDeletion:
     """Stateless guard over a plan and its member tasks; it changes nothing."""
 
@@ -35,13 +50,7 @@ class PlanDeletion:
             PlanUnfinished: If some task is unfinished and `force` is false.
             PlanBoundToWorkspace: If the plan has a workspace and `force` is false.
         """
-        for task_id in plan.tasks:
-            task = tasks.get(task_id)
-            if task is None:
-                continue
-            for step_id, step in task.steps.items():
-                if step.status == "claimed":
-                    raise PlanStepActive(plan.id, task_id, step_id)
+        refuse_active_step(plan, tasks)
         if not force and tasks:
             unfinished = [t for t in plan.tasks if t in tasks and not tasks[t].finished]
             if unfinished:

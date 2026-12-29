@@ -11,6 +11,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `plan list` | command | Lists every plan: `plan_id`, `open`, `hitl`, `task_count`, `finished_count`, ordered by plan ID. An empty store is an empty list, exit 0. |
 | `plan delete PLAN_ID` | command | Without `--yes`, a dry run that counts what it would remove and exits 2 with `confirmation_required`. With `--yes`, removes the plan, its tasks with their event logs and evidence, its links, the pins and run records that name them, and the workspace receipt. |
 | `plan edit PLAN_ID` | command | Changes an open plan's `--name`, `--description` and `--hitl`/`--no-hitl` in place; omitted options keep their value and the plan ID never changes. A new `hitl` is applied to every task. Same edit again: `unchanged`. |
+| `plan unbind PLAN_ID` | command | Forgets the workspace that coordinates the plan (`plan_id`, `workspace`, `outcome`: `unbound` or `unchanged`). The plan and the workspace stay. Needs `--yes`. |
 | `task edit TASK_ID` | command | Changes `--request`, `--workflow` and `--param` of a task in place, keeping its ID, plan and links. Allowed only while nothing has started. Needs `--yes`. |
 | `store import --from PATH` | command | Copies the plans, tasks, events and evidence of another store into this one, rewriting absolute evidence paths. Preview without `--yes` (exit 2); `store_clash` on an ID with other content, `--skip-clashes` to import the rest. The source is never changed. |
 
@@ -19,6 +20,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | Name | Kind | What it does |
 | --- | --- | --- |
 | `--force` | flag of `plan delete` | Allows deleting unfinished work (`plan_unfinished`), finished work (`plan_finished`) and a bound plan (`plan_bound`, the receipt is removed). Never overrides `plan_step_active`. |
+| `--replace` | flag of `plan bind` | Moves the plan to this workspace and unbinds the plan the workspace coordinated, instead of `plan_bound` or `workspace_bound`. |
 | `--yes` | flag of `plan delete`, `task edit` | Confirms the write. Without it `plan delete` is a dry run. |
 | `--project PATH` | flag of `task edit` | Moves an unstarted task to another project (an absolute folder). |
 | `--from PATH`, `--backend`, `--skip-clashes` | flags of `store import` | The source store, its backend, and import-the-rest on clashes. |
@@ -54,7 +56,7 @@ Refusals of `plan delete` fire in this order: `unknown_plan`, `plan_step_active`
 | Name | Kind | Raised when |
 | --- | --- | --- |
 | `unknown_plan` | error code | A `plan delete` or `task edit` names a plan that does not exist (or a task that has no plan). |
-| `plan_step_active` | error code | A step of the plan is claimed or dispatched and not settled. Refused even with `--force`: settle it with `step complete` or `step fail`. |
+| `plan_step_active` | error code | A step of the plan is claimed or dispatched and not settled. Also raised by `plan unbind`, and by `plan bind --replace` for either plan. Refused even with `--force`: settle it with `step complete` or `step fail`. |
 | `plan_unfinished` | error code | The plan has unfinished tasks. Repeat with `--force`. |
 | `plan_finished` | error code | Every task is finished: the plan is history. Repeat with `--force`. |
 | `plan_bound` | error code | The plan is bound to a coordinator workspace (`plan bind` raises it too for another workspace). Repeat with `--force` on `plan delete`; the receipt is removed. |

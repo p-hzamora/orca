@@ -102,7 +102,7 @@ Load a reference only when its condition applies:
 
 | Load when                                                                                                                                                                                                            | Reference      |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Linking several tasks that hand outputs to each other (`plan compile`, `plan create`, `plan bind`, `plan show`, `links:`, `after-output` / `after-task`); `task create --plan`                                       | `plans`        |
+| Linking several tasks that hand outputs to each other (`plan compile`, `plan create`, `plan bind`, `plan unbind`, `plan show`, `links:`, `after-output` / `after-task`); `task create --plan`                        | `plans`        |
 | Creating, showing, sealing or deleting a task; `--hitl` vs `--no-hitl`; claiming, briefing, completing, failing, retrying or splitting steps (`step ...`); evidence and step JSON; resolving decisions and approvals | `tasks`        |
 | Reading `instructions` output: action kinds, `blocked`, the protocol                                                                                                                                                 | `instructions` |
 | Running steps as Orca workers with `orca dispatch`, or recovering one with `orca reconcile`; `orca start PLAN_ID`                                                                                                    | `orca`         |

@@ -1,6 +1,9 @@
 from dataclasses import dataclass
 
 from orca_planner.bounded_context.planning.application.dtos.deleted_plan_dto import DeletedPlanDto
+from orca_planner.bounded_context.planning.application.handlers.commands.plan_members import (
+    plan_members,
+)
 from orca_planner.bounded_context.planning.application.ports.i_evidence_archive import (
     IEvidenceArchive,
 )
@@ -65,7 +68,7 @@ class DeletePlanHandler:
                 plan = await repository.find_plan(command.id)
                 if plan is None:
                     raise UnknownPlan(f"Plan {command.id!r} does not exist.")
-                tasks = await self._members(repository, plan)
+                tasks = await plan_members(repository, plan)
                 receipt = self.receipts.find(plan.id)
                 PlanDeletion.check(
                     plan,
@@ -87,16 +90,6 @@ class DeletePlanHandler:
                     return await self._delete(repository, plan, tasks, receipt is not None)
         except UnknownTask as error:  # no store yet: no plan either
             raise UnknownPlan(f"Plan {command.id!r} does not exist.") from error
-
-    @staticmethod
-    async def _members(repository: IPlanningRepository, plan: Plan) -> dict[str, Task]:
-        """The member tasks that exist; one missing after an interrupted delete is skipped."""
-        tasks: dict[str, Task] = {}
-        for task_id in plan.tasks:
-            task = await repository.find_task(task_id)
-            if task is not None:
-                tasks[task_id] = task
-        return tasks
 
     def _planned(self, plan: Plan, tasks: dict[str, Task], receipt: bool) -> DeletedPlanDto:
         held = [self.catalog.holds(ref, task.id) for task in tasks.values() for ref in _refs(task)]

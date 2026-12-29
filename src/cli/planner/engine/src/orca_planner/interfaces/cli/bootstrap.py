@@ -52,6 +52,9 @@ from orca_planner.bounded_context.planning.application.handlers.commands.orca_di
 from orca_planner.bounded_context.planning.application.handlers.commands.orca_start_handler import (
     OrcaStartHandler,
 )
+from orca_planner.bounded_context.planning.application.handlers.commands.unbind_plan_handler import (
+    UnbindPlanHandler,
+)
 from orca_planner.bounded_context.planning.application.handlers.commands.workflow_handler import (
     WorkflowHandler,
 )
@@ -235,6 +238,7 @@ class Handlers:
     create_plan: CreatePlanHandler
     create_task: CreateTaskHandler
     bind_plan: BindPlanHandler
+    unbind_plan: UnbindPlanHandler
     list_plans: ListPlansHandler
     delete_plan: DeletePlanHandler
     edit_task: EditTaskHandler
@@ -853,6 +857,7 @@ class CliState:
             CreatePlanHandler(adapter),
             CreateTaskHandler(adapter, catalog, PlanDiagramGenerator(), invoking),
             BindPlanHandler(adapter, receipts, lambda: datetime.now(UTC)),
+            UnbindPlanHandler(adapter, receipts),
             ListPlansHandler(adapter),
             DeletePlanHandler(adapter, catalog, archive, receipts),
             EditTaskHandler(adapter, catalog, host_flavour()),

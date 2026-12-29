@@ -201,7 +201,7 @@ class PlanBound(ApplicationException):
     __error_code__ = "plan_bound"
     next_steps = (
         "The plan already has a coordinator workspace; read it with "
-        "'orca-planner orca start PLAN_ID --yes'.",
+        "'orca-planner orca start PLAN_ID --yes', or repeat with --replace to move the plan.",
     )
 
 
@@ -209,7 +209,8 @@ class WorkspaceBound(ApplicationException):
     __error_code__ = "workspace_bound"
     next_steps = (
         "A workspace coordinates one plan. Bind this plan to another workspace, or "
-        "read the plan that holds this one with 'orca-planner plan show PLAN_ID'.",
+        "read the plan that holds this one with 'orca-planner plan show PLAN_ID', or repeat "
+        "with --replace to take the workspace from it.",
     )
 
 

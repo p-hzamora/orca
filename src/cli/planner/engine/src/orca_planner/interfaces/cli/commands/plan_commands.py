@@ -24,6 +24,9 @@ from orca_planner.bounded_context.planning.application.handlers.commands.delete_
 from orca_planner.bounded_context.planning.application.handlers.commands.edit_plan_handler import (
     EditPlan,
 )
+from orca_planner.bounded_context.planning.application.handlers.commands.unbind_plan_handler import (
+    UnbindPlan,
+)
 from orca_planner.bounded_context.planning.application.handlers.queries.list_plans_handler import (
     ListPlans,
 )
@@ -42,6 +45,7 @@ from orca_planner.interfaces.cli.responses.plan_response import (
     PlanResponse,
 )
 from orca_planner.interfaces.cli.responses.workspace_response import (
+    UnboundPlanResponse,
     WorkspaceReceiptResponse,
     workspace_text,
 )
@@ -360,13 +364,21 @@ def bind(
             "REPO_ID::ABSOLUTE_PATH as Orca prints it), or its absolute path."
         ),
     ],
+    replace: Annotated[
+        bool,
+        typer.Option(
+            "--replace",
+            help="Move the plan here from its current workspace, and unbind the plan this "
+            "workspace coordinated. Refused while a step of either plan is claimed.",
+        ),
+    ] = False,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
     """Record an Orca workspace as the plan's coordinator workspace, the receipt `orca start`
     saves, so that command returns it and opens no second workspace. Repeating it for the
     same workspace returns the receipt; another workspace is `plan_bound`, and a workspace
-    that coordinates another plan is `workspace_bound`."""
+    that coordinates another plan is `workspace_bound`, unless `--replace` is given."""
     check_workspace(workspace)
     state = cast(CliState, ctx.obj)
     location = state.location()
@@ -376,9 +388,30 @@ def bind(
         store=str(location.store),
         project=str(location.project),
         backend=location.backend,
+        replace=replace,
     )
     dto = asyncio.run(state.build().bind_plan.handle(command))
     emit(WorkspaceReceiptResponse.model_validate(dto), workspace_text)
+
+
+def _unbound_text(result: UnboundPlanResponse) -> str:
+    if result.workspace is None:
+        return f"Plan {result.plan_id} has no workspace (unchanged)"
+    return f"Plan {result.plan_id} unbound from {result.workspace}"
+
+
+@plan_app.command()
+def unbind(
+    ctx: typer.Context,
+    plan_id: str,
+    yes: YesOption = False,
+    machine: JsonOption = False,
+) -> None:
+    """Forget the plan's coordinator workspace. The workspace and the plan stay as they are.
+    Refused while a step of the plan is claimed (`plan_step_active`)."""
+    state = cast(CliState, ctx.obj)
+    dto = asyncio.run(state.build().unbind_plan.handle(UnbindPlan(plan_id=plan_id)))
+    emit(UnboundPlanResponse.model_validate(dto), _unbound_text)
 
 
 def _list_text(listing: PlanListResponse) -> str:
