@@ -4,7 +4,8 @@
 orca-planner step-definition list
 orca-planner step-definition show ID[@V]
 orca-planner step-definition create ID [--from FILE] [--user] --yes
-orca-planner step-definition edit ID [--from FILE] [--user] --yes
+orca-planner step-definition edit ID[@V] [--from FILE] [--user] [--new-version] --yes
+orca-planner step-definition share ID [--off] --yes
 orca-planner step-definition validate FILE
 orca-planner step-definition delete ID[@V] [--user] --yes
 orca-planner step-definition prune [ID] [--user] --yes
@@ -15,16 +16,23 @@ orca-planner step-definition brief ID[@V] [--request FILE] [--input NAME=FILE]..
 - The workflow store is layered: project (`.orca-planner/steps/`) wins over user
   (`~/.orca-planner/steps/`, `--user`), which every project shares. Nothing is built in.
 - `show` returns the step definition, its layer, versions, what pins it, and missing skills or agents.
-- `create` writes version 1; without `--from` it opens `$EDITOR` on a skeleton. `edit` changes a
-  version in place only when it is in the same layer and nothing pins it; otherwise it writes the
-  next version and reports `versioned`.
+- `create` writes version 1; without `--from` it opens `$EDITOR` on a skeleton. `edit` changes the
+  latest version, or `ID@V`, in place for every workflow that uses it. Tasks keep the copy they
+  were built from until `plan refresh`. It writes the next version (`versioned`) with
+  `--new-version`, or when the version is in another layer.
+- An edit in place that would break a workflow is refused with `breaks_workflows`
+  (`metadata.workflows`): keep what the others need, or repeat it with `--new-version`.
+- A step definition that one workflow uses belongs to it (`owner`); one that several use, or none,
+  is shared (`owner: null`). `share` keeps it shared while only one uses it; `--off` undoes that.
+  To change a shared one for a single workflow, `create` a copy under another ID and use it there.
 - `delete` removes one version, or every version in the chosen layer. Refused with `in_use`
   while any workflow uses it: edit or delete that workflow first.
 - `prune` deletes every version that is not the latest and that no workflow uses, in the chosen layer, and lists the old versions it kept. `latest` returns `is_latest` and a `label` (`ID@latest` or `ID@V`) for display.
 - A user-store step definition counts as used by workflows in this project, in the user store, and in
   every other project that has saved a workflow (those register in `~/.orca-planner/projects/`).
   `show` labels a use from another project with its path, `workflow:W@V (/repo/.orca-planner)`;
-  `edit` then writes a new version and `delete` is refused. Removed projects are ignored.
+  an `edit` in place that changes its inputs, outputs or parameters is refused, and so is
+  `delete`. Removed projects are ignored.
 - `brief` previews exactly what a step made from this step definition receives. The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks.
 
 ## Step definition file (`steps/ID@V.yaml`)
@@ -75,8 +83,9 @@ skills and tools" as "If the skill `noesis` is available: USE. Otherwise: OTHERW
 the executor to fall back instead of stopping. A name may be required or optional, not both;
 `use` is required, `otherwise` is optional. Use `requires` only for what the step definition cannot run without.
 
-`worker` is only a suggestion for `orca dispatch` and `instructions`; a node may replace it
-(reference `workflows`). `implements` and `variant` come together; `step-definition create` and `step-definition
+`worker` is only a suggestion for `orca dispatch` and `instructions`. Prefer the `worker` of the
+workflow node, which replaces it (reference `workflows`): the step says what to do, the workflow who
+does it. `implements` and `variant` come together; `step-definition create` and `step-definition
 validate` refuse a variant whose `inputs` or `outputs` differ from another variant of the role
 (`invalid_step`).
 

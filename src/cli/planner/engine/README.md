@@ -345,9 +345,8 @@ preview before saving by editing the Mermaid that `--dry-run` prints and passing
 `--diagram FILE` in place of `--path`.
 
 A task cannot run empty prompts: `plan create` refuses the workflow with `incomplete_step_definition`
-until every step definition is filled. Fill one with `step-definition edit STEP_ID --from FILE --user --yes` (that
-writes `STEP_ID@2`, since the workflow pins version 1), then pin the new version with
-`workflow edit`. See [`docs/import-from-image.md`](docs/import-from-image.md) for the whole
+until every step definition is filled. Fill one with `step-definition edit STEP_ID --from FILE --user --yes`.
+See [`docs/import-from-image.md`](docs/import-from-image.md) for the whole
 walk-through, the error codes and how the feature is tested.
 
 An SVG with drawn shapes and text is read locally, without a model. Any other image is read by

@@ -93,7 +93,7 @@ only what the plan cannot answer.
   coordinator's plan store, and read inputs without changing them. `worker_done` reports
   each output as an absolute path or `branch@sha`; pass those values to `step complete` unchanged.
 - The worker's model and effort come from, first match wins: `--model`/`--effort`, the
-  workflow node's `worker`, the step definition's `worker`, the plan's default step worker
+  model chosen with `step agent`, the workflow node's `worker`, the step definition's `worker`, the plan's default step worker
   (`plan edit PLAN --worker-model M`), then `[orca]` `model`/`effort`. A coordinator, of the plan
   or of a task, takes the plan's default coordinator (`--coordinator-model M`), then `[orca]`.
   Pass a `--model` of your own only when the user asks: it replaces the step's worker. A flag model

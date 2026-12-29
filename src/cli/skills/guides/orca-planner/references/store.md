@@ -100,8 +100,8 @@ project and user stores.
 
 Only `steps/` and `workflows/` of a project belong in git; the rest is runtime state. Keep
 reusable workflows (a DDD build, a k8s deploy, a test run for one language) in the user workflow store
-with `--user`, and share them with `workflow export` / `workflow import`. A pinned user version
-is never changed from any project: an edit writes the next version.
+with `--user`, and share them with `workflow export` / `workflow import`. An edit of a user
+item changes it for every project that uses it, unless it is saved with `--new-version`.
 
 ## Error codes
 
@@ -117,6 +117,7 @@ is never changed from any project: an edit writes the next version.
 | `plan_sealed`, `plan_bound`                                                                | `task create` on a compiled plan; `plan bind` on a plan already bound to another workspace.                                            |
 | `renamed_name`                                                                             | An old command name; `metadata.old` and `metadata.new` name the replacement (exit 2).                                                  |
 | `in_use`                                                                                   | A delete hit a version still used (`metadata.pinned_by`). `task delete` frees pins.                                                    |
+| `breaks_workflows`                                                                         | An edit in place would break workflows that use the item (`metadata.workflows`). Keep what they need, or use `--new-version`.          |
 | `task_unfinished`, `task_in_plan`                                                          | `task delete` refused: add `--force` for unfinished work; a task in a plan cannot be deleted: use `plan delete PLAN_ID`.               |
 | `promotion_refused`                                                                        | No finished run passed verify.                                                                                                         |
 | `bundle_conflict`                                                                          | A version exists with different content; nothing imported.                                                                             |
