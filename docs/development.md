@@ -117,7 +117,7 @@ Verify from the engine folder, plus the bridge test:
 
 ```bash
 uv run pytest tests/test_store_location.py tests/test_central_store_cli.py tests/test_central_dispatch.py tests/test_store_import_cli.py tests/test_store_import_planner.py tests/test_project_ref.py
-pnpm test src/cli/planner/planner-home.test.ts --maxWorkers=2
+pnpm test src/shared/planner/planner-home.test.ts --maxWorkers=2
 ```
 
 ### Planner frontend boundaries

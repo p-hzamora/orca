@@ -9,8 +9,8 @@ import {
   buildPlannerLaunch,
   findPlannerEngineDir,
   plannerUvProgram
-} from '../../../cli/planner/planner'
-import { plannerHomeEnv, plannerStorePath } from '../../../cli/planner/planner-home'
+} from '#shared/planner/planner-launch'
+import { plannerHomeEnv, plannerStorePath } from '#shared/planner/planner-home'
 import { isStoreRead, plannerStoreStamp, readThroughCache } from './planner-read-cache'
 import { checkCliRequest } from '#shared/planner/cli-allow-list'
 import { parseCliEnvelope, type CliEnvelope } from '#shared/planner/cli-envelope'
