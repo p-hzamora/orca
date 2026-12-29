@@ -14,6 +14,9 @@ from typing import Any
 
 import pytest
 
+# Typer colours help on GitHub Actions, which splits option names; it reads this on import.
+os.environ["_TYPER_FORCE_DISABLE_TERMINAL"] = "1"
+
 
 @pytest.fixture(autouse=True, params=["file", "sqlite"])
 def backend(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> str:
