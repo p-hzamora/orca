@@ -1,6 +1,6 @@
 // Shared by main and the CLI; Node only, so the renderer must not import it.
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { access, readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 
@@ -16,8 +16,15 @@ export type PlannerLaunch = {
   env: Record<string, string>
 }
 
-function isEngineDir(dir: string): boolean {
-  return existsSync(join(dir, ENGINE_MARKER))
+function isReadable(file: string): Promise<boolean> {
+  return access(file).then(
+    () => true,
+    () => false
+  )
+}
+
+function isEngineDir(dir: string): Promise<boolean> {
+  return isReadable(join(dir, ENGINE_MARKER))
 }
 
 export function readResourcesPath(): string | undefined {
@@ -26,19 +33,19 @@ export function readResourcesPath(): string | undefined {
   return typeof value === 'string' ? value : undefined
 }
 
-export function findPlannerEngineDir(
+export async function findPlannerEngineDir(
   resourcesPath: string | undefined = readResourcesPath(),
   searchFrom: string = __dirname
-): string | null {
+): Promise<string | null> {
   // Packaged builds ship the engine as resources/planner (electron-builder extraResources).
-  if (resourcesPath && isEngineDir(join(resourcesPath, 'planner'))) {
+  if (resourcesPath && (await isEngineDir(join(resourcesPath, 'planner')))) {
     return join(resourcesPath, 'planner')
   }
   // Dev: walk up from the compiled CLI to the repo's engine checkout.
   let dir = resolve(searchFrom)
   for (;;) {
     const candidate = join(dir, ...DEV_ENGINE_SEGMENTS)
-    if (isEngineDir(candidate)) {
+    if (await isEngineDir(candidate)) {
       return candidate
     }
     const parent = dirname(dir)
@@ -50,14 +57,14 @@ export function findPlannerEngineDir(
 }
 
 /** The uv shipped in resources/bin, else the one on PATH (dev checkouts). */
-export function plannerUvProgram(
+export async function plannerUvProgram(
   resourcesPath: string | undefined = readResourcesPath(),
   platform: NodeJS.Platform = process.platform
-): string {
+): Promise<string> {
   const bundled = resourcesPath
     ? join(resourcesPath, 'bin', platform === 'win32' ? 'uv.exe' : 'uv')
     : null
-  return bundled && existsSync(bundled) ? bundled : 'uv'
+  return bundled && (await isReadable(bundled)) ? bundled : 'uv'
 }
 
 export function userCacheRoot(
@@ -75,26 +82,26 @@ export function userCacheRoot(
 }
 
 // Keyed by the engine's lock and manifest so an Orca upgrade that ships a new engine gets a fresh env.
-export function packagedPlannerEnvDir(
+export async function packagedPlannerEnvDir(
   engineDir: string,
   cacheRoot: string = userCacheRoot()
-): string {
+): Promise<string> {
   const hash = createHash('sha256')
   for (const file of ['uv.lock', ENGINE_MARKER]) {
-    hash.update(readFileSync(join(engineDir, file)))
+    hash.update(await readFile(join(engineDir, file)))
   }
   return join(cacheRoot, 'orca', 'planner-engine', hash.digest('hex').slice(0, 16))
 }
 
-export function buildPlannerLaunch(
+export async function buildPlannerLaunch(
   args: string[],
   engineDir: string | null,
-  packaged: boolean = false,
-  uv: string = plannerUvProgram()
-): PlannerLaunch {
+  packaged: boolean = false
+): Promise<PlannerLaunch> {
   if (!engineDir) {
     return { command: 'orca-planner', args, engineDir, env: {} }
   }
+  const uv = await plannerUvProgram()
   const run = ['run', '--project', engineDir, '--frozen']
   if (!packaged) {
     return { command: uv, args: [...run, 'orca-planner', ...args], engineDir, env: {} }
@@ -112,6 +119,6 @@ export function buildPlannerLaunch(
       ...args
     ],
     engineDir,
-    env: { UV_PROJECT_ENVIRONMENT: packagedPlannerEnvDir(engineDir) }
+    env: { UV_PROJECT_ENVIRONMENT: await packagedPlannerEnvDir(engineDir) }
   }
 }

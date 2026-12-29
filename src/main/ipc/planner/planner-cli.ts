@@ -50,16 +50,16 @@ function hasCliOverride(settings: PlannerSettings): boolean {
 }
 
 /** An explicit cliPath wins; otherwise the engine bundled with `orca planner`, then `orca-planner` on PATH. */
-function resolveLaunch(settings: PlannerSettings, argv: string[]): Launch {
+async function resolveLaunch(settings: PlannerSettings, argv: string[]): Promise<Launch> {
   if (hasCliOverride(settings)) {
     return { command: settings.cliPath.trim(), args: argv, env: {} }
   }
-  const launch = buildPlannerLaunch(argv, findPlannerEngineDir(), app.isPackaged)
+  const launch = await buildPlannerLaunch(argv, await findPlannerEngineDir(), app.isPackaged)
   return { command: launch.command, args: launch.args, env: launch.env }
 }
 
-function missingMessage(launch: Launch, settings: PlannerSettings): string {
-  return launch.command === plannerUvProgram()
+async function missingMessage(launch: Launch, settings: PlannerSettings): Promise<string> {
+  return launch.command === (await plannerUvProgram())
     ? UV_GUIDANCE
     : `Cannot find ${settings.cliPath}. Install orca-planner or set its path.`
 }
@@ -152,7 +152,7 @@ async function runCheckedPlannerCli(
       const match = FILE_TOKEN.exec(arg)
       return match && dir ? path.join(dir, match[1]) : arg
     })
-    const launch = resolveLaunch(settings, [...args, '--json'])
+    const launch = await resolveLaunch(settings, [...args, '--json'])
     const { stdout, stderr, failure } = await exec(
       launch,
       settings.projectFolder ?? undefined,
@@ -160,7 +160,7 @@ async function runCheckedPlannerCli(
     )
     if (failure && stdout === '') {
       const message = isMissing(failure)
-        ? missingMessage(launch, settings)
+        ? await missingMessage(launch, settings)
         : `Cannot run ${launch.command}: ${failure}`
       return { ok: false, error: bridgeError(message), ms: ms() }
     }
@@ -178,7 +178,7 @@ async function runCheckedPlannerCli(
 /** The CLI version and project store, or why neither can be read. */
 export async function readPlannerInfo(settings: PlannerSettings): Promise<PlannerInfo> {
   const base = { cliPath: settings.cliPath, projectFolder: settings.projectFolder }
-  const launch = resolveLaunch(settings, ['--version'])
+  const launch = await resolveLaunch(settings, ['--version'])
   const { stdout, failure } = await exec(
     launch,
     settings.projectFolder ?? undefined,
@@ -193,7 +193,7 @@ export async function readPlannerInfo(settings: PlannerSettings): Promise<Planne
       version: null,
       storePath: null,
       reason: isMissing(failure) ? 'missing' : 'failed',
-      ...(isMissing(failure) ? { guidance: missingMessage(launch, settings) } : {})
+      ...(isMissing(failure) ? { guidance: await missingMessage(launch, settings) } : {})
     }
   }
   return {
