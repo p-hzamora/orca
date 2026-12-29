@@ -10,7 +10,8 @@ orca-planner plan create PLAN_ID --hitl|--no-hitl [--parallel-tasks] [--name TEX
 orca-planner plan create PLAN_ID REQUEST_FILE --hitl|--no-hitl --workflow W[@V] --yes   # one-task shortcut
 orca-planner plan edit PLAN_ID [--name TEXT] [--description TEXT] [--hitl|--no-hitl] [--parallel-tasks|--no-parallel-tasks] [--coordinator-model MODEL] [--coordinator-effort LEVEL] [--worker-model MODEL] [--worker-effort LEVEL] --yes
 orca-planner task create TASK_ID REQUEST_FILE --plan PLAN_ID [--workflow W[@V]] [--param NAME=VALUE ...] [--takes FROM_TASK:OUTPUT ...] --yes
-orca-planner plan bind PLAN_ID --workspace WORKTREE_ID_OR_ABSOLUTE_PATH --yes
+orca-planner plan bind PLAN_ID --workspace WORKTREE_ID_OR_ABSOLUTE_PATH [--replace] --yes
+orca-planner plan unbind PLAN_ID --yes
 orca-planner plan show PLAN_ID [--mermaid]
 orca-planner plan list
 orca-planner plan delete PLAN_ID [--force] [--yes]
@@ -69,7 +70,10 @@ the next request is another `task create`.
   {workspace, plan}; one plan per workspace). `--workspace` is an Orca worktree ID,
   `REPO_ID::ABSOLUTE_PATH` (the `worktree.id` Orca prints; the path is not checked), or an
   existing absolute directory; spaces inside a path are fine, empty or padded values are
-  `invalid_usage`. bind does not call Orca.
+  `invalid_usage`. bind does not call Orca. `--replace` moves the plan here from its workspace and
+  unbinds the plan this workspace had. It is a person's choice: use it only when the user asks.
+- `plan unbind`: forgets the plan's workspace; the plan and the workspace stay. It, and
+  `bind --replace` for either plan, is `plan_step_active` while a step is claimed.
 
 ## Plan file
 
