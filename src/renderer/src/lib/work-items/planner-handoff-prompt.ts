@@ -32,7 +32,8 @@ export function resolveComposerAgentPrompt(
   typedPrompt = ''
 ): { prompt: string; draftPrompt: string | null } {
   const base = resolveQuickCreateLinkedWorkItemPrompt(linkedWorkItem, note, typedPrompt)
-  const task = (base.draftPrompt ?? base.prompt).trim()
+  // Without a linked item the base prompt leaves out the note, which here is the request.
+  const task = (base.draftPrompt ?? (base.prompt || note)).trim()
   if (!planner || !task) {
     return base
   }
