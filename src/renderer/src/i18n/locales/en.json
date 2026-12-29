@@ -37461,12 +37461,7 @@
       "notInstalled": "Not installed",
       "unsaved": "unsaved",
       "list": "Step list",
-      "sharedTitle": "{{value0}} is used by {{value1}} workflow(s)",
-      "sharedBodyWithin": "Change it for all of them, or give {{value0}} a step of its own with this change.",
-      "sharedBody": "Change it for all of them, or keep them on this version and save the change as the next one.",
-      "sharedOnlyThis": "Only {{value0}}",
       "saveVersion": "Save as new version",
-      "sharedAll": "Update all {{value0}}",
       "saveMore": "More ways to save",
       "saveCopy": "Make a private copy for {{value0}}",
       "sectionModel": "Model",
@@ -37484,7 +37479,8 @@
       "savedVersion": "Saved {{value0}} as version {{value1}}",
       "ownedLine": "Only in {{value0}} · {{value1}}",
       "breaks": "Would break {{value0}}: {{value1}}",
-      "nowOwned": "{{value0}} is only in {{value1}} now"
+      "nowOwned": "{{value0}} is only in {{value1}} now",
+      "sharedBody": "{{value0}} is used by {{value1}} workflow(s)."
     },
     "tabs": {
       "label": "Planner sections",
@@ -37843,7 +37839,11 @@
       },
       "savedVersion": "Saved {{value0}} as version {{value1}}",
       "saveMore": "More ways to save",
-      "saveVersion": "Save as new version"
+      "saveVersion": "Save as new version",
+      "savedCopy": "Saved as {{value0}}, used only by {{value1}}",
+      "shared": {
+        "body": "{{value0}} is used inside {{value1}} workflows."
+      }
     },
     "mentions": {
       "count": "{{value0}} suggestions",
@@ -37979,6 +37979,16 @@
       "kept": "Already ran, stays: {{value0}}",
       "apply": "Update",
       "uses": "Uses {{value0}}."
+    },
+    "sharedChange": {
+      "title": "Where should this change apply?",
+      "all": "Every workflow",
+      "only": "Only {{value0}}",
+      "onlyNote": "It gets its own copy.",
+      "none": "None of them",
+      "noneNote": "Save a new version; they stay on the one they use.",
+      "updateAll": "Update all {{value0}}",
+      "save": "Save"
     }
   },
   "rightSidebar": {

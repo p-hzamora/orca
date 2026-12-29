@@ -1,7 +1,8 @@
 /** The editor's writes to the Workflow store, run through the orca-planner CLI. Plain async functions: no component holds a try/finally. */
 import type { CliError, WorkflowShow } from '#shared/planner/planner-types'
 import { run, toCliError } from '../../lib/planner-client'
-import { problems, toYaml, type Draft } from './model'
+import { fromWorkflow, problems, toYaml, type Draft } from './model'
+import { WORKFLOW_PREFIX } from './subflow'
 
 export type Issue = { node: string | null; message: string }
 
@@ -49,6 +50,32 @@ export function saveWorkflow(
     args.push('--user')
   }
   return run<WorkflowShow>([...args, '--yes'], { files: { [`${draft.id}.yaml`]: toYaml(draft) } })
+}
+
+/** Saves a nested workflow's draft as `copyId` and moves only the `outer` version that runs it there. */
+export async function saveCopyFor(
+  draft: Draft,
+  version: number,
+  outer: { id: string; version: number },
+  copyId: string
+): Promise<void> {
+  const shown = await run<WorkflowShow>(['workflow', 'show', `${outer.id}@${outer.version}`])
+  const scope: Scope = shown.layer === 'user' ? 'user' : 'project'
+  const source = fromWorkflow(shown.workflow)
+  const from = `${WORKFLOW_PREFIX}${draft.id}@${version}`
+  const uses = `${WORKFLOW_PREFIX}${copyId}@1`
+  const moved = {
+    ...source,
+    nodes: source.nodes.map((n) => (n.uses === from ? { ...n, uses } : n))
+  }
+  await saveWorkflow({ ...draft, id: copyId }, { known: false, version: undefined, scope })
+  try {
+    await saveWorkflow(moved, { known: true, version: outer.version, scope })
+  } catch (error) {
+    // Nothing uses the copy yet; the first error is the one to report.
+    await deleteWorkflow(copyId, scope).catch(() => undefined)
+    throw error
+  }
 }
 
 export function deleteWorkflow(id: string, scope: Scope): Promise<unknown> {

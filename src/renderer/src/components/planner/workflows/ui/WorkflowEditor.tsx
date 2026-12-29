@@ -5,6 +5,8 @@ import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-
 import { ProblemsPanel } from './ProblemsPanel'
 import { WorkflowsToolbar } from './WorkflowsToolbar'
 import { DeleteWorkflowDialog } from './DeleteWorkflowDialog'
+import { SharedWorkflowDialog } from './SharedWorkflowDialog'
+import { workflowsNesting } from '../../domain/step-users'
 import { DraftYaml, EditorPlaceholder } from './editor-stand-ins'
 import { FlowCanvas } from './FlowCanvas'
 import { EditorInspector } from './EditorInspector'
@@ -99,6 +101,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
 
   const issuesKey = JSON.stringify(issues ?? [])
   const problemsHidden = hiddenFor === issuesKey
+  const nesting = fresh ? [] : workflowsNesting(shown?.pinned_by ?? [])
   const io = useWorkflowIo({
     draft,
     dirty,
@@ -110,6 +113,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
     freshScope: fresh ? fresh.scope : null,
     layer: shown?.layer,
     version: fresh ? undefined : shown?.workflow.version,
+    nesting,
     refetchList: p.refetchList,
     refetchShow: p.refetchShow,
     refetchSteps: p.refetchSteps,
@@ -283,6 +287,15 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           })
         : null}
       <ExtraDialogs x={x} sourceId={draft?.id ?? ''} />
+      <SharedWorkflowDialog
+        open={io.asking}
+        workflowId={draft?.id ?? ''}
+        nesting={nesting}
+        onOpenChange={io.setAsking}
+        onAll={() => void io.save({ everywhere: true })}
+        onOnly={(outer) => void io.saveFor(outer)}
+        onVersion={() => void io.save({ newVersion: true })}
+      />
       <DeleteWorkflowDialog
         id={io.deleting?.id ?? null}
         layer={shown?.layer}

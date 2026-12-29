@@ -4,10 +4,12 @@ import type { IncompleteStep, StepDefinitionEntry } from '#shared/planner/planne
 import { run, toCliError } from '../../lib/planner-client'
 import { toastError, toastOk } from '../../lib/toasts'
 import { problems, toYaml, type Draft } from './model'
+import { privateCopyId, type NestingWorkflow } from '../../domain/step-users'
 import { fillPrompt } from './prompt-fill'
 import {
   allIssues,
   deleteWorkflow,
+  saveCopyFor,
   saveWorkflow,
   validateDraft,
   type Issue,
@@ -27,6 +29,8 @@ type Args = {
   layer: string | undefined
   /** The version on screen; undefined for a new workflow. */
   version: number | undefined
+  /** The workflows that run the version on screen as a node. */
+  nesting: NestingWorkflow[]
   refetchList: () => Promise<void>
   refetchShow: () => Promise<void>
   refetchSteps: () => Promise<void>
@@ -41,6 +45,9 @@ export function useWorkflowIo(a: Args) {
   const checks = useRef(0)
   const [checking, setChecking] = useState(false)
   const [deleting, setDeleting] = useState<{ id: string; busy: boolean } | null>(null)
+  /** Asking whether a save should reach every workflow that runs this one. */
+  const [asking, setAsking] = useState(false)
+  const shared = a.nesting.length > 1
   const incompleteIssues = (d: Draft): Issue[] => problems(d, gaps).slice(problems(d).length)
 
   const validate = async ({ live = false } = {}): Promise<boolean> => {
@@ -100,8 +107,13 @@ export function useWorkflowIo(a: Args) {
       newVersion
     })
 
-  const save = async ({ newVersion = false } = {}): Promise<void> => {
+  const save = async ({ newVersion = false, everywhere = false } = {}): Promise<void> => {
+    setAsking(false)
     if (!draft || !(await validate())) {
+      return
+    }
+    if (shared && dirty && !newVersion && !everywhere) {
+      setAsking(true)
       return
     }
     const outcome = await store(draft, newVersion).then(
@@ -129,8 +141,38 @@ export function useWorkflowIo(a: Args) {
     await Promise.all([a.refetchList(), a.refetchShow(), a.refetchSteps()])
   }
 
+  const saveFor = async (outer: { id: string; version: number }): Promise<void> => {
+    setAsking(false)
+    if (!draft || a.version === undefined) {
+      return
+    }
+    const copyId = privateCopyId(draft.id, outer.id, new Set(a.knownIds))
+    const error = await saveCopyFor(draft, a.version, outer, copyId).then(
+      () => null,
+      (e: unknown) => toCliError(e)
+    )
+    if (error) {
+      toastError(error)
+      return
+    }
+    toastOk(
+      t('planner.workflows.savedCopy', 'Saved as {{value0}}, used only by {{value1}}', {
+        value0: copyId,
+        value1: outer.id
+      })
+    )
+    a.setDirty(false)
+    a.onSaved(copyId)
+    await Promise.all([a.refetchList(), a.refetchSteps()])
+  }
+
   /** Saves a draft that only moved to another step; false leaves it unsaved for the user. */
   const saveRepinned = async (repinned: Draft): Promise<boolean> => {
+    if (shared) {
+      setAsking(true)
+      await a.refetchSteps()
+      return false
+    }
     const error = await store(repinned).then(
       () => null,
       (e: unknown) => toCliError(e)
@@ -189,7 +231,10 @@ export function useWorkflowIo(a: Args) {
     deleting,
     setDeleting,
     validate,
+    asking,
+    setAsking,
     save,
+    saveFor,
     saveRepinned,
     removeWorkflow,
     fillNodePrompt
