@@ -89,6 +89,7 @@
   "plan": [],
   "plan bind": [
     "--json",
+    "--replace",
     "--workspace",
     "--yes",
     "-y",
@@ -148,6 +149,12 @@
   "plan show": [
     "--json",
     "--mermaid",
+    "plan_id"
+  ],
+  "plan unbind": [
+    "--json",
+    "--yes",
+    "-y",
     "plan_id"
   ],
   "skills": [],
