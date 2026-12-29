@@ -61,6 +61,15 @@ Each task shows its project, or **No project** for a task made before projects e
 
 **Execute plan** opens a coordinator agent in a background terminal, which runs the plan's tasks. The dialog shows the agents and the full prompt. **Send** starts the coordinator and saves the agents as the plan's defaults. If Orca asks for the repository, enter its folder, or an Orca selector such as `id:REPO_ID` or `name:my-app`.
 
+### Attach a plan to a workspace
+
+A plan needs no workspace. Attach one when you want **Execute plan** to run there instead of in the project's repository:
+
+- Right-click a workspace and choose **Attach to Plan**, then search for the plan. **Remove from Plan** takes it off again.
+- Or pick the workspace next to **Execute plan** in the plan header. **None** removes it.
+
+A workspace holds one plan, and a plan has one workspace. Choosing a pair moves both, and the list says where a plan is now. This is refused while a step of either plan is being worked on. Attaching starts nothing: **Execute plan** does, and its dialog names the workspace. If that workspace was deleted, Execute stops and says so. Its steps can only run on tasks of the same project; the dialog names the projects it cannot reach. Folder workspaces work too; workspaces on another host do not.
+
 ### Work on a step
 
 In the step drawer you can:
