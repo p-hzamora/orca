@@ -121,7 +121,9 @@ def test_step_without_done_when_validates_with_a_gap(capsys: pytest.CaptureFixtu
     assert result["gaps"] == ["done_when"]
 
 
-def test_editing_keeps_pinned_versions_immutable(capsys: pytest.CaptureFixture[str]) -> None:
+def test_an_edit_changes_the_step_in_place_unless_a_new_version_is_asked_for(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
     call(capsys, "step-definition", "create", "lint", "--from", write("a.yaml", STEP), "--yes")
     first = Path(".orca-planner/steps/lint@1.yaml").read_text()
     edited = write("b.yaml", STEP.replace("Lint the code.", "Lint the code base."))
@@ -141,7 +143,9 @@ def test_editing_keeps_pinned_versions_immutable(capsys: pytest.CaptureFixture[s
     pinned_text = Path(".orca-planner/steps/lint@1.yaml").read_text()
     assert pinned_text != first
     again = write("c.yaml", STEP.replace("Lint the code.", "Lint and format."))
-    versioned = call(capsys, "step-definition", "edit", "lint", "--from", again, "--yes")
+    versioned = call(
+        capsys, "step-definition", "edit", "lint", "--from", again, "--new-version", "--yes"
+    )
     assert (versioned["outcome"], versioned["step"]["version"]) == ("versioned", 2)
     assert versioned["versions"] == [1, 2]
     assert Path(".orca-planner/steps/lint@1.yaml").read_text() == pinned_text
@@ -150,6 +154,11 @@ def test_editing_keeps_pinned_versions_immutable(capsys: pytest.CaptureFixture[s
         call(capsys, "step-definition", "show", "lint@1")["step"]["description"]
         == "Lint the code base."
     )
+    # An older version is edited by name; the latest one keeps its text.
+    old = write("d.yaml", STEP.replace("Lint the code.", "Lint what review uses."))
+    saved = call(capsys, "step-definition", "edit", "lint@1", "--from", old, "--yes")
+    assert (saved["outcome"], saved["step"]["version"]) == ("saved", 1)
+    assert "Lint and format." in Path(".orca-planner/steps/lint@2.yaml").read_text()
 
 
 def test_editing_a_user_step_from_the_project_overrides_it_there(

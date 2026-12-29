@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from orca_planner.bounded_context.planning.domain.entities.worker_model import WorkerModel
@@ -165,6 +165,19 @@ class Step:
     # Set once the step is split: it then runs only through these child steps.
     children: tuple[str, ...] = ()
     split_reason: str | None = None
+    # Who runs the step in this task, chosen for the task alone; it wins over the spec's.
+    worker: WorkerPreference | None = None
+
+    @property
+    def suggested_worker(self) -> WorkerPreference | None:
+        return self.worker or self.spec.worker
+
+    def dispatch_worker(
+        self, model: str | None, effort: str | None, default: WorkerPreference | None = None
+    ) -> tuple[WorkerModel, str | None]:
+        """`StepSpec.dispatch_worker`, with the worker chosen for this task when there is one."""
+        spec = replace(self.spec, worker=self.suggested_worker)
+        return spec.dispatch_worker(model, effort, default)
 
     @property
     def current(self) -> Attempt | None:

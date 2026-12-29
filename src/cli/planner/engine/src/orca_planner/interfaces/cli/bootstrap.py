@@ -52,6 +52,9 @@ from orca_planner.bounded_context.planning.application.handlers.commands.orca_di
 from orca_planner.bounded_context.planning.application.handlers.commands.orca_start_handler import (
     OrcaStartHandler,
 )
+from orca_planner.bounded_context.planning.application.handlers.commands.refresh_plan_handler import (
+    RefreshPlanHandler,
+)
 from orca_planner.bounded_context.planning.application.handlers.commands.unbind_plan_handler import (
     UnbindPlanHandler,
 )
@@ -194,6 +197,7 @@ from orca_planner.bounded_context.workflow.infrastructure.outbound.yaml_steps im
     Layer,
     ProjectRegistry,
     RegisteringStore,
+    SharedStepsFile,
     WorkflowReferenceUsageAdapter,
     WorkflowStepUsage,
     WorkflowUsageAdapter,
@@ -243,6 +247,7 @@ class Handlers:
     delete_plan: DeletePlanHandler
     edit_task: EditTaskHandler
     edit_plan: EditPlanHandler
+    refresh_plan: RefreshPlanHandler
 
 
 CONFIG = Path(".orca-planner/config.toml")
@@ -314,6 +319,7 @@ def build_steps(*, project: Path | None = None) -> StepService:
         codec=YamlStepCodec(),
         usage=WorkflowStepUsage(layers[0].root, layers[1].root),
         probe=CommandCapabilityProbe(probe),
+        shared=SharedStepsFile(layers),
     )
 
 
@@ -862,4 +868,5 @@ class CliState:
             DeletePlanHandler(adapter, catalog, archive, receipts),
             EditTaskHandler(adapter, catalog, host_flavour()),
             EditPlanHandler(adapter),
+            RefreshPlanHandler(adapter, catalog),
         )

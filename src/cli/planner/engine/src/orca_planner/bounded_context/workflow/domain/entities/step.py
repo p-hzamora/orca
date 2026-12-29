@@ -1,6 +1,7 @@
 """A step: a reusable unit of work with a fixed prompt, declared artifacts and a gate."""
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
@@ -272,12 +273,19 @@ class Step:
         """Equal apart from the version number."""
         return self == replace(other, version=self.version)
 
+    def same_work(self, other: "Step") -> bool:
+        """Equal apart from the version number and who runs it."""
+        return self.same_content(replace(other, worker=self.worker))
+
+    @property
+    def interface(self) -> tuple[object, ...]:
+        """What the workflows that use the step depend on."""
+        return self.kind, self.inputs, self.outputs, self.params, self.implements, self.variant
+
     def with_version(self, version: int) -> "Step":
         return replace(self, version=version)
 
 
-def next_version(latest: int | None, latest_is_editable: bool) -> int:
-    """Versions are immutable once something pins them: edit in place only when nothing does."""
-    if latest is None:
-        return 1
-    return latest if latest_is_editable else latest + 1
+def next_version(taken: Iterable[int]) -> int:
+    """The number of a new version: one above every version there is."""
+    return max(taken, default=0) + 1

@@ -11,7 +11,7 @@ from orca_planner.bounded_context.workflow.application.handlers.step_handlers im
     PruneSteps,
     RenderBrief,
 )
-from orca_planner.interfaces.cli.bootstrap import build_steps
+from orca_planner.interfaces.cli.bootstrap import build_steps, build_workflows
 from orca_planner.interfaces.cli.documents import document
 from orca_planner.interfaces.cli.errors import InvalidUsage
 from orca_planner.interfaces.cli.options import JsonOption, YesOption
@@ -40,6 +40,14 @@ UserOption = Annotated[
     typer.Option(
         "--user",
         help="Write to the user workflow store (~/.orca-planner), shared by every project.",
+    ),
+]
+
+NewVersionOption = Annotated[
+    bool,
+    typer.Option(
+        "--new-version",
+        help="Keep the version as it is and save the change as the next one.",
     ),
 ]
 
@@ -89,6 +97,8 @@ def describe(entry: StepDefinitionEntryResponse) -> str:
         lines.append(f"Versions: {', '.join(map(str, entry.versions))}")
     if entry.pinned_by:
         lines.append(f"Pinned by: {', '.join(entry.pinned_by)}")
+    if entry.owner:
+        lines.append(f"Belongs to workflow {entry.owner}")
     if step.inputs or step.outputs:
         lines.append(f"Inputs: {list(step.inputs)} -> outputs: {list(step.outputs)}")
     if step.implements is not None:
@@ -140,16 +150,36 @@ def create(
 
 @step_definition_app.command()
 def edit(
-    step_id: str,
+    ref: Annotated[str, typer.Argument(help="STEP_ID (its latest version) or STEP_ID@VERSION.")],
     source: FromOption = None,
     user: UserOption = False,
+    new_version: NewVersionOption = False,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Change a step definition. A version that something pins is never changed: you get a new one."""
+    """Change a step definition in place, for every workflow that uses that version. Refused when
+    it would break one of them. Tasks keep the copy they were built from until `plan refresh`."""
+    service = build_workflows()
+    text = document(source) if source is not None else edit_text(None, service.steps.document(ref))
+    step_id, version = split_ref(ref)
+    layer = "user" if user else "project"
+    entry = service.edit_step(EditStep(step_id, text, layer, version, new_version))
+    emit(StepDefinitionEntryResponse.model_validate(entry), describe)
+
+
+@step_definition_app.command()
+def share(
+    step_id: str,
+    off: Annotated[
+        bool, typer.Option("--off", help="Take the mark off: the step is its workflow's again.")
+    ] = False,
+    yes: YesOption = False,
+    machine: JsonOption = False,
+) -> None:
+    """Mark a step definition as shared. Without the mark, a step that one workflow uses belongs
+    to that workflow; one that several use, or none, is shared anyway."""
     service = build_steps()
-    text = document(source) if source is not None else edit_text(None, service.document(step_id))
-    entry = service.edit(EditStep(step_id, text, "user" if user else "project"))
+    entry = service.unshare(step_id) if off else service.share(step_id)
     emit(StepDefinitionEntryResponse.model_validate(entry), describe)
 
 

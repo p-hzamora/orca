@@ -98,6 +98,9 @@ class TaskDto:
                     attempts=tuple(AttemptDto.model_validate(a) for a in s.attempts),
                     children=s.children,
                     split_reason=s.split_reason,
+                    worker=(
+                        None if s.worker is None else WorkerPreferenceDto.model_validate(s.worker)
+                    ),
                 )
                 for k, s in task.steps.items()
             },

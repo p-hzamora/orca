@@ -162,7 +162,9 @@ def test_create_edit_and_freeze(capsys: pytest.CaptureFixture[str]) -> None:
     path.write_text(path.read_text().replace("status: draft", "status: tested"))
     frozen = path.read_text()
     changed = edited.replace("Build, verify", "Build, check")
-    versioned = call(capsys, "workflow", "edit", "review", "--from", write(changed), "--yes")
+    versioned = call(
+        capsys, "workflow", "edit", "review", "--from", write(changed), "--new-version", "--yes"
+    )
     assert (versioned["outcome"], versioned["workflow"]["version"]) == ("versioned", 2)
     assert versioned["workflow"]["status"] == "draft"
     assert path.read_text() == frozen
@@ -218,12 +220,15 @@ def test_user_workflow_pins_are_seen_from_every_project(
     call(capsys, "plan", "create", "p1", "request.md", "--workflow", "shared", "--no-hitl", "--yes")
     assert call(capsys, "workflow", "show", "shared@1")["pinned_by"] == ["task:p1"]
 
-    # Project B sees the pin, so its edit writes version 2 and leaves version 1 intact.
+    # Project B sees the pin; a new version leaves version 1 intact.
     monkeypatch.chdir(second)
     origin = str((first / ".orca-planner").resolve())
     assert call(capsys, "workflow", "show", "shared@1")["pinned_by"] == [f"task:p1 ({origin})"]
     Path("edit.yaml").write_text(SHARED.replace("Capture a request.", "Changed from B."))
-    edited = call(capsys, "workflow", "edit", "shared", "--from", "edit.yaml", "--user", "--yes")
+    edited = call(
+        capsys, "workflow", "edit", "shared", "--from", "edit.yaml", "--user", "--new-version",
+        "--yes",
+    )  # fmt: skip
     assert (edited["outcome"], edited["workflow"]["version"]) == ("versioned", 2)
     original = tmp_path / "home/workflows/shared@1.yaml"
     assert "Capture a request." in original.read_text()

@@ -24,6 +24,9 @@ from orca_planner.bounded_context.planning.application.handlers.commands.delete_
 from orca_planner.bounded_context.planning.application.handlers.commands.edit_plan_handler import (
     EditPlan,
 )
+from orca_planner.bounded_context.planning.application.handlers.commands.refresh_plan_handler import (
+    RefreshPlan,
+)
 from orca_planner.bounded_context.planning.application.handlers.commands.unbind_plan_handler import (
     UnbindPlan,
 )
@@ -43,6 +46,10 @@ from orca_planner.interfaces.cli.responses.plan_response import (
     DefaultAgentResponse,
     PlanListResponse,
     PlanResponse,
+)
+from orca_planner.interfaces.cli.responses.refreshed_plan_response import (
+    RefreshedPlanResponse,
+    describe_refreshed,
 )
 from orca_planner.interfaces.cli.responses.workspace_response import (
     UnboundPlanResponse,
@@ -194,6 +201,29 @@ def edit(
         )
     )
     emit(PlanResponse.from_dto(dto), describe)
+
+
+@plan_app.command()
+def refresh(
+    ctx: typer.Context,
+    plan_id: str,
+    preview: Annotated[
+        bool, typer.Option("--preview", help="Only show what would change; save nothing.")
+    ] = False,
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="Apply the change.")] = False,
+    machine: JsonOption = False,
+) -> None:
+    """Bring the saved edits of the plan's workflows and steps into its tasks. A task nothing
+    started on is rebuilt from the latest version of its workflow. A started one gets the new
+    text of the steps that have not run; it is skipped, with the reason, when the workflow's
+    graph changed. Steps that ran, and models chosen with `step agent`, stay as they are."""
+    if not preview and not yes:
+        raise ConfirmationRequired(
+            "Refreshing a plan changes its tasks: repeat with --yes, or use --preview."
+        )
+    handlers = cast(CliState, ctx.obj).build()
+    dto = asyncio.run(handlers.refresh_plan.handle(RefreshPlan(plan_id=plan_id, preview=preview)))
+    emit(RefreshedPlanResponse.model_validate(dto), describe_refreshed)
 
 
 @plan_app.command()

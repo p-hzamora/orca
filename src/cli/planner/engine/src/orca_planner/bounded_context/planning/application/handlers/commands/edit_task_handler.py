@@ -122,6 +122,7 @@ class EditTaskHandler:
             if (
                 built.task is not None
                 and task_inputs(built.task) == task_inputs(task)
+                and built.task.same_content(task)
                 and project == task.project
             ):
                 return EditedTaskDto(

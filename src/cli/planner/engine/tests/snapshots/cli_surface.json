@@ -146,6 +146,13 @@
   "plan list": [
     "--json"
   ],
+  "plan refresh": [
+    "--json",
+    "--preview",
+    "--yes",
+    "-y",
+    "plan_id"
+  ],
   "plan show": [
     "--json",
     "--mermaid",
@@ -167,6 +174,15 @@
     "--json"
   ],
   "step": [],
+  "step agent": [
+    "--effort",
+    "--json",
+    "--model",
+    "--yes",
+    "-y",
+    "step_id",
+    "task_id"
+  ],
   "step brief": [
     "--json",
     "step_id",
@@ -277,10 +293,11 @@
   "step-definition edit": [
     "--from",
     "--json",
+    "--new-version",
     "--user",
     "--yes",
     "-y",
-    "step_id"
+    "ref"
   ],
   "step-definition latest": [
     "--json",
@@ -292,6 +309,13 @@
   "step-definition prune": [
     "--json",
     "--user",
+    "--yes",
+    "-y",
+    "step_id"
+  ],
+  "step-definition share": [
+    "--json",
+    "--off",
     "--yes",
     "-y",
     "step_id"
@@ -381,10 +405,11 @@
   "workflow edit": [
     "--from",
     "--json",
+    "--new-version",
     "--user",
     "--yes",
     "-y",
-    "workflow_id"
+    "ref"
   ],
   "workflow export": [
     "--json",
