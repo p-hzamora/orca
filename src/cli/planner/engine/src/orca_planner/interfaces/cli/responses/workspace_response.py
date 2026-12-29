@@ -26,6 +26,14 @@ class WorkspaceReceiptResponse(Response):
     branch: str | None = None
 
 
+class UnboundPlanResponse(Response):
+    """What `plan unbind` did; `workspace` is the one the plan had, or null."""
+
+    plan_id: str
+    workspace: str | None
+    outcome: Literal["unbound", "unchanged"]
+
+
 def workspace_text(receipt: WorkspaceReceiptResponse) -> str:
     """Text form of a workspace receipt."""
     agent = receipt.agent or "-"

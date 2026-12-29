@@ -1,4 +1,4 @@
-"""Every refusal of `plan delete` and `task edit` leaves the store byte-equal (T23).
+"""Every refusal of the plan and task edits below leaves the store byte-equal (T23).
 
 One parametrised test: each case builds the state that triggers one refusal, runs the command
 and compares a snapshot of the whole project store (records, events, evidence, pins, runs,
@@ -58,6 +58,12 @@ def bound_empty(capsys: pytest.CaptureFixture[str]) -> None:
     bind_receipt(capsys, "p")
 
 
+def bound_active(capsys: pytest.CaptureFixture[str]) -> None:
+    step_active(capsys)
+    bind_receipt(capsys, "p", "wt_abc")
+    make_plan(capsys, "q")
+
+
 def editable(capsys: pytest.CaptureFixture[str]) -> None:
     make_plan(capsys, "p", {"a": "one", "b": "takes-done"}, takes={"b": "a:done_out"})
     write_request("r2.md", "Changed.")
@@ -101,6 +107,21 @@ REFUSALS: dict[str, Refusal] = {
     "delete-bound": Refusal(bound_empty, ("plan", "delete", "p", "--yes"), 1, "plan_bound"),
     "delete-dry-run": Refusal(
         finished, ("plan", "delete", "p", "--force"), 2, "confirmation_required"
+    ),
+    "unbind-step-active": Refusal(
+        bound_active, ("plan", "unbind", "p", "--yes"), 1, "plan_step_active"
+    ),
+    "move-step-active": Refusal(
+        bound_active,
+        ("plan", "bind", "p", "--workspace", "wt_other", "--replace", "--yes"),
+        1,
+        "plan_step_active",
+    ),
+    "take-workspace-step-active": Refusal(
+        bound_active,
+        ("plan", "bind", "q", "--workspace", "wt_abc", "--replace", "--yes"),
+        1,
+        "plan_step_active",
     ),
     "edit-unknown-task": Refusal(
         nothing, ("task", "edit", "ghost", "--request", "r2.md", "--yes"), 1, "unknown_task"
