@@ -9,6 +9,7 @@ import { EditPlanDialog } from './EditPlanDialog'
 import { planEditState } from './edit-plan-flow'
 import type { PlanCard } from './plan-board'
 import { planLabel } from './plan-label'
+import { UpdatePlan } from './UpdatePlan'
 
 /** The shown plan at a glance; null `plan` is the group of tasks outside any plan. */
 export function PlanHeader({
@@ -118,6 +119,7 @@ export function PlanHeader({
           {editState?.reason ? (
             <p className="text-xs text-muted-foreground">{editState.reason}</p>
           ) : null}
+          <UpdatePlan key={plan.plan_id} planId={plan.plan_id} onUpdated={onPlanEdited} />
           <Button type="button" variant="outline" size="toolbar" onClick={() => setEditOpen(true)}>
             <Pencil className="size-3.5" aria-hidden />
             {t('planner.board.editPlan', 'Edit plan')}

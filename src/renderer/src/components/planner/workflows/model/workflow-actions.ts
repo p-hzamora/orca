@@ -34,10 +34,18 @@ export function allIssues(draft: Draft, found: Issue[]): Issue[] {
   return [...found, ...local.filter((l) => !found.some((f) => f.message === l.message))]
 }
 
-/** Save a new version (`workflow create` for a new id, `workflow edit` otherwise). */
-export function saveWorkflow(draft: Draft, known: boolean, scope: Scope): Promise<WorkflowShow> {
-  const args = ['workflow', known ? 'edit' : 'create', draft.id, '--from', `@file:${draft.id}.yaml`]
-  if (scope === 'user') {
+/** `workflow create` for a new ID; otherwise over the opened version, or as the next one. */
+export function saveWorkflow(
+  draft: Draft,
+  to: { known: boolean; version: number | undefined; scope: Scope; newVersion?: boolean }
+): Promise<WorkflowShow> {
+  // Without the version the CLI takes the latest, which is not always the one on screen.
+  const ref = to.known && to.version !== undefined ? `${draft.id}@${to.version}` : draft.id
+  const args = ['workflow', to.known ? 'edit' : 'create', ref, '--from', `@file:${draft.id}.yaml`]
+  if (to.known && to.newVersion) {
+    args.push('--new-version')
+  }
+  if (to.scope === 'user') {
     args.push('--user')
   }
   return run<WorkflowShow>([...args, '--yes'], { files: { [`${draft.id}.yaml`]: toYaml(draft) } })

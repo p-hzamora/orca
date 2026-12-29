@@ -2,6 +2,7 @@ import {
   ArrowDown,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Code2,
   Network,
   Redo2,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -97,6 +99,7 @@ type ToolbarProps = {
   onYaml: () => void
   onValidate: () => void
   onSave: () => void
+  onSaveVersion: () => void
   /** Import, Group and Share, placed before the YAML switch. */
   extras?: React.ReactNode
 }
@@ -289,9 +292,29 @@ export function WorkflowsToolbar(p: ToolbarProps): React.JSX.Element {
       >
         <CheckCircle2 /> {t('planner.workflows.validate', 'Validate')}
       </Button>
-      <Button size="toolbar" onClick={p.onSave} disabled={!hasDraft || !dirty}>
-        <Save /> {t('planner.workflows.save', 'Save new version')}
-      </Button>
+      <ButtonGroup>
+        <Button size="toolbar" onClick={p.onSave} disabled={!hasDraft || !dirty}>
+          <Save /> {t('planner.workflows.save', 'Save')}
+        </Button>
+        {loaded && !fresh ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="icon-toolbar"
+                disabled={!hasDraft}
+                aria-label={t('planner.workflows.saveMore', 'More ways to save')}
+              >
+                <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={p.onSaveVersion}>
+                {t('planner.workflows.saveVersion', 'Save as new version')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : null}
+      </ButtonGroup>
     </div>
   )
 }

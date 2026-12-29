@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Task } from '#shared/planner/planner-types'
 import { BRIEF_HINT } from '../domain/brief'
-import { dispatchCommand, nextAssignment, openAttempt, type Card } from './board'
+import { dispatchCommand, nextAssignment, openAttempt, stepWorker, type Card } from './board'
+import { StepModelField } from './StepModelField'
 import { SectionTitle } from '../ui/SectionTitle'
 import { ActionError, CopyBlock } from './drawer-parts'
 import { StepEvidenceForm } from './StepEvidenceForm'
@@ -36,13 +37,16 @@ export function StepBody({
     task: task.id,
     step: key,
     assignment: nextAssignment(key, step),
-    worker: def.worker
+    worker: stepWorker(step)
   })
   const unfinished = card.column !== 'done' && !card.skipped
 
   return (
     <>
       <p className="leading-relaxed">{def.objective}</p>
+      {card.column !== 'running' && unfinished ? (
+        <StepModelField step={step} project={task.project} disabled={busy} onPick={actions.model} />
+      ) : null}
       <StepEvidenceForm card={card} actions={actions} />
       {step.attempts.length > 0 ? (
         <section className="flex flex-col gap-1.5">

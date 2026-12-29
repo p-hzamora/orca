@@ -24,6 +24,7 @@ export function EditorInspector({
   show,
   onDraft,
   onClose,
+  onEditStep,
   onFillPrompt
 }: {
   draft: Draft
@@ -38,6 +39,7 @@ export function EditorInspector({
   show: WorkflowShow | undefined
   onDraft: (d: Draft) => void
   onClose: () => void
+  onEditStep: (stepRef: string) => void
   onFillPrompt: (
     nodeId: string,
     step: string,
@@ -75,6 +77,7 @@ export function EditorInspector({
           show={show}
           onDraft={onDraft}
           onClose={onClose}
+          onEditStep={onEditStep}
           incomplete={incomplete}
           onFillPrompt={
             incomplete && node

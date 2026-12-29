@@ -1,6 +1,7 @@
 import { errorMessage } from '#shared/errors/error-message'
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import type { WorkflowShow } from '#shared/planner/planner-types'
 import { toastOk } from '../../lib/toasts'
 import {
   createGroupUseCases,
@@ -29,8 +30,8 @@ const CLOSED: GroupDialogState = { open: false, ids: [], preview: null, error: n
 /** Owns the group flow: the pointer menu, the dialog and the create-then-rewrite command. */
 export function useGroupFlow(args: {
   draft: Draft | null
-  /** A workflow not saved yet cannot be rewritten in the store. */
-  saved: boolean
+  /** The saved workflow on screen; one not saved yet cannot be rewritten in the store. */
+  shown: WorkflowShow | undefined
   taken: ReadonlySet<string>
   catalog: GroupCatalog
   onGrouped: (result: GroupResult) => void
@@ -47,40 +48,50 @@ export function useGroupFlow(args: {
   closeDialog: () => void
   submit: (id: string, scope: Scope) => void
 } {
-  const { draft, saved, taken, catalog, onGrouped } = args
+  const { draft, shown, taken, catalog, onGrouped } = args
   const t = useTranslate()
-  const [cases] = useState(() => createGroupUseCases(createWorkflowStoreAdapter()))
   const [picks, setPicks] = useState<ReadonlySet<string>>(new Set())
   const [anchor, setAnchor] = useState<SelectionMenuAnchor | null>(null)
   const [dialog, setDialog] = useState<GroupDialogState>(CLOSED)
 
   const check = draft ? groupable(draft, picks) : null
-  const reason = !saved
+  const reason = !shown
     ? t('planner.workflows.group.saveFirst', 'Save the workflow before grouping its steps.')
     : check && !check.ok
       ? refusalText(t, check.reason)
       : null
   const suggestedId = suggestWorkflowId(draft?.id ?? 'workflow', taken)
 
+  const casesFor = (saved: WorkflowShow): ReturnType<typeof createGroupUseCases> =>
+    createGroupUseCases(
+      createWorkflowStoreAdapter({
+        id: saved.workflow.id,
+        version: saved.workflow.version,
+        layer: saved.layer
+      })
+    )
+
   const openDialog = (): void => {
-    if (!draft || reason) {
+    if (!draft || !shown || reason) {
       return
     }
     const ids = [...picks]
     setAnchor(null)
     setDialog({ ...CLOSED, open: true, ids, preview: 'loading' })
-    cases.preview({ source: draft.id, nodeIds: ids }, draft, catalog).then(
-      (preview) => setDialog((d) => (d.open ? { ...d, preview } : d)),
-      (e: unknown) => setDialog((d) => ({ ...d, preview: null, error: errorMessage(e) }))
-    )
+    casesFor(shown)
+      .preview({ source: draft.id, nodeIds: ids }, draft, catalog)
+      .then(
+        (preview) => setDialog((d) => (d.open ? { ...d, preview } : d)),
+        (e: unknown) => setDialog((d) => ({ ...d, preview: null, error: errorMessage(e) }))
+      )
   }
 
   const submit = (id: string, scope: Scope): void => {
-    if (!draft) {
+    if (!draft || !shown) {
       return
     }
     setDialog((d) => ({ ...d, busy: true, error: null }))
-    cases
+    casesFor(shown)
       .group(
         { selection: { source: draft.id, nodeIds: dialog.ids }, newId: id, scope },
         draft,

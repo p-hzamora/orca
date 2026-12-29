@@ -112,8 +112,8 @@ function PinnedBy({ entries }: { entries: readonly string[] }): React.JSX.Elemen
       )}
       <Hint>
         {t(
-          'planner.workflows.inspector.pinnedHint',
-          'Pinned versions never change: saving writes the next version.'
+          'planner.workflows.inspector.pinnedCopyHint',
+          'Tasks work on their own copy. Use Update this plan to bring an edit into them.'
         )}
       </Hint>
     </div>

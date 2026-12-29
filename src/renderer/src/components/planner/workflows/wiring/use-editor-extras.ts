@@ -24,7 +24,7 @@ export function useEditorExtras(a: {
   /** The editor's props: the workflow and step catalogs and their refetchers. */
   props: Pick<
     WorkflowEditorProps,
-    'ids' | 'allSteps' | 'allWorkflows' | 'refetchList' | 'refetchShow'
+    'shown' | 'ids' | 'allSteps' | 'allWorkflows' | 'refetchList' | 'refetchShow'
   >
   view: { positions: Record<string, Point>; routes: Routes; foldLen: number | null }
   set: {
@@ -55,7 +55,7 @@ export function useEditorExtras(a: {
   const taken = new Set(props.ids)
   const group = useGroupFlow({
     draft,
-    saved: !a.fresh,
+    shown: a.fresh ? undefined : props.shown,
     taken,
     catalog: { steps: props.allSteps, workflows: props.allWorkflows },
     onGrouped: () => {

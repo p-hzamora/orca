@@ -37217,7 +37217,12 @@
       "resolved": "Resolved: {{value0}}",
       "retry": "Retry",
       "skipped": "Skipped",
-      "waitingFor": "Waiting for: {{value0}}"
+      "waitingFor": "Waiting for: {{value0}}",
+      "model": "Model in this plan",
+      "modelWorkflow": "The workflow's ({{value0}})",
+      "modelPlan": "The plan's default",
+      "modelHint": "You can change it until the step starts.",
+      "modelSaved": "Changed the model of {{value0}} in this plan"
     },
     "execute": {
       "blocked": {
@@ -37419,7 +37424,6 @@
       "roleHint": "Steps that share a role are interchangeable: a workflow asks for the role and the task picks the variant. Give both or neither; variants need the same inputs and outputs.",
       "save": "Save",
       "saved": "Saved {{value0}}",
-      "savedVersioned": "Saved {{value0}}: the earlier version is pinned, so this is a new one",
       "scope": "Scope",
       "scopeAll": "All",
       "scopeAllTitle": "Steps from both stores",
@@ -37437,7 +37441,6 @@
       "sectionRole": "Role and variant",
       "sectionTools": "Tools and optional",
       "sectionWhat": "What it does",
-      "sectionWorker": "Worker",
       "store": "Store",
       "storeHint": "Project steps live in this repository; user steps are shared by every project.",
       "storeProject": "This project (.orca-planner)",
@@ -37449,7 +37452,6 @@
       "unchanged": "{{value0}} is unchanged",
       "useIt": "Use it to",
       "variant": "Variant",
-      "workerHint": "A suggestion for who runs the step; a workflow node or `orca dispatch` may override it.",
       "writes": "May change",
       "writesHint": "Paths the step may write; steps that share a path never run at once.",
       "pickAgent": "Choose an agent",
@@ -37459,7 +37461,30 @@
       "notInstalled": "Not installed",
       "unsaved": "unsaved",
       "list": "Step list",
-      "planDefault": "Plan default"
+      "sharedTitle": "{{value0}} is used by {{value1}} workflow(s)",
+      "sharedBodyWithin": "Change it for all of them, or give {{value0}} a step of its own with this change.",
+      "sharedBody": "Change it for all of them, or keep them on this version and save the change as the next one.",
+      "sharedOnlyThis": "Only {{value0}}",
+      "saveVersion": "Save as new version",
+      "sharedAll": "Update all {{value0}}",
+      "saveMore": "More ways to save",
+      "saveCopy": "Make a private copy for {{value0}}",
+      "sectionModel": "Model",
+      "modelHint": "An older step may still suggest a model. The workflow picks the model of each step now, and wins over this.",
+      "modelRemove": "Remove",
+      "ownedBy": "only in {{value0}}",
+      "shared": "shared",
+      "shareHint": "Offer this step to every workflow",
+      "sharedDone": "{{value0}} is shared",
+      "share": "Share",
+      "unshareHint": "Offer this step only in {{value0}}",
+      "unshare": "Stop sharing",
+      "sheetTitle": "Edit step {{value0}}",
+      "sheetBody": "Changes the step this workflow uses.",
+      "savedVersion": "Saved {{value0}} as version {{value1}}",
+      "ownedLine": "Only in {{value0}} · {{value1}}",
+      "breaks": "Would break {{value0}}: {{value1}}",
+      "nowOwned": "{{value0}} is only in {{value1}} now"
     },
     "tabs": {
       "label": "Planner sections",
@@ -37565,7 +37590,7 @@
         "passed": "Passed verify",
         "personSees": "The person deciding sees this next to the branch.",
         "pinnedByCount": "Pinned by ({{value0}})",
-        "pinnedHint": "Pinned versions never change: saving writes the next version.",
+        "pinnedCopyHint": "Tasks work on their own copy. Use Update this plan to bring an edit into them.",
         "pinnedStep": "a pinned step",
         "placeholder": "{{value0}} is a placeholder: missing {{value1}}.",
         "prompt": "Prompt",
@@ -37591,7 +37616,6 @@
         "settledBy": "Settled by",
         "started": "Tasks started",
         "step": "Step definition",
-        "stepWorker": "The step suggests {{value0}}. ",
         "storeVersions": "{{value0}} store · versions {{value1}}",
         "subWorkflow": "Sub-workflow",
         "stepNoLoop": "A step cannot send work back. Route the loop through a decision (for example “Tests pass?”) and label its branches.",
@@ -37605,15 +37629,16 @@
         "whenToTake": "When to take it",
         "withHint": "A literal, or params.NAME to forward one of this workflow's parameters.",
         "withParams": "Parameters (with)",
-        "workerHint": "Replaces the step's worker as a whole. `orca dispatch` flags win over both.",
-        "workerOverride": "Worker override",
         "workflow": "Workflow",
         "labelPlaceholder": "pass",
         "paramPlaceholder": "language",
         "resolvePlaceholder": "mr if params.merge_request else direct",
         "strParam": "{{value0}}: str",
         "usesLine": "uses: {{value0}}",
-        "stepDefault": "Step definition default"
+        "model": "Model",
+        "stepModel": "Step's own ({{value0}})",
+        "planModel": "The plan's default",
+        "modelHint": "Who runs this step in this workflow. A plan can pick another model until the step starts."
       },
       "layout": "Layout",
       "legend": {
@@ -37684,8 +37709,11 @@
         "roleHint": "Adds a node whose step is chosen by variant when a task is created.",
         "roles": "Roles",
         "search": "Search steps, workflows…",
-        "steps": "Steps",
-        "workflows": "Workflows"
+        "workflows": "Workflows",
+        "own": "This workflow",
+        "shared": "Shared",
+        "noSteps": "This workflow has no steps yet.",
+        "editStep": "Edit step {{value0}}"
       },
       "pick": "Workflow",
       "pickEmpty": "Pick a workflow",
@@ -37716,8 +37744,8 @@
       "promptSaved": "Saved the prompt of {{value0}}",
       "redo": "Redo",
       "redoTitle": "Redo (Ctrl+Y or Ctrl+Shift+Z)",
-      "save": "Save new version",
-      "saved": "Saved {{value0}} as version {{value1}}",
+      "save": "Save",
+      "saved": "Saved {{value0}}",
       "textAcross": "Horizontal text",
       "textUp": "Vertical text",
       "title": "Workflows",
@@ -37812,7 +37840,10 @@
         "vectorHint": "Sharp at any size; opens in design tools",
         "pdf": "PDF document",
         "pdfHint": "One page of the chosen size, from the print dialog"
-      }
+      },
+      "savedVersion": "Saved {{value0}} as version {{value1}}",
+      "saveMore": "More ways to save",
+      "saveVersion": "Save as new version"
     },
     "mentions": {
       "count": "{{value0}} suggestions",
@@ -37936,6 +37967,18 @@
       "elsewhere": "Now in {{workspace}}",
       "missing": "a missing workspace",
       "remove": "Remove from Plan"
+    },
+    "updatePlan": {
+      "button": "Update this plan",
+      "done": "Updated {{value0}}",
+      "title": "Update this plan",
+      "body": "Brings the latest edits of its workflows and steps into the plan. Steps that already started stay as they are, and so do the models you chose here.",
+      "current": "This plan already has the latest edits.",
+      "skipped": "Not updated: {{value0}}",
+      "changed": "New content: {{value0}}",
+      "kept": "Already ran, stays: {{value0}}",
+      "apply": "Update",
+      "uses": "Uses {{value0}}."
     }
   },
   "rightSidebar": {

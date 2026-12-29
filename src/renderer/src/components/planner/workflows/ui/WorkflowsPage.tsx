@@ -6,11 +6,13 @@ import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-
 import { useCli } from '../../lib/use-cli'
 import { PlannerPanelEmpty } from '../../ui/PlannerPanelEmpty'
 import type { Fresh } from '../model/editor-init'
-import { WorkflowEditor } from './WorkflowEditor'
+import { WorkflowEditor, type WorkflowEditorProps } from './WorkflowEditor'
 
 type Listing = { workflows: WorkflowShow[] }
 
-export function WorkflowsPage(): React.JSX.Element {
+export function WorkflowsPage({
+  renderStepEditor
+}: Pick<WorkflowEditorProps, 'renderStepEditor'>): React.JSX.Element {
   const t = useTranslate()
   const list = useCli<Listing>(['workflow', 'list'])
   const steps = useCli<{ steps: StepDefinitionEntry[] }>(['step-definition', 'list'])
@@ -79,6 +81,7 @@ export function WorkflowsPage(): React.JSX.Element {
       refetchList={list.refetch}
       refetchShow={show.refetch}
       refetchSteps={steps.refetch}
+      renderStepEditor={renderStepEditor}
       onCancelNaming={() => setNaming(false)}
       onCreate={(id, scope) => {
         setNaming(false)

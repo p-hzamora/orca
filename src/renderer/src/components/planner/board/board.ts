@@ -272,6 +272,11 @@ export function workerLabel(worker: Worker | null | undefined): string | null {
   return [worker?.model, worker?.effort].filter(Boolean).join(' · ') || null
 }
 
+/** Who runs a step: the model chosen for this task, else the workflow's. */
+export function stepWorker(step: Pick<Step, 'spec' | 'worker'>): Worker | null | undefined {
+  return step.worker ?? step.spec.worker
+}
+
 /** The `orca dispatch` a coordinator would run for this step; only Orca knows the run and repository. */
 export function dispatchCommand(options: {
   task: string

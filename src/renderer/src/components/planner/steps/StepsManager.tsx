@@ -9,6 +9,7 @@ import { DeleteStepDialog } from './DeleteStepDialog'
 import { loadScope, saveScope, stepKey, type Scope } from '../domain/scope'
 import { PruneDialog } from './PruneDialog'
 import { StepEditor } from './StepEditor'
+import { useStepDraft } from './use-step-draft'
 import { StepList } from './StepList'
 
 export type { Scope } from '../domain/scope'
@@ -22,6 +23,8 @@ export function StepsManager(): React.JSX.Element {
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<StepDefinitionEntry | null>(null)
   const [pruneOpen, setPruneOpen] = useState(false)
+  // A save keeps the version, so it is what opens the saved text in a fresh editor.
+  const [saves, setSaves] = useState(0)
 
   const entries = steps.data?.steps ?? []
   const creating = selectedKey === NEW_KEY
@@ -32,9 +35,10 @@ export function StepsManager(): React.JSX.Element {
     saveScope(next)
   }
 
-  const saved = async (id: string, layer: string | undefined): Promise<void> => {
+  const saved = async (entry: StepDefinitionEntry): Promise<void> => {
     await steps.refetch()
-    setSelectedKey(layer ? `${layer}:${id}` : null)
+    setSelectedKey(stepKey(entry))
+    setSaves((n) => n + 1)
   }
 
   return (
@@ -61,14 +65,14 @@ export function StepsManager(): React.JSX.Element {
       </SidePanel>
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
         {creating || selected ? (
-          <StepEditor
-            key={creating ? NEW_KEY : `${stepKey(selected!)}@${selected!.step.version}`}
+          <OpenStep
+            key={creating ? NEW_KEY : `${stepKey(selected!)}@${selected!.step.version}:${saves}`}
             entry={selected}
             creating={creating}
             scope={scope}
-            onSaved={(id) =>
-              void saved(id, creating ? (scope === 'user' ? 'user' : 'project') : selected?.layer)
-            }
+            takenIds={new Set(entries.map((e) => e.step.id))}
+            onSaved={(entry) => void saved(entry)}
+            onShared={() => void steps.refetch()}
             onCancel={() => guardPlannerLeave(() => setSelectedKey(null))}
           />
         ) : (
@@ -97,4 +101,10 @@ export function StepsManager(): React.JSX.Element {
       />
     </div>
   )
+}
+
+function OpenStep(
+  props: Omit<React.ComponentProps<typeof StepEditor>, 'state'>
+): React.JSX.Element {
+  return <StepEditor {...props} state={useStepDraft(props.entry)} />
 }

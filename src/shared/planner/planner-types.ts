@@ -40,6 +40,8 @@ export type StepStatus = 'pending' | 'claimed' | 'completed' | 'failed' | 'skipp
 
 export type Step = {
   spec: StepSpec
+  /** The model chosen for this task only; it wins over the workflow's in `spec`. */
+  worker?: Worker | null
   blockers: string[]
   status: StepStatus
   attempts: Attempt[]
@@ -127,6 +129,22 @@ export type Plan = {
   mermaid: string
 }
 
+/** The result of `plan refresh`: what the saved edits change in each task. */
+export type RefreshedPlan = {
+  id: string
+  outcome: 'updated' | 'unchanged' | 'preview'
+  tasks: {
+    id: string
+    outcome: 'updated' | 'unchanged' | 'skipped'
+    workflow: string | null
+    /** Steps that get new content. */
+    changed: string[]
+    /** Steps that ran already and stay as they were. */
+    kept: string[]
+    reason: string | null
+  }[]
+}
+
 export type TaskSummary = {
   id: string
   request: string
@@ -181,6 +199,7 @@ export type Workflow = {
 
 export type WorkflowShow = {
   workflow: Workflow
+  outcome?: SaveOutcome
   layer: string
   versions: number[]
   pinned_by: string[]
@@ -256,11 +275,24 @@ export type StepDefinition = {
   variant?: string | null
 }
 
+export type SaveOutcome =
+  | 'created'
+  | 'saved'
+  | 'versioned'
+  | 'unchanged'
+  | 'current'
+  | 'valid'
+  | 'promoted'
+
 export type StepDefinitionEntry = {
   step: StepDefinition
   layer: string
   versions: number[]
+  /** What uses this version: `workflow:ID@V`, with ` (PROJECT)` when it is another project's. */
   pinned_by: string[]
+  /** The only workflow that uses the step; null when the step is shared. */
+  owner?: string | null
+  outcome?: SaveOutcome
   capabilities?: {
     checked: boolean
     missing_skills: string[]

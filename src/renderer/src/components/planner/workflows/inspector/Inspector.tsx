@@ -21,7 +21,7 @@ export type InspectorProps = {
   show: WorkflowShow | undefined
   onDraft: (d: Draft) => void
   onClose: () => void
-  onEditStep?: (stepId: string) => void
+  onEditStep?: (stepRef: string) => void
   route?: Route
   onRoute?: (route: Route | null) => void
   incomplete?: IncompleteStep

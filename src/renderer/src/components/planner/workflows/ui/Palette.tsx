@@ -9,7 +9,8 @@ import { SidePanel } from '../../ui/SidePanel'
 import { ScopeFilter } from '../../domain/ScopeFilter'
 import { inScope, loadScope, saveScope, scopeCounts, type Scope } from '../../domain/scope'
 import { shownRef } from '../../domain/step-ref'
-import { rolesOf, ROLE_PREFIX } from '../model/model'
+import { rolesOf, ROLE_PREFIX, type Draft } from '../model/model'
+import { WorkflowSteps } from './WorkflowSteps'
 import {
   dataLine,
   KindIcon,
@@ -18,14 +19,19 @@ import {
   ProfileBadge
 } from '../../domain/StepBits'
 
-type Tab = 'steps' | 'roles' | 'workflows'
-const toTab = (v: string): Tab => (v === 'roles' || v === 'workflows' ? v : 'steps')
+type Tab = 'own' | 'shared' | 'roles' | 'workflows'
+const TABS: readonly Tab[] = ['own', 'shared', 'roles', 'workflows']
 
 type PaletteProps = {
   steps: StepDefinitionEntry[]
   workflows: WorkflowShow[]
   /** A step `ID@V`, a role `role:ROLE`, or a workflow `workflow:ID@V`. */
   onAdd: (ref: string) => void
+  /** The workflow on screen; null while none is open. */
+  draft: Draft | null
+  selected: string | null
+  onSelect: (nodeId: string) => void
+  onEditStep: (stepRef: string) => void
 }
 
 const CARD =
@@ -47,13 +53,24 @@ function Grip(): React.JSX.Element {
   )
 }
 
-/** The step library: steps, roles and saved workflows; click or drag a card onto the canvas. */
-export function Palette({ steps, workflows, onAdd }: PaletteProps): React.JSX.Element {
+/** This workflow's steps, and what any workflow can use: shared steps, roles and workflows. */
+export function Palette({
+  steps,
+  workflows,
+  onAdd,
+  draft,
+  selected,
+  onSelect,
+  onEditStep
+}: PaletteProps): React.JSX.Element {
   const t = useTranslate()
   const [query, setQuery] = useState('')
-  const [tab, setTab] = useState<Tab>('steps')
+  const [tab, setTab] = useState<Tab>(draft?.nodes.length === 0 ? 'shared' : 'own')
   const [scope, setScope] = useState<Scope>(loadScope)
-  const matched = useMemo(() => steps.filter((e) => matchesStep(e.step, query)), [steps, query])
+  const matched = useMemo(
+    () => steps.filter((e) => !e.owner && matchesStep(e.step, query)),
+    [steps, query]
+  )
   const matchedFlows = useMemo(
     () => workflows.filter((w) => matchesWorkflow(w, query)),
     [workflows, query]
@@ -61,9 +78,9 @@ export function Palette({ steps, workflows, onAdd }: PaletteProps): React.JSX.El
   const counts = scopeCounts(tab === 'workflows' ? matchedFlows : matched)
   const found = matched.filter((e) => inScope(e.layer, scope))
   const foundFlows = matchedFlows.filter((w) => inScope(w.layer, scope))
-  const roles = rolesOf(found)
+  const roles = rolesOf(steps.filter((e) => inScope(e.layer, scope) && matchesStep(e.step, query)))
   const empty =
-    (tab === 'steps' && found.length === 0) ||
+    (tab === 'shared' && found.length === 0) ||
     (tab === 'roles' && roles.length === 0) ||
     (tab === 'workflows' && foundFlows.length === 0)
 
@@ -91,20 +108,31 @@ export function Palette({ steps, workflows, onAdd }: PaletteProps): React.JSX.El
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <Tabs value={tab} onValueChange={(v) => setTab(toTab(v))}>
-          <TabsList className="w-full">
-            <TabsTrigger value="steps">
-              {t('planner.workflows.palette.steps', 'Steps')} {found.length}
+        <Tabs value={tab} onValueChange={(v) => setTab(TABS.find((name) => name === v) ?? 'own')}>
+          <TabsList size="segmented" className="w-full">
+            <TabsTrigger value="own">
+              {t('planner.workflows.palette.own', 'This workflow')}
             </TabsTrigger>
-            <TabsTrigger value="roles">
-              {t('planner.workflows.palette.roles', 'Roles')} {roles.length}
+            <TabsTrigger value="shared">
+              {t('planner.workflows.palette.shared', 'Shared')}
             </TabsTrigger>
+            <TabsTrigger value="roles">{t('planner.workflows.palette.roles', 'Roles')}</TabsTrigger>
             <TabsTrigger value="workflows">
-              {t('planner.workflows.palette.workflows', 'Workflows')} {foundFlows.length}
+              {t('planner.workflows.palette.workflows', 'Workflows')}
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        {tab !== 'roles' ? (
+        {tab === 'own' ? (
+          <WorkflowSteps
+            draft={draft}
+            steps={steps}
+            query={query}
+            selected={selected}
+            onSelect={onSelect}
+            onEditStep={onEditStep}
+          />
+        ) : null}
+        {tab === 'shared' || tab === 'workflows' ? (
           <ScopeFilter
             value={scope}
             counts={counts}
@@ -119,8 +147,11 @@ export function Palette({ steps, workflows, onAdd }: PaletteProps): React.JSX.El
             {t('planner.workflows.palette.empty', 'Nothing matches.')}
           </p>
         ) : null}
-        <ul className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto scrollbar-sleek">
-          {tab === 'steps' &&
+        <ul
+          hidden={tab === 'own'}
+          className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto scrollbar-sleek"
+        >
+          {tab === 'shared' &&
             found.map((e) => {
               const ref = `${e.step.id}@${e.step.version}`
               const data = dataLine(e.step)

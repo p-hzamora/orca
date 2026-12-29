@@ -25,6 +25,8 @@ type Args = {
   /** Where a new workflow is saved, or null when an existing one is edited. */
   freshScope: Scope | null
   layer: string | undefined
+  /** The version on screen; undefined for a new workflow. */
+  version: number | undefined
   refetchList: () => Promise<void>
   refetchShow: () => Promise<void>
   refetchSteps: () => Promise<void>
@@ -90,12 +92,19 @@ export function useWorkflowIo(a: Args) {
     return () => clearTimeout(timer)
   }, [yamlText, dirty])
 
-  const save = async (): Promise<void> => {
+  const store = (saved: Draft, newVersion = false): ReturnType<typeof saveWorkflow> =>
+    saveWorkflow(saved, {
+      known: a.knownIds.includes(saved.id),
+      version: a.version,
+      scope: a.freshScope ?? (a.layer === 'user' ? 'user' : 'project'),
+      newVersion
+    })
+
+  const save = async ({ newVersion = false } = {}): Promise<void> => {
     if (!draft || !(await validate())) {
       return
     }
-    const scope: Scope = a.freshScope ?? (a.layer === 'user' ? 'user' : 'project')
-    const outcome = await saveWorkflow(draft, a.knownIds.includes(draft.id), scope).then(
+    const outcome = await store(draft, newVersion).then(
       (saved) => ({ saved }),
       (error: unknown) => ({ error: toCliError(error) })
     )
@@ -103,15 +112,36 @@ export function useWorkflowIo(a: Args) {
       toastError(outcome.error)
       return
     }
+    const moved = outcome.saved.outcome === 'versioned'
     toastOk(
-      t('planner.workflows.saved', 'Saved {{value0}} as version {{value1}}', {
-        value0: draft.id,
-        value1: outcome.saved.workflow.version
-      })
+      moved
+        ? t('planner.workflows.savedVersion', 'Saved {{value0}} as version {{value1}}', {
+            value0: draft.id,
+            value1: outcome.saved.workflow.version
+          })
+        : t('planner.workflows.saved', 'Saved {{value0}}', { value0: draft.id })
     )
     a.setDirty(false)
-    a.onSaved(draft.id)
-    await Promise.all([a.refetchList(), a.refetchShow()])
+    // Saved in place, the version on screen stays open, even when it is not the latest.
+    if (moved || a.freshScope) {
+      a.onSaved(draft.id)
+    }
+    await Promise.all([a.refetchList(), a.refetchShow(), a.refetchSteps()])
+  }
+
+  /** Saves a draft that only moved to another step; false leaves it unsaved for the user. */
+  const saveRepinned = async (repinned: Draft): Promise<boolean> => {
+    const error = await store(repinned).then(
+      () => null,
+      (e: unknown) => toCliError(e)
+    )
+    if (error) {
+      toastError(error)
+      return false
+    }
+    a.setDirty(false)
+    await Promise.all([a.refetchList(), a.refetchShow(), a.refetchSteps()])
+    return true
   }
 
   const removeWorkflow = async (): Promise<void> => {
@@ -143,8 +173,8 @@ export function useWorkflowIo(a: Args) {
     if (!draft) {
       return
     }
-    const entry = await run<StepDefinitionEntry>(['step-definition', 'show', stepRef.split('@')[0]])
-    await fillPrompt(draft, nodeKey, entry.step, fields, run)
+    const entry = await run<StepDefinitionEntry>(['step-definition', 'show', stepRef])
+    await fillPrompt({ draft, version: a.version }, nodeKey, entry.step, fields, run)
     toastOk(
       t('planner.workflows.promptSaved', 'Saved the prompt of {{value0}}', {
         value0: entry.step.id
@@ -154,5 +184,14 @@ export function useWorkflowIo(a: Args) {
     await Promise.all([a.refetchShow(), a.refetchSteps()])
   }
 
-  return { checking, deleting, setDeleting, validate, save, removeWorkflow, fillNodePrompt }
+  return {
+    checking,
+    deleting,
+    setDeleting,
+    validate,
+    save,
+    saveRepinned,
+    removeWorkflow,
+    fillNodePrompt
+  }
 }
