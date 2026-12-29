@@ -14,9 +14,10 @@ export async function prepareQuickPlanner(
   agent: TuiAgent | null,
   linkedWorkItem: Parameters<typeof resolveComposerAgentPrompt>[0],
   note: string,
+  typedPrompt: string,
   options: QuickSubmitOptions | undefined
 ): Promise<QuickPlannerLaunch> {
   const linked = agent === null ? null : linkedWorkItem
-  const prompt = resolveComposerAgentPrompt(linked, note, options?.planner)
+  const prompt = resolveComposerAgentPrompt(linked, note, options?.planner, typedPrompt)
   return { ...prompt, onWorktreeCreated: agent ? await options?.createPlannerPlan?.() : undefined }
 }
