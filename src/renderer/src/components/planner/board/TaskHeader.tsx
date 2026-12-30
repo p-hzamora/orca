@@ -4,7 +4,9 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { PlannerProjectBadge } from '../ui/PlannerProjectBadge'
+import { TicketKey } from '../ui/TicketKey'
 import type { Task } from '#shared/planner/planner-types'
+import { requestSummary } from '#shared/planner/request-ticket'
 
 export function TaskHeader({
   task,
@@ -30,9 +32,13 @@ export function TaskHeader({
         aria-label={t('planner.board.taskActions', 'Task actions')}
         className="flex flex-wrap items-center gap-x-3 gap-y-2"
       >
-        <h2 className="min-w-0 truncate font-mono text-sm font-semibold" title={task.request}>
+        <h2
+          className="min-w-0 truncate font-mono text-sm font-semibold"
+          title={requestSummary(task.request, task.ticket)}
+        >
           {task.id}
         </h2>
+        {task.ticket ? <TicketKey ticket={task.ticket} className="max-w-48" /> : null}
         {task.workflow ? (
           <Tooltip>
             <TooltipTrigger asChild>

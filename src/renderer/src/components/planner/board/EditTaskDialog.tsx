@@ -4,10 +4,11 @@ import type { Task } from '#shared/planner/planner-types'
 import type { TaskEditRefusal } from '#shared/planner/task-edit'
 import { toastOk } from '../lib/toasts'
 import { EditTaskBody } from './edit-task-view'
+import { keepDialogOnSearchEscape } from './tickets/ticket-search-escape'
 import { useEditTask } from './use-edit-task'
 
 type EditTaskProps = {
-  task: Pick<Task, 'id' | 'request' | 'plan_id'>
+  task: Pick<Task, 'id' | 'request' | 'plan_id' | 'ticket' | 'project'>
   open: boolean
   onOpenChange: (open: boolean) => void
   onSaved: () => void
@@ -20,7 +21,7 @@ function EditTaskContent({
   onRefused
 }: Pick<EditTaskProps, 'task' | 'onSaved' | 'onRefused'>): React.JSX.Element {
   const t = useTranslate()
-  const { view, draft, setDraft, submit } = useEditTask(task, {
+  const { view, draft, repo, submit } = useEditTask(task, {
     onSaved: (result) => {
       toastOk(
         result.outcome === 'unchanged'
@@ -32,14 +33,12 @@ function EditTaskContent({
     onRefused
   })
   return (
-    <DialogContent className="sm:max-w-xl" busy={view.phase === 'saving'}>
-      <EditTaskBody
-        taskId={task.id}
-        draft={draft}
-        view={view}
-        onDraft={setDraft}
-        onSubmit={submit}
-      />
+    <DialogContent
+      className="sm:max-w-xl"
+      busy={view.phase === 'saving'}
+      onEscapeKeyDown={keepDialogOnSearchEscape}
+    >
+      <EditTaskBody taskId={task.id} draft={draft} view={view} repo={repo} onSubmit={submit} />
     </DialogContent>
   )
 }

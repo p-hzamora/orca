@@ -1,5 +1,12 @@
 /** Where each task of a plan sits on the plan board, from `plan show` and `task list`. Pure, no I/O. */
-import type { Plan, PlanTask, StepStatus, TaskSummary } from '#shared/planner/planner-types'
+import type {
+  Plan,
+  PlanTask,
+  StepStatus,
+  TaskSummary,
+  TaskTicket
+} from '#shared/planner/planner-types'
+import { requestSummary } from '#shared/planner/request-ticket'
 import type { Column } from './board'
 
 export type PlanCard = {
@@ -15,6 +22,7 @@ export type PlanCard = {
   readonly needsYou: number
   /** Absolute project folder the task runs in; absent for a task without one. */
   readonly project?: string
+  readonly ticket?: TaskTicket
 }
 
 function statusCounts(
@@ -127,14 +135,15 @@ export function planCards(plan: Plan | undefined, summaries: readonly TaskSummar
     return {
       id,
       column: column === 'ready' && startWaits.length > 0 ? 'blocked' : column,
-      request: summary?.request ?? '',
+      request: requestSummary(summary?.request ?? '', summary?.ticket),
       workflow: planTask?.workflow ?? summary?.workflow ?? null,
       done: (counts.completed ?? 0) + (counts.skipped ?? 0),
       total,
       nextStep: planTask?.next_step ?? summary?.next_step ?? '',
       waitsFor: planIds.filter((other) => waits.has(other)),
       needsYou: summary?.waiting.length ?? 0,
-      ...(project ? { project } : {})
+      ...(project ? { project } : {}),
+      ...(summary?.ticket ? { ticket: summary.ticket } : {})
     }
   })
 }

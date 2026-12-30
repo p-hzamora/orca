@@ -1,5 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { TicketKey } from '../ui/TicketKey'
 import { PlannerProjectBadge } from '../ui/PlannerProjectBadge'
 import type { ColumnSpec } from './board'
 import type { PlanCard } from './plan-board'
@@ -31,15 +32,16 @@ export function TaskCard({
             ? t('planner.planBoard.nextStep', 'Next: {{value0}}', { value0: card.nextStep })
             : null
   return (
-    <li>
-      <TaskCardMenu onOpen={onOpen} onEdit={onEdit}>
+    <li className="relative">
+      <TaskCardMenu ticket={card.ticket} onOpen={onOpen} onEdit={onEdit}>
         <button
           type="button"
           onClick={onOpen}
           aria-label={t('planner.planBoard.openTask', 'Open task {{value0}}', { value0: card.id })}
           className={cn(
             'flex w-full flex-col gap-1.5 rounded-md border border-border bg-muted/40 px-2.5 py-2 text-left text-xs outline-none transition-colors hover:border-input hover:bg-muted/70 focus-visible:ring-[3px] focus-visible:ring-ring/50',
-            card.waitsFor.length > 0 && 'border-l-[3px] border-l-muted-foreground'
+            card.waitsFor.length > 0 && 'border-l-[3px] border-l-muted-foreground',
+            card.ticket && 'pb-10'
           )}
         >
           <span className="flex items-center gap-1.5 font-medium text-foreground">
@@ -47,12 +49,12 @@ export function TaskCard({
             <span className="min-w-0 break-words font-mono">{card.id}</span>
           </span>
           {card.request ? (
-            <span className="line-clamp-2 break-words text-muted-foreground" title={card.request}>
+            <span className="line-clamp-3 break-words text-muted-foreground" title={card.request}>
               {card.request}
             </span>
           ) : null}
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="min-w-0 truncate font-mono text-2xs text-muted-foreground">
+          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+            <span className="max-w-full truncate font-mono text-2xs text-muted-foreground">
               {card.workflow ?? t('planner.board.manual', 'manual')}
             </span>
             <PlannerProjectBadge project={card.project} compact />
@@ -73,6 +75,13 @@ export function TaskCard({
           ) : null}
         </button>
       </TaskCardMenu>
+      {/* Beside the card's button, not in it: a button cannot hold another. */}
+      {card.ticket ? (
+        <TicketKey
+          ticket={card.ticket}
+          className="absolute bottom-2 left-2.5 max-w-[calc(100%-1.25rem)]"
+        />
+      ) : null}
     </li>
   )
 }

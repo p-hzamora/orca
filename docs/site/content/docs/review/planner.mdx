@@ -50,7 +50,9 @@ Click a task on the board to see its steps in the same six columns, and click a 
 ### Create a plan
 
 1. Click **New plan** and give it an **ID**. The name and description are optional, and so is its **Workspace**: you can choose one later.
-1. Click **New task**, choose a workflow and version, and write the request. You can attach images.
+1. Click **New task**, choose a workflow and version, and write the request, or link a ticket. You can attach images.
+
+**Link a ticket...** searches the trackers connected to Orca: Jira, Linear, and the issues of the project's GitHub or GitLab repository. Pick a ticket and its title, details and description go into the request; what you write yourself is kept apart as notes. The ticket's key shows on the task's card and in its header, and clicking it opens the ticket. The task holds a copy of the ticket: until work on it starts, open **Edit task** and click **Refresh**, then **Save**, to bring in the latest text. The Planner never writes to the ticket.
 
 The task runs in the project of the plan's workspace; the dialog names it. While the plan has no workspace, its tasks have no project, and they all get one when you attach it. A greyed-out workflow only runs inside another one, which is named next to it.
 

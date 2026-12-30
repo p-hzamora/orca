@@ -37555,7 +37555,6 @@
     "loading": "Loading planner",
     "new": {
       "created": "Created task {{value0}}",
-      "description": "Pick a workflow and describe what the task should deliver.",
       "hitl": "Human in the loop",
       "id": "Task ID",
       "idInvalid": "Use lowercase letters, digits, dots, dashes and underscores.",
@@ -37576,7 +37575,8 @@
       "needsInputs": "Needs {{value0}}",
       "versionNeedsInputs": "This version runs only inside another workflow, which gives it {{value0}}.",
       "noProject": "The plan has no workspace yet. Its tasks get their project when you choose one.",
-      "runsIn": "Runs in {{value0}}"
+      "runsIn": "Runs in {{value0}}",
+      "description": "Link the ticket or describe what the task should deliver, then pick a workflow."
     },
     "open": "Planner",
     "orca": {
@@ -38311,6 +38311,23 @@
       "importDescription": "Copy the plans of an older project folder into this one.",
       "import": "Import...",
       "description": "Choose where plans are kept."
+    },
+    "ticket": {
+      "notes": "Your notes (optional)",
+      "open": "Open ticket {{value0}}",
+      "refresh": "Refresh",
+      "remove": "Remove ticket {{value0}}",
+      "text": "Ticket text",
+      "label": "Ticket",
+      "link": "Link a ticket...",
+      "reading": "Reading {{value0}}",
+      "search": "Search tickets",
+      "closeSearch": "Close ticket search",
+      "placeholder": "Search by text or key, or paste a link",
+      "noResults": "No matching tickets. Try a title, a key or a link.",
+      "connectJira": "To search Jira, connect it in Settings.",
+      "notFound": "Could not read {{value0}}. Check that it exists and that its tracker is connected.",
+      "needsProject": "Choose a workspace for the plan first: {{value0}} is read through its project."
     }
   },
   "rightSidebar": {

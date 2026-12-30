@@ -8,6 +8,9 @@ import { SubmitButton } from '../ui/SubmitButton'
 import { RequestEditor } from '../ui/RequestEditor'
 import type { CliError } from '#shared/planner/planner-types'
 import type { TaskEditRefusal } from '#shared/planner/task-edit'
+import type { Repo } from '#shared/repository/repo-types'
+import { TicketField } from './tickets/TicketField'
+import type { TicketDraft } from './tickets/use-ticket-draft'
 
 export type EditTaskView =
   | { phase: 'editing'; invalid?: string }
@@ -19,27 +22,28 @@ export type EditTaskView =
 export function EditTaskBody({
   taskId,
   draft,
+  repo,
   view,
-  onDraft,
   onSubmit
 }: {
   taskId: string
-  draft: string
+  draft: TicketDraft
+  repo: Repo | undefined
   view: EditTaskView
-  onDraft: (value: string) => void
   onSubmit: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const ids = useId()
   const invalid = view.phase === 'editing' ? view.invalid : undefined
   const saving = view.phase === 'saving'
+  const busy = saving || draft.read.phase === 'reading'
   return (
     <form
       className="flex flex-col gap-4"
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
-        if (!saving) {
+        if (!busy) {
           onSubmit()
         }
       }}
@@ -55,17 +59,22 @@ export function EditTaskBody({
           )}
         </DialogDescription>
       </DialogHeader>
+      <TicketField draft={draft} repo={repo} disabled={saving} />
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${ids}-request`}>{t('planner.board.editRequest', 'Request')}</Label>
+        <Label htmlFor={`${ids}-request`}>
+          {draft.ticket
+            ? t('planner.ticket.notes', 'Your notes (optional)')
+            : t('planner.board.editRequest', 'Request')}
+        </Label>
         <RequestEditor
           id={`${ids}-request`}
-          rows={8}
-          required
-          value={draft}
+          rows={draft.ticket ? 4 : 8}
+          required={draft.ticket === null}
+          value={draft.notes}
           aria-invalid={Boolean(invalid)}
           aria-describedby={invalid ? `${ids}-error` : undefined}
           readOnly={saving}
-          onChange={onDraft}
+          onChange={draft.setNotes}
         />
         <div className="min-h-5" aria-live="polite">
           {invalid ? (
@@ -98,7 +107,7 @@ export function EditTaskBody({
       {view.phase === 'failed' ? <DialogError>{view.error.message}</DialogError> : null}
       <DialogFooter>
         <DialogCancel />
-        <SubmitButton type="submit" size="sm" aria-disabled={saving || undefined}>
+        <SubmitButton type="submit" size="sm" aria-disabled={busy || undefined}>
           {t('planner.board.editSave', 'Save')}
         </SubmitButton>
       </DialogFooter>

@@ -45,7 +45,9 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
     const needle = search.trim().toLowerCase()
     return needle === ''
       ? cards
-      : cards.filter((c) => `${c.id} ${c.request}`.toLowerCase().includes(needle))
+      : cards.filter((c) =>
+          `${c.id} ${c.ticket?.key ?? ''} ${c.request}`.toLowerCase().includes(needle)
+        )
   }, [cards, search])
 
   const rawInstructions = board.instructions

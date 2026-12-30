@@ -1,5 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { COLUMNS } from './board'
+import { TicketIcon } from '../ui/TicketKey'
 import type { PlanCard } from './plan-board'
 
 /** A task's node on the plan graph: its status and how far it is. */
@@ -17,8 +18,16 @@ export function GraphTaskCard({ card }: { card: PlanCard }): React.JSX.Element {
           </span>
         ) : null}
       </span>
-      {card.workflow ? (
-        <span className="truncate font-mono text-2xs text-muted-foreground">{card.workflow}</span>
+      {card.workflow || card.ticket ? (
+        <span className="flex min-w-0 items-center justify-between gap-2 font-mono text-2xs text-muted-foreground">
+          <span className="truncate">{card.workflow}</span>
+          {card.ticket ? (
+            <span className="flex min-w-0 shrink-0 items-center gap-1">
+              <TicketIcon provider={card.ticket.provider} />
+              <span className="max-w-24 truncate">{card.ticket.key}</span>
+            </span>
+          ) : null}
+        </span>
       ) : null}
       {/* One continuous line, so it reads the same for 5 steps or 25. */}
       <span aria-hidden className="h-1 overflow-hidden rounded-full bg-muted">

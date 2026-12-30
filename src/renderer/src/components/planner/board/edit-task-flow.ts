@@ -4,7 +4,8 @@ import {
   type TaskEditRefusal,
   type TaskEditResult
 } from '#shared/planner/task-edit'
-import type { CliError } from '#shared/planner/planner-types'
+import type { CliError, TaskTicket } from '#shared/planner/planner-types'
+import { ticketArgs } from '#shared/planner/request-ticket'
 import { toCliError } from '../lib/planner-client'
 import { malformedReply, type Run } from './delete-plan-flow'
 
@@ -17,11 +18,14 @@ export type EditOutcome =
 export async function editTask(
   id: string,
   request: string,
+  /** The ticket to link, null to drop it, undefined to leave it as it is. */
+  ticket: TaskTicket | null | undefined,
   ports: { run: Run }
 ): Promise<EditOutcome> {
+  const link = ticket ? ticketArgs(ticket) : ticket === null ? ['--no-ticket'] : []
   try {
     const raw = await ports.run<unknown>(
-      ['task', 'edit', id, '--request', '@file:request.md', '--yes'],
+      ['task', 'edit', id, '--request', '@file:request.md', ...link, '--yes'],
       { files: { 'request.md': request } }
     )
     const result = parseTaskEditResult(raw)

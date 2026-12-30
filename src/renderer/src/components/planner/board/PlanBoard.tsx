@@ -105,11 +105,15 @@ export function PlanBoard({
   )
   const withMenu = useCallback(
     (id: string, node: React.ReactElement): React.ReactNode => (
-      <TaskCardMenu onOpen={() => onOpen(id)} onEdit={() => onEdit(id)}>
+      <TaskCardMenu
+        ticket={cards.find((c) => c.id === id)?.ticket}
+        onOpen={() => onOpen(id)}
+        onEdit={() => onEdit(id)}
+      >
         {node}
       </TaskCardMenu>
     ),
-    [onOpen, onEdit]
+    [cards, onOpen, onEdit]
   )
   if (mode === 'graph') {
     return (

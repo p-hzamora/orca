@@ -67,6 +67,15 @@ export type Gate = {
 
 export type Decider = 'rule' | 'person' | 'agent'
 
+/** The tracker ticket a task comes from; `account` is the login or workspace that reads it. */
+export type TaskTicket = {
+  provider: 'jira' | 'linear' | 'github' | 'gitlab'
+  key: string
+  url: string
+  title: string
+  account: string
+}
+
 export type Task = {
   id: string
   request: string
@@ -76,6 +85,7 @@ export type Task = {
   plan_id: string | null
   /** Absolute folder the task runs in; absent for a task made before projects existed. */
   project?: string
+  ticket?: TaskTicket
   params: Record<string, string>
   next_step: string
   steps: Record<string, Step>
@@ -152,6 +162,7 @@ export type TaskSummary = {
   workflow: string | null
   plan_id: string | null
   project?: string
+  ticket?: TaskTicket
   next_step: string
   sealed: boolean
   statuses: Record<string, number>
