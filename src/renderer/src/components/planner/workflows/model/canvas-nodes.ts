@@ -95,7 +95,7 @@ export function buildNodes(a: NodeArgs): FlowNode[] {
           // Inner nodes and frames can be moved (kept by instance path); ports stay put.
           const base = {
             ...fixed,
-            draggable: c.type !== 'port',
+            draggable: c.type === 'port' ? false : undefined,
             id: c.id,
             parentId: c.parent,
             position: c.position,
@@ -144,7 +144,6 @@ export function buildNodes(a: NodeArgs): FlowNode[] {
           type: 'terminal',
           position: terminalAt[id] ?? { x: 0, y: 0 },
           measured: measured[id],
-          draggable: true,
           selectable: true,
           selected: picked === id,
           deletable: false,

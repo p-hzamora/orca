@@ -1,16 +1,11 @@
-import { ReactFlowProvider } from '@xyflow/react'
 import { useMemo, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
-import { ProblemsPanel } from './ProblemsPanel'
 import { WorkflowsToolbar } from './WorkflowsToolbar'
-import { DeleteWorkflowDialog } from './DeleteWorkflowDialog'
-import { SharedWorkflowDialog } from './SharedWorkflowDialog'
+import { EditorDialogs } from './EditorDialogs'
 import { workflowsNesting } from '../../domain/step-users'
-import { DraftYaml, EditorPlaceholder } from './editor-stand-ins'
-import { FlowCanvas } from './FlowCanvas'
+import { EditorStage } from './EditorStage'
 import { EditorInspector } from './EditorInspector'
-import { removeElements } from '../model/model'
 import { Palette } from './Palette'
 import { initialDoc, type Fresh } from '../model/editor-init'
 import { ExtraDialogs } from '../wiring/ExtraDialogs'
@@ -47,6 +42,8 @@ export type WorkflowEditorProps = {
   onPickVersion: (v: number) => void
   onSaved: (id: string) => void
   onDeleted: () => void
+  /** Back to the list of workflows. */
+  onBack: () => void
   /** The step editor, given by the panel: this feature does not import the steps one. */
   renderStepEditor: (step: StepEditorSlot) => React.ReactNode
 }
@@ -123,7 +120,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
 
   useUndoShortcuts(undo, redo, yaml)
 
-  const { route, beforeRoute, turn, changeText, changeTarget, edit, addStep } = useDraftEdits({
+  const { changeTarget, ...edits } = useDraftEdits({
     doc,
     view,
     setSelected,
@@ -131,6 +128,8 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
     allSteps,
     allWorkflows
   })
+
+  const { edit, addStep, route, beforeRoute } = edits
 
   const stepEdit = useNodeStepEdit({
     draft,
@@ -142,9 +141,8 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
     refetch: () => Promise.all([p.refetchList(), p.refetchShow(), p.refetchSteps()])
   })
 
-  const { switchTo, pickVersion } = useGuardedSwitch(doc, setSelected, p)
+  const { switchTo, pickVersion, goBack } = useGuardedSwitch(doc, setSelected, p)
 
-  const flagged = new Set((issues ?? []).map((i) => i.node).filter((n): n is string => !!n))
   const loaded = shown?.workflow
 
   return (
@@ -167,25 +165,18 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
         problemsHidden={problemsHidden}
         hasDraft={!!draft}
         yaml={yaml}
-        direction={direction}
-        terminalText={terminalText}
         target={target}
         fit={fit}
-        canUndo={history.canUndo}
-        canRedo={history.canRedo}
         onCancelNaming={p.onCancelNaming}
         onCreate={(id, scope) => {
           setSelected(null)
           p.onCreate(id, scope)
         }}
+        onBack={goBack}
         onSwitch={switchTo}
         onPickVersion={pickVersion}
         onToggleProblems={() => setHiddenFor(problemsHidden ? null : issuesKey)}
         onDelete={() => p.current && io.setDeleting({ id: p.current, busy: false })}
-        onUndo={undo}
-        onRedo={redo}
-        onTurn={turn}
-        onText={changeText}
         onTarget={changeTarget}
         pageOpen={pageOpen}
         onPageOpen={setPageOpen}
@@ -205,55 +196,24 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           onSelect={setSelected}
           onEditStep={stepEdit.open}
         />
-        <div ref={canvasBox} className="relative min-h-80 min-w-0 flex-1">
-          {issues && issues.length > 0 && !problemsHidden ? (
-            <ProblemsPanel
-              issues={issues}
-              onSelect={setSelected}
-              onHide={() => setHiddenFor(issuesKey)}
-            />
-          ) : null}
-          {!draft || !x.layoutReady ? (
-            <EditorPlaceholder loadError={p.loadError} />
-          ) : yaml ? (
-            <DraftYaml draft={draft} />
-          ) : (
-            <ReactFlowProvider>
-              <FlowCanvas
-                draft={draft}
-                steps={allSteps}
-                direction={direction}
-                positions={positions}
-                selected={selected}
-                flagged={flagged}
-                onDraft={edit}
-                onPositions={setPositions}
-                onSelect={setSelected}
-                onRemove={(nodes, edges) => {
-                  edit(removeElements(draft, nodes, edges))
-                  setSelected(null)
-                }}
-                onBeforeMove={() => remember(false)}
-                onDropStep={addStep}
-                onSizes={layout.measured}
-                routes={routes}
-                onRoute={route}
-                onBeforeRoute={beforeRoute}
-                groups={layout.groups}
-                onToggle={layout.toggleGroup}
-                page={target === 'screen' ? null : page}
-                terminalText={terminalText}
-                onFit={setFit}
-                onPress={() => setPageOpen(false)}
-                extras={{
-                  setScene: x.share.setScene,
-                  onPicks: x.group.setPicks,
-                  onGroupMenu: x.group.openMenu
-                }}
-              />
-            </ReactFlowProvider>
-          )}
-        </div>
+        <EditorStage
+          boxRef={canvasBox}
+          issues={problemsHidden ? null : issues}
+          onHideIssues={() => setHiddenFor(issuesKey)}
+          loadError={p.loadError}
+          ready={x.layoutReady}
+          yaml={yaml}
+          doc={doc}
+          view={view}
+          layout={layout}
+          edits={edits}
+          extras={x}
+          steps={allSteps}
+          selected={selected}
+          onSelect={setSelected}
+          onFit={setFit}
+          onPress={() => setPageOpen(false)}
+        />
         {draft ? (
           <EditorInspector
             draft={draft}
@@ -288,28 +248,12 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           })
         : null}
       <ExtraDialogs x={x} sourceId={draft?.id ?? ''} />
-      <SharedWorkflowDialog
-        open={io.asking}
+      <EditorDialogs
+        io={io}
+        shown={shown}
         workflowId={draft?.id ?? ''}
         nesting={nesting}
-        onOpenChange={io.setAsking}
-        onAll={() => void io.save({ everywhere: true })}
-        onOnly={(outer) => void io.saveFor(outer)}
-        onVersion={() => void io.save({ newVersion: true })}
-      />
-      <DeleteWorkflowDialog
-        open={io.deleting !== null}
-        id={io.deleting?.id ?? ''}
-        layer={shown?.layer === 'user' ? 'user' : 'project'}
-        versions={shown?.versions ?? []}
-        version={loaded?.version}
-        busy={io.deleting?.busy ?? false}
-        onConfirm={(choice) => void io.removeWorkflow(choice)}
-        onCancel={() => io.setDeleting(null)}
-        onOpen={(id, version) => {
-          io.setDeleting(null)
-          switchTo(id, version)
-        }}
+        onOpen={switchTo}
       />
     </section>
   )

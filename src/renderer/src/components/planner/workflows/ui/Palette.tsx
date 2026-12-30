@@ -1,23 +1,17 @@
-import { GripVertical, Plus, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
 import { SidePanel } from '../../ui/SidePanel'
 import { ScopeFilter } from '../../domain/ScopeFilter'
 import { inScope, loadScope, saveScope, scopeCounts, type Scope } from '../../domain/scope'
 import { shownRef } from '../../domain/step-ref'
-import { rolesOf, ROLE_PREFIX, type Draft } from '../model/model'
+import { rolesOf, type Draft } from '../model/model'
+import { PaletteCard, RoleCard } from './PaletteCard'
 import { WorkflowSteps } from './WorkflowSteps'
-import {
-  dataLine,
-  KindIcon,
-  matchesStep,
-  matchesWorkflow,
-  ProfileBadge
-} from '../../domain/StepBits'
+import { dataLine, matchesStep, matchesWorkflow, ProfileBadge } from '../../domain/StepBits'
 
 type Tab = 'own' | 'shared' | 'roles' | 'workflows'
 const TABS: readonly Tab[] = ['own', 'shared', 'roles', 'workflows']
@@ -32,25 +26,6 @@ type PaletteProps = {
   selected: string | null
   onSelect: (nodeId: string) => void
   onEditStep: (stepRef: string) => void
-}
-
-const CARD =
-  'group relative flex w-full cursor-grab flex-col gap-1 rounded-md border border-border bg-card px-2.5 py-2 pl-6 text-left transition-colors hover:border-input hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none active:cursor-grabbing'
-
-function dragRef(ref: string): (e: React.DragEvent) => void {
-  return (e) => {
-    e.dataTransfer.setData('application/x-orca-step', ref)
-    e.dataTransfer.effectAllowed = 'copy'
-  }
-}
-
-function Grip(): React.JSX.Element {
-  return (
-    <GripVertical
-      aria-hidden
-      className="absolute top-2.5 left-1 size-3.5 text-muted-foreground/40 group-hover:text-muted-foreground"
-    />
-  )
 }
 
 /** This workflow's steps, and what any workflow can use: shared steps, roles and workflows. */
@@ -154,118 +129,43 @@ export function Palette({
           {tab === 'shared' &&
             found.map((e) => {
               const ref = `${e.step.id}@${e.step.version}`
-              const data = dataLine(e.step)
               return (
-                <li key={e.step.id}>
-                  <button
-                    type="button"
-                    draggable
-                    onDragStart={dragRef(ref)}
-                    onClick={() => onAdd(ref)}
-                    aria-label={t(
-                      'planner.workflows.palette.addStep',
-                      'Add {{value0}} ({{value1}})',
-                      {
-                        value0: e.step.id,
-                        value1: e.step.kind
-                      }
-                    )}
-                    title={e.step.description}
-                    className={CARD}
-                  >
-                    <Grip />
-                    <span className="flex items-center gap-1.5">
-                      <KindIcon kind={e.step.kind} />
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
-                        {e.step.id}
-                        <span className="font-normal text-muted-foreground">
-                          {shownRef(ref, [e]).slice(e.step.id.length)}
-                        </span>
-                      </span>
-                      <ProfileBadge profile={e.step.profile} />
-                      <Plus
-                        aria-hidden
-                        className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100"
-                      />
-                    </span>
-                    <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">
-                      {e.step.description}
-                    </span>
-                    {data ? (
-                      <span className="truncate font-mono text-2xs text-muted-foreground">
-                        {data}
-                      </span>
-                    ) : null}
-                  </button>
-                </li>
+                <PaletteCard
+                  key={e.step.id}
+                  reference={ref}
+                  onAdd={onAdd}
+                  label={t('planner.workflows.palette.addStep', 'Add {{value0}} ({{value1}})', {
+                    value0: e.step.id,
+                    value1: e.step.kind
+                  })}
+                  kind={e.step.kind}
+                  name={e.step.id}
+                  version={shownRef(ref, [e]).slice(e.step.id.length)}
+                  badge={<ProfileBadge profile={e.step.profile} />}
+                  description={e.step.description}
+                  data={dataLine(e.step)}
+                />
               )
             })}
           {tab === 'roles' &&
             roles.map(({ role, variants }) => (
-              <li key={role}>
-                <button
-                  type="button"
-                  draggable
-                  onDragStart={dragRef(`${ROLE_PREFIX}${role}`)}
-                  onClick={() => onAdd(`${ROLE_PREFIX}${role}`)}
-                  aria-label={t('planner.workflows.palette.addRole', 'Add role {{value0}}', {
-                    value0: role
-                  })}
-                  title={t(
-                    'planner.workflows.palette.roleHint',
-                    'Adds a node whose step is chosen by variant when a task is created.'
-                  )}
-                  className={cn(CARD, 'border-dashed')}
-                >
-                  <Grip />
-                  <span className="truncate text-[13px] font-medium">{role}</span>
-                  <span className="truncate font-mono text-2xs text-muted-foreground">
-                    {variants.join(' | ')}
-                  </span>
-                </button>
-              </li>
+              <RoleCard key={role} role={role} variants={variants} onAdd={onAdd} />
             ))}
           {tab === 'workflows' &&
-            foundFlows.map((w) => {
-              const ref = `workflow:${w.workflow.id}@${w.workflow.version}`
-              return (
-                <li key={w.workflow.id}>
-                  <button
-                    type="button"
-                    draggable
-                    onDragStart={dragRef(ref)}
-                    onClick={() => onAdd(ref)}
-                    aria-label={t(
-                      'planner.workflows.palette.addWorkflow',
-                      'Add {{value0}} (workflow)',
-                      {
-                        value0: w.workflow.id
-                      }
-                    )}
-                    title={w.workflow.description}
-                    className={CARD}
-                  >
-                    <Grip />
-                    <span className="flex items-center gap-1.5">
-                      <KindIcon kind="workflow" />
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
-                        {w.workflow.id}
-                        <span className="font-normal text-muted-foreground">
-                          @{w.workflow.version}
-                        </span>
-                      </span>
-                      <Plus
-                        aria-hidden
-                        className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100"
-                      />
-                    </span>
-                    <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">
-                      {w.workflow.description}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
+            foundFlows.map((w) => (
+              <PaletteCard
+                key={w.workflow.id}
+                reference={`workflow:${w.workflow.id}@${w.workflow.version}`}
+                onAdd={onAdd}
+                label={t('planner.workflows.palette.addWorkflow', 'Add {{value0}} (workflow)', {
+                  value0: w.workflow.id
+                })}
+                kind="workflow"
+                name={w.workflow.id}
+                version={`@${w.workflow.version}`}
+                description={w.workflow.description}
+              />
+            ))}
         </ul>
       </div>
     </SidePanel>
