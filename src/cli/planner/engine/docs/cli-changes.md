@@ -26,6 +26,8 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `--replace` | flag of `plan bind` | Moves the plan to this workspace and unbinds the plan the workspace coordinated, instead of `plan_bound` or `workspace_bound`. |
 | `--move-task TASK_ID` | flag of `plan bind --replace` | Points the task at `--project` together with the bind. Repeatable. |
 | `--preview` | flag of `workflow delete` | Lists what uses the workflow, and what uses that in turn; deletes nothing. |
+| `--ticket NAME=VALUE` | flag of `task create`, `task edit` | The tracker ticket the task comes from: `provider` (`jira`, `linear`, `github`, `gitlab`), `key` and `url`, with an optional `title` and `account`. Repeat for each field; an edit replaces the whole ticket. The planner stores it and never calls the tracker: the ticket's text belongs in the request. |
+| `--no-ticket` | flag of `task edit` | Drops the ticket; the request stays. |
 | `--no-project` | flag of `task create` | Records no project instead of the current folder. |
 | `--new-version` | flag of `step-definition edit`, `workflow edit` | Saves the change as the next version. Without it the edit is now in place, also when something uses the version; before, that made a new version. Both take `ID@V`. |
 | `--yes` | flag of `plan delete`, `task edit` | Confirms the write. Without it `plan delete` is a dry run. |
@@ -41,6 +43,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | --- | --- | --- |
 | `plan_id` | JSON key | The plan that owns the task. In `task show --json`, in every entry of `task list --json`, in `plan list --json`, in the `plan delete` result and in the `task edit` result. Text output prints `Plan:` in `task show` and `plan:` per line in `task list`. |
 | `project` | JSON key | `task show`, `task list` and `task edit`: the task's project folder; absent for a task without one. |
+| `ticket` | JSON key | `task show` and `task list`: the ticket's `provider`, `key`, `url`, `title` and `account`; absent for a task without one. |
 | `owner` | JSON key | `step-definition show` and `list`: the only workflow that uses the step definition; `null` when it is shared. |
 | `worker` | JSON key | `task show`, on each step: the model chosen for this task; `spec.worker` stays the workflow's. |
 | `open` | JSON key | `plan list`: `true` until the plan is compiled (sealed). Text output prints `open` or `sealed`, and `hitl` or `no-hitl`. |
@@ -73,6 +76,7 @@ Refusals of `plan delete` fire in this order: `unknown_plan`, `plan_step_active`
 | `confirmation_required` | error code | A `plan delete` without `--yes`, exit 2; `error.metadata` holds the counts. |
 | `task_in_plan` | error code | A `task delete` of a task in a plan. The message and next steps now name `plan delete PLAN_ID`. |
 | `task_started` | error code | A `task edit`, a `plan edit` that changes `hitl`, or a `plan bind --move-task` to another project, after a claim, evidence or a resolved decision; the message gives the reason. |
+| `invalid_ticket` | error code | A `--ticket` with an unknown or missing field, a line break, or a URL that is not http or https. |
 | `plan_sealed` | error code | A `plan edit`, or a `task edit` of a task whose plan was compiled from a plan file: edit the file and compile a new plan. |
 | `invalid_plan` | error code | A `task edit` with a workflow that does not produce every output a link names, or `--param` with no workflow. Nothing changes; `error.metadata.errors` lists each problem. |
 | `breaks_workflows` | error code | A `step-definition edit` or `workflow edit` in place would break workflows that use the item; `error.metadata.workflows` lists the problems of each. |

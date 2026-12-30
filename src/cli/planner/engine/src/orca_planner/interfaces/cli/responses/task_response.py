@@ -121,6 +121,14 @@ class GateResponse(Response):
     worker: WorkerPreferenceResponse | None = None
 
 
+class TicketResponse(Response):
+    provider: str
+    key: str
+    url: str
+    title: str = ""
+    account: str = ""
+
+
 class TaskResponse(Response):
     id: str
     plan_id: str | None
@@ -140,6 +148,7 @@ class TaskResponse(Response):
     mermaid: str = ""
     paths: tuple[str, ...] = ()
     project: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    ticket: TicketResponse | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TaskSummaryResponse(Response):
@@ -154,6 +163,7 @@ class TaskSummaryResponse(Response):
     ready: tuple[str, ...]
     waiting: tuple[str, ...]
     project: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    ticket: TicketResponse | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class TaskListResponse(Response):

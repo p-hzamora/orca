@@ -73,6 +73,7 @@ def describe(task: TaskResponse) -> str:
         f"Task {task.id} ({task.outcome})",
         _plan_line(task.plan_id),
         *([f"Project: {task.project}"] if task.project else []),
+        *([f"Ticket: {task.ticket.key} ({task.ticket.url})"] if task.ticket else []),
         f"Built from {source}, {policy}",
         f"Next step: {task.next_step}",
         "",
@@ -160,6 +161,15 @@ def create(
             help="Record no project; the task gets one from `plan bind --move-task`.",
         ),
     ] = False,
+    ticket: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--ticket",
+            help="NAME=VALUE of the tracker ticket the task comes from: provider (jira, linear, "
+            "github or gitlab), key and url; title and account are optional. Repeat for each. "
+            "The ticket's text belongs in the request.",
+        ),
+    ] = None,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
@@ -173,6 +183,7 @@ def create(
         params=pairs(param, "--param"),
         takes=takes(takes_option),
         no_project=no_project,
+        ticket=pairs(ticket, "--ticket") if ticket else None,
     )
     dto = asyncio.run(cast(CliState, ctx.obj).build().create_task.handle(command))
     emit(PlanResponse.from_dto(dto), describe_plan)
@@ -278,19 +289,39 @@ def edit(
             help="Move the task to the project in PATH, an absolute project directory.",
         ),
     ] = None,
+    ticket: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--ticket",
+            help="NAME=VALUE of the tracker ticket the task comes from: provider (jira, linear, "
+            "github or gitlab), key and url; title and account are optional. Repeat for each. "
+            "The ticket's text belongs in the request.",
+        ),
+    ] = None,
+    no_ticket: Annotated[
+        bool, typer.Option("--no-ticket", help="Drop the task's ticket; the request stays.")
+    ] = False,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Change the request, workflow or project of a task of a task in an open plan, before any step is claimed,
-    delivered or decided. Repeating an edit that changes nothing returns `unchanged`."""
-    if request is None and workflow is None and not param and project is None:
-        raise InvalidUsage("Give at least one of --request, --workflow, --param or --project.")
+    """Change the request, workflow, project or ticket of a task in an open plan, before any step
+    is claimed, delivered or decided. Repeating an edit that changes nothing returns `unchanged`."""
+    if ticket and no_ticket:
+        raise InvalidUsage("--ticket and --no-ticket cannot be combined.")
+    given = (request, workflow, project, param or None, ticket or None, no_ticket or None)
+    if all(value is None for value in given):
+        raise InvalidUsage(
+            "Give at least one of --request, --workflow, --param, --project, --ticket or "
+            "--no-ticket."
+        )
     command = EditTask(
         id=task_id,
         request=None if request is None else document(request),
         workflow=workflow,
         params=pairs(param, "--param"),
         project=None if project is None else str(project.absolute()),
+        ticket=pairs(ticket, "--ticket") if ticket else None,
+        no_ticket=no_ticket,
     )
     dto = asyncio.run(cast(CliState, ctx.obj).build().edit_task.handle(command))
     emit(EditedTaskResponse.model_validate(dto), _edited_text)

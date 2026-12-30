@@ -539,6 +539,17 @@ class InvalidProject(DomainException):
         )
 
 
+class InvalidTicket(DomainException):
+    __error_code__ = "invalid_ticket"
+    next_steps = (
+        "Give the ticket as --ticket provider=jira --ticket key=PROJ-42 "
+        "--ticket url=https://...; title and account are optional.",
+    )
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"Invalid ticket: {reason}.", {"reason": reason})
+
+
 class StoreClash(ApplicationException):
     __error_code__ = "store_clash"
     next_steps = (

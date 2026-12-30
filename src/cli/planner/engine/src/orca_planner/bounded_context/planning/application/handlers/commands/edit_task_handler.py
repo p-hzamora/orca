@@ -16,6 +16,7 @@ from orca_planner.bounded_context.planning.domain.entities.project_ref import (
     ProjectRef,
 )
 from orca_planner.bounded_context.planning.domain.entities.task import Task
+from orca_planner.bounded_context.planning.domain.entities.ticket_ref import TicketRef
 from orca_planner.bounded_context.planning.domain.services.plan_readiness import (
     check_link_outputs,
 )
@@ -35,6 +36,8 @@ class EditTask(FrozenObject):
     workflow: str | None = None  # NAME or NAME@VERSION
     params: dict[str, str] = {}
     project: str | None = None  # an absolute project directory
+    ticket: dict[str, str] | None = None  # the fields of `TicketRef`; None keeps the current one
+    no_ticket: bool = False  # drop the current ticket
 
 
 def _invalid(issues: list[PlanIssue]) -> InvalidPlan:
@@ -47,7 +50,7 @@ def _refs(task: Task) -> tuple[str, ...]:
 
 @dataclass
 class EditTaskHandler:
-    """Change the request or workflow of a task that nothing has started on yet.
+    """Change the request, workflow or ticket of a task that nothing has started on yet.
 
     The task is rebuilt with the checks `task create` makes. External effects follow the
     `DeleteTaskHandler` rule: new versions are pinned before the record is saved and the
@@ -69,6 +72,7 @@ class EditTaskHandler:
             PlanSealed: If the plan was compiled from a file.
             TaskStarted: If anything was claimed, delivered or decided on the task.
             InvalidPlan: If a check fails; nothing changed.
+            InvalidTicket: If the ticket fields are not a valid reference.
         """
         async with self.uow.write() as repository:
             task = await repository.find_task(command.id)
@@ -92,6 +96,13 @@ class EditTaskHandler:
                 task.project
                 if command.project is None
                 else ProjectRef.from_text(command.project, self.flavour)
+            )
+            ticket = (
+                TicketRef.from_fields(command.ticket)
+                if command.ticket is not None
+                else None
+                if command.no_ticket
+                else task.ticket
             )
             request = task.request if command.request is None else command.request
             workflow = command.workflow or (task.workflow.ref if task.workflow else None)
@@ -118,6 +129,7 @@ class EditTaskHandler:
                 params,
                 hitl=task.hitl,
                 imports=plan.imports_of(task.id),
+                ticket=ticket,
             )
             if (
                 built.task is not None
@@ -146,6 +158,7 @@ class EditTaskHandler:
             before = deepcopy(task)
             task.rebuild(replacement)
             task.move_to_project(project)
+            task.link_ticket(ticket)
             old_refs, new_refs = _refs(before), _refs(task)
             for ref in new_refs:
                 if ref not in old_refs:

@@ -6,13 +6,14 @@ from orca_planner.bounded_context.planning.application.ports.i_workflows import 
 from orca_planner.bounded_context.planning.domain.entities.plan import PlanIssue
 from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.task import Task, WorkflowPin
+from orca_planner.bounded_context.planning.domain.entities.ticket_ref import TicketRef
 from orca_planner.exceptions.base import PlannerError
 from orca_planner.exceptions.planning_errors import WorkflowGate
 
 
-def task_inputs(task: Task) -> tuple[str, bool, object, tuple[str, ...]]:
+def task_inputs(task: Task) -> tuple[str, bool, object, tuple[str, ...], TicketRef | None]:
     """What decides whether a stored task is the one a command would create."""
-    return task.request, task.hitl, task.workflow, task.imports
+    return task.request, task.hitl, task.workflow, task.imports, task.ticket
 
 
 class MemberResult:
@@ -39,6 +40,7 @@ def build_member(
     imports: tuple[str, ...],
     project: ProjectRef | None = None,
     layers_of: ProjectRef | None = None,
+    ticket: TicketRef | None = None,
 ) -> MemberResult:
     """Create the task, compiled from `workflow` with the plan's imports.
 
@@ -61,7 +63,8 @@ def build_member(
                     ],
                     [],
                 )
-            return MemberResult(Task.create(task_id, request, hitl=hitl, project=project), [], [])
+            task = Task.create(task_id, request, hitl=hitl, project=project, ticket=ticket)
+            return MemberResult(task, [], [])
         compiled = (
             catalog.compile(workflow, dict(params))
             if layers_of is None
@@ -72,6 +75,7 @@ def build_member(
             request,
             hitl=hitl,
             project=project,
+            ticket=ticket,
             workflow=WorkflowPin(
                 ref=compiled.ref,
                 params=dict(compiled.params),

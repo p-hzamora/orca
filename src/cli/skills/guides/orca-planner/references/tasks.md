@@ -36,6 +36,9 @@ orca-planner decision brief TASK_ID NODE
   `--expand PATH` or `--expand all` draws them with each step's status. The brief title names
   the source: `build.specify (specify@1, in feature-tdd@1)`.
 - `task show --json` and each `task list` entry carry `plan_id`, the plan that owns the task.
+- A task made from a tracker ticket shows `Ticket: KEY (URL)` in `task show`; its request holds a copy
+  of the ticket's text. Set the reference with `--ticket provider=jira --ticket key=K --ticket url=URL`
+  on `task create` or `task edit`, and drop it with `task edit --no-ticket`.
 - `task edit` changes the request, workflow and `--param` values in place (ID, plan and links kept)
   until a claim, evidence or a resolved decision exists: then `task_started` with the reason.
   `plan_sealed` for a plan compiled from a file; `unchanged` for the same values; `invalid_plan`
