@@ -5,6 +5,8 @@ import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-
 import { ProblemsPanel } from './ProblemsPanel'
 import { WorkflowsToolbar } from './WorkflowsToolbar'
 import { DeleteWorkflowDialog } from './DeleteWorkflowDialog'
+import { SharedWorkflowDialog } from './SharedWorkflowDialog'
+import { workflowsNesting } from '../../domain/step-users'
 import { DraftYaml, EditorPlaceholder } from './editor-stand-ins'
 import { FlowCanvas } from './FlowCanvas'
 import { EditorInspector } from './EditorInspector'
@@ -20,6 +22,7 @@ import { useDraftEdits } from '../model/use-draft-edits'
 import { useEditorDoc } from '../model/use-editor-doc'
 import { useElementSize } from '../model/use-element-size'
 import { useGuardedSwitch } from '../model/use-guarded-switch'
+import { useNodeStepEdit } from '../model/use-node-step-edit'
 import { useUndoShortcuts } from '../model/use-undo-shortcuts'
 import { useWorkflowIo } from '../model/use-workflow-io'
 import type { Scope } from '../model/workflow-actions'
@@ -40,10 +43,21 @@ export type WorkflowEditorProps = {
   refetchSteps: () => Promise<void>
   onCancelNaming: () => void
   onCreate: (id: string, scope: Scope) => void
-  onSwitch: (id: string) => void
+  onSwitch: (id: string, version?: number) => void
   onPickVersion: (v: number) => void
   onSaved: (id: string) => void
   onDeleted: () => void
+  /** The step editor, given by the panel: this feature does not import the steps one. */
+  renderStepEditor: (step: StepEditorSlot) => React.ReactNode
+}
+
+export type StepEditorSlot = {
+  stepRef: string
+  workflowId: string
+  takenIds: ReadonlySet<string>
+  onSaved: (saved: StepDefinitionEntry) => void
+  onShared: () => void
+  onClose: () => void
 }
 
 export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
@@ -87,6 +101,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
 
   const issuesKey = JSON.stringify(issues ?? [])
   const problemsHidden = hiddenFor === issuesKey
+  const nesting = fresh ? [] : workflowsNesting(shown?.pinned_by ?? [])
   const io = useWorkflowIo({
     draft,
     dirty,
@@ -97,6 +112,8 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
     knownIds: p.ids,
     freshScope: fresh ? fresh.scope : null,
     layer: shown?.layer,
+    version: fresh ? undefined : shown?.workflow.version,
+    nesting,
     refetchList: p.refetchList,
     refetchShow: p.refetchShow,
     refetchSteps: p.refetchSteps,
@@ -113,6 +130,16 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
     layout,
     allSteps,
     allWorkflows
+  })
+
+  const stepEdit = useNodeStepEdit({
+    draft,
+    dirty,
+    fresh: !!fresh,
+    edit,
+    saveRepinned: io.saveRepinned,
+    recheck: () => void io.validate({ live: true }),
+    refetch: () => Promise.all([p.refetchList(), p.refetchShow(), p.refetchSteps()])
   })
 
   const { switchTo, pickVersion } = useGuardedSwitch(doc, setSelected, p)
@@ -165,6 +192,7 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
         onYaml={() => setYaml(!yaml)}
         onValidate={() => void io.validate()}
         onSave={() => void io.save()}
+        onSaveVersion={() => void io.save({ newVersion: true })}
         extras={<ToolbarExtras x={x} hasDraft={!!draft} page={target === 'screen' ? null : page} />}
       />
       <div className="flex min-h-0 flex-1 flex-col @3xl/rail-page:flex-row">
@@ -172,6 +200,10 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
           steps={allSteps}
           workflows={allWorkflows.filter((w) => w.workflow.id !== draft?.id)}
           onAdd={(ref) => addStep(ref)}
+          draft={draft}
+          selected={selected}
+          onSelect={setSelected}
+          onEditStep={stepEdit.open}
         />
         <div ref={canvasBox} className="relative min-h-80 min-w-0 flex-1">
           {issues && issues.length > 0 && !problemsHidden ? (
@@ -240,16 +272,44 @@ export function WorkflowEditor(p: WorkflowEditorProps): React.JSX.Element {
             onDraft={edit}
             onClose={() => setSelected(null)}
             onFillPrompt={io.fillNodePrompt}
+            onEditStep={stepEdit.open}
+            onOpenWorkflow={switchTo}
           />
         ) : null}
       </div>
+      {stepEdit.editing && draft
+        ? p.renderStepEditor({
+            stepRef: stepEdit.editing,
+            workflowId: draft.id,
+            takenIds: new Set(allSteps.map((e) => e.step.id)),
+            onSaved: stepEdit.saved,
+            onShared: () => void p.refetchSteps(),
+            onClose: stepEdit.close
+          })
+        : null}
       <ExtraDialogs x={x} sourceId={draft?.id ?? ''} />
+      <SharedWorkflowDialog
+        open={io.asking}
+        workflowId={draft?.id ?? ''}
+        nesting={nesting}
+        onOpenChange={io.setAsking}
+        onAll={() => void io.save({ everywhere: true })}
+        onOnly={(outer) => void io.saveFor(outer)}
+        onVersion={() => void io.save({ newVersion: true })}
+      />
       <DeleteWorkflowDialog
-        id={io.deleting?.id ?? null}
-        layer={shown?.layer}
+        open={io.deleting !== null}
+        id={io.deleting?.id ?? ''}
+        layer={shown?.layer === 'user' ? 'user' : 'project'}
+        versions={shown?.versions ?? []}
+        version={loaded?.version}
         busy={io.deleting?.busy ?? false}
-        onConfirm={() => void io.removeWorkflow()}
+        onConfirm={(choice) => void io.removeWorkflow(choice)}
         onCancel={() => io.setDeleting(null)}
+        onOpen={(id, version) => {
+          io.setDeleting(null)
+          switchTo(id, version)
+        }}
       />
     </section>
   )

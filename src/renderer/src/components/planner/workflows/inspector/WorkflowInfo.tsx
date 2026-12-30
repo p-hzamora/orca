@@ -19,6 +19,8 @@ type PinnedGrouping = {
   readonly ungrouped: readonly PinnedEntry[]
 }
 
+type OpenWorkflow = (id: string, version: number) => void
+
 const PINNED_COLLAPSE_AFTER = 8
 const PINNED_SUFFIX = /^(.*\S) \((.+)\)$/s
 
@@ -43,10 +45,12 @@ function groupPinned(entries: readonly string[]): PinnedGrouping {
 
 function PinnedGroupList({
   store,
-  items
+  items,
+  onOpen
 }: {
   store?: string
   items: readonly PinnedEntry[]
+  onOpen?: OpenWorkflow
 }): React.JSX.Element {
   return (
     <div
@@ -62,9 +66,7 @@ function PinnedGroupList({
       <ul className="flex min-w-0 flex-wrap gap-1">
         {items.map((entry) => (
           <li key={entry.raw} className="min-w-0 max-w-full">
-            <Badge variant="compactOutline" className="max-w-full" title={entry.raw}>
-              <span className="truncate">{entry.name}</span>
-            </Badge>
+            <PinnedBadge entry={entry} onOpen={onOpen} />
           </li>
         ))}
       </ul>
@@ -72,7 +74,35 @@ function PinnedGroupList({
   )
 }
 
-function PinnedBy({ entries }: { entries: readonly string[] }): React.JSX.Element {
+/** A workflow of this store opens at the version that uses this one; a task is only named. */
+function PinnedBadge({
+  entry,
+  onOpen
+}: {
+  entry: PinnedEntry
+  onOpen?: OpenWorkflow
+}): React.JSX.Element {
+  const user = /^workflow:([^@]+)@(\d+)$/.exec(entry.raw)
+  return user && onOpen ? (
+    <Badge variant="compactOutline" className="max-w-full cursor-pointer" title={entry.raw} asChild>
+      <button type="button" onClick={() => onOpen(user[1], Number(user[2]))}>
+        <span className="truncate hover:underline">{entry.name}</span>
+      </button>
+    </Badge>
+  ) : (
+    <Badge variant="compactOutline" className="max-w-full" title={entry.raw}>
+      <span className="truncate">{entry.name}</span>
+    </Badge>
+  )
+}
+
+function PinnedBy({
+  entries,
+  onOpen
+}: {
+  entries: readonly string[]
+  onOpen?: OpenWorkflow
+}): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState<boolean>(entries.length <= PINNED_COLLAPSE_AFTER)
   const grouping = groupPinned(entries)
@@ -84,7 +114,9 @@ function PinnedBy({ entries }: { entries: readonly string[] }): React.JSX.Elemen
       {grouping.groups.map((group) => (
         <PinnedGroupList key={group.store} store={group.store} items={group.items} />
       ))}
-      {grouping.ungrouped.length > 0 ? <PinnedGroupList items={grouping.ungrouped} /> : null}
+      {grouping.ungrouped.length > 0 ? (
+        <PinnedGroupList items={grouping.ungrouped} onOpen={onOpen} />
+      ) : null}
     </div>
   )
   const collapsible = entries.length > PINNED_COLLAPSE_AFTER
@@ -112,8 +144,8 @@ function PinnedBy({ entries }: { entries: readonly string[] }): React.JSX.Elemen
       )}
       <Hint>
         {t(
-          'planner.workflows.inspector.pinnedHint',
-          'Pinned versions never change: saving writes the next version.'
+          'planner.workflows.inspector.pinnedCopyHint',
+          'Tasks work on their own copy. Use Update this plan to bring an edit into them.'
         )}
       </Hint>
     </div>
@@ -182,12 +214,14 @@ export function WorkflowInfo({
   draft,
   show,
   names,
-  onDraft
+  onDraft,
+  onOpenWorkflow
 }: {
   draft: Draft
   show?: WorkflowShow
   names: ReturnType<typeof interfaceNames>
   onDraft: (d: Draft) => void
+  onOpenWorkflow?: OpenWorkflow
 }): React.JSX.Element {
   const t = useTranslate()
   const stats: [string, number][] = show
@@ -264,7 +298,7 @@ export function WorkflowInfo({
         <StrParams params={draft.params} onChange={(params) => onDraft({ ...draft, params })} />
       </div>
       {show && show.pinned_by.length > 0 ? (
-        <PinnedBy key={draft.id} entries={show.pinned_by} />
+        <PinnedBy key={draft.id} entries={show.pinned_by} onOpen={onOpenWorkflow} />
       ) : null}
       <Hint>
         {t(

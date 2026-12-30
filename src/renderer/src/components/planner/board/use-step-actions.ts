@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { CliError } from '#shared/planner/planner-types'
+import type { CliError, Worker } from '#shared/planner/planner-types'
 import { run, toCliError } from '../lib/planner-client'
 import { toastOk } from '../lib/toasts'
 import { nextAssignment, openAttempt, type Card } from './board'
@@ -18,6 +18,8 @@ export type StepActions = {
   retry(): Promise<boolean>
   approve(): Promise<boolean>
   decide(options: { choice: string; reason: string }): Promise<boolean>
+  /** Choose who runs the step in this plan; null goes back to the workflow's. */
+  model(worker: Worker | null): Promise<boolean>
   loadBrief(): Promise<string>
 }
 
@@ -121,6 +123,23 @@ export function useStepActions(options: {
           ...(reason.trim() ? ['--reason', reason.trim()] : [])
         ],
         t('planner.drawer.chose', 'Chose {{value0}}', { value0: choice })
+      ),
+    model: (worker) =>
+      act(
+        'model',
+        [
+          'step',
+          'agent',
+          task,
+          key,
+          '--model',
+          worker?.model ?? '',
+          '--effort',
+          worker?.effort ?? ''
+        ],
+        t('planner.drawer.modelSaved', 'Changed the model of {{value0}} in this plan', {
+          value0: key
+        })
       ),
     loadBrief: async () => {
       setError(undefined)

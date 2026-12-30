@@ -16,12 +16,14 @@ import { SubmitButton } from '../ui/SubmitButton'
 import { RequestEditor } from '../ui/RequestEditor'
 import { OptionSelect } from '../agents/OptionSelect'
 import { run, toCliError } from '../lib/planner-client'
-import { useProjectField } from '../lib/use-project-field'
-import { ProjectSelect } from '../ui/ProjectSelect'
+import { usePlanProject } from '../lib/use-plan-project'
+import { neededInputs, startsAlone } from '../domain/startable'
 import { toastOk } from '../lib/toasts'
 import { ParamFields } from './ParamFields'
 import { PLANNER_ID_PATTERN } from './plan-id'
+import { PlanProjectNote } from './PlanProjectNote'
 import { useWorkflowCatalog } from './use-workflow-catalog'
+import { useWorkflowChoices } from './use-workflow-choices'
 
 export function NewTaskForm({
   open,
@@ -72,9 +74,11 @@ function NewTaskBody({
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  const projectField = useProjectField()
+  const project = usePlanProject(planId)
   const { list, entry, chosen, versionLoading } = useWorkflowCatalog({ workflowId, version })
   const workflows = list.data?.workflows ?? []
+  const startable = chosen !== undefined && startsAlone(chosen)
+  const choices = useWorkflowChoices(workflows)
 
   const idProblem = !PLANNER_ID_PATTERN.test(id)
     ? t('planner.new.idInvalid', 'Use lowercase letters, digits, dots, dashes and underscores.')
@@ -87,7 +91,7 @@ function NewTaskBody({
 
   const submit = async (): Promise<void> => {
     setTouched(true)
-    if (!chosen || idProblem || requestProblem) {
+    if (!chosen || !startable || idProblem || requestProblem) {
       return
     }
     const args = [
@@ -98,7 +102,8 @@ function NewTaskBody({
       '--plan',
       planId,
       '--workflow',
-      `${chosen.id}@${chosen.version}`
+      `${chosen.id}@${chosen.version}`,
+      ...(project === null ? ['--no-project'] : [])
     ]
     for (const [k, v] of Object.entries(params)) {
       if (v !== '') {
@@ -110,7 +115,7 @@ function NewTaskBody({
     try {
       await run([...args, '--yes'], {
         files: { 'request.md': request },
-        project: projectField.value || undefined
+        project: project ?? undefined
       })
       toastOk(t('planner.new.created', 'Created task {{value0}}', { value0: id }))
       onCreated({ planId, taskId: id })
@@ -181,18 +186,6 @@ function NewTaskBody({
             </p>
           ) : null}
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${ids}-project`}>{t('planner.project.label', 'Project')}</Label>
-          <ProjectSelect
-            id={`${ids}-project`}
-            value={projectField.value}
-            onChange={projectField.setValue}
-            onChooseFolder={projectField.chooseFolder}
-            choices={projectField.choices}
-            extra={projectField.extra}
-          />
-          {projectField.pickError ? <DialogError>{projectField.pickError}</DialogError> : null}
-        </div>
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex min-w-40 flex-col gap-1.5">
             <Label htmlFor={`${ids}-workflow`}>{t('planner.new.workflow', 'Workflow')}</Label>
@@ -201,7 +194,7 @@ function NewTaskBody({
               value={entry?.workflow.id ?? null}
               loading={list.data === undefined && list.error === undefined}
               emptyLabel={t('planner.new.noWorkflow', 'No workflow')}
-              choices={workflows.map((w) => ({ value: w.workflow.id, label: w.workflow.id }))}
+              choices={choices}
               onChange={(next) => {
                 setWorkflowId(next)
                 setVersion(null)
@@ -236,6 +229,16 @@ function NewTaskBody({
             </Badge>
           ) : null}
         </div>
+        {chosen && !startable ? (
+          <DialogError>
+            {t(
+              'planner.new.versionNeedsInputs',
+              'This version runs only inside another workflow, which gives it {{value0}}.',
+              { value0: neededInputs(chosen).join(', ') }
+            )}
+          </DialogError>
+        ) : null}
+        <PlanProjectNote project={project} />
         {list.error ? <DialogError>{list.error.message}</DialogError> : null}
         <div aria-busy={versionLoading}>
           <ParamFields params={chosen?.params ?? {}} values={params} onChange={setParams} />
@@ -243,7 +246,7 @@ function NewTaskBody({
         {failure ? <DialogError>{failure}</DialogError> : null}
         <DialogFooter>
           <DialogCancel />
-          <SubmitButton type="submit" size="sm" disabled={busy || !chosen}>
+          <SubmitButton type="submit" size="sm" disabled={busy || !startable}>
             {t('planner.new.submit', 'Create')}
           </SubmitButton>
         </DialogFooter>

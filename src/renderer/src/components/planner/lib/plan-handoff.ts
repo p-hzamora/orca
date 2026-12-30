@@ -33,7 +33,9 @@ export async function preparePlannerPlan(handoff: PlannerHandoff): Promise<void>
 
 /** Once the workspace exists: records it as the plan's coordinator workspace. */
 export async function bindPlannerPlan(handoff: PlannerHandoff, worktreeId: string): Promise<void> {
-  await run(['plan', 'bind', handoff.planId, '--workspace', worktreeId, '--yes'])
+  await run(['plan', 'bind', handoff.planId, '--workspace', worktreeId, '--yes'], {
+    project: handoff.projectFolder
+  })
   await refreshPlanBindings()
 }
 

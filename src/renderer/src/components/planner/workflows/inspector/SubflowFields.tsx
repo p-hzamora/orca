@@ -104,6 +104,7 @@ export function SubflowFields({
             node={node}
             steps={steps}
             workflows={others}
+            workflowId={draft.id}
             onChange={update}
             onDone={() => setSwapping(false)}
           />

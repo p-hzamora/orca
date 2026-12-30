@@ -14,13 +14,15 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
 import { DefaultAgentFields } from '../agents'
+import { OptionSelect } from '../agents/OptionSelect'
 import { SubmitButton } from '../ui/SubmitButton'
 import { run, toCliError } from '../lib/planner-client'
-import { useProjectField } from '../lib/use-project-field'
-import { ProjectSelect } from '../ui/ProjectSelect'
+import { attachPlan } from '../lib/plan-attach'
+import { findWorkspace } from '../lib/use-local-workspaces'
 import { toastOk } from '../lib/toasts'
 import { planAgentFlags, type PlanAgents } from './plan-agents'
 import { PLANNER_ID_PATTERN } from './plan-id'
+import { useWorkspaceOptions } from './use-workspace-options'
 
 const NO_AGENTS: PlanAgents = { coordinator: null, worker: null }
 
@@ -62,7 +64,9 @@ function NewPlanBody({
   const [hitl, setHitl] = useState(true)
   const [agents, setAgents] = useState(NO_AGENTS)
   const [touched, setTouched] = useState(false)
-  const projectField = useProjectField()
+  const { workspaces, options } = useWorkspaceOptions(null)
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null)
+  const workspace = workspaceId === null ? undefined : findWorkspace(workspaces, workspaceId)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const problem = !PLANNER_ID_PATTERN.test(id)
@@ -80,20 +84,20 @@ function NewPlanBody({
     setBusy(true)
     setFailure(null)
     try {
-      await run(
-        [
-          'plan',
-          'create',
-          id,
-          hitl ? '--hitl' : '--no-hitl',
-          ...(name !== '' ? ['--name', name] : []),
-          ...(description !== '' ? ['--description', description] : []),
-          ...planAgentFlags(NO_AGENTS, agents),
-          '--yes'
-        ],
-        { project: projectField.value || undefined }
-      )
+      await run([
+        'plan',
+        'create',
+        id,
+        hitl ? '--hitl' : '--no-hitl',
+        ...(name !== '' ? ['--name', name] : []),
+        ...(description !== '' ? ['--description', description] : []),
+        ...planAgentFlags(NO_AGENTS, agents),
+        '--yes'
+      ])
       toastOk(t('planner.newPlan.created', 'Created plan {{value0}}', { value0: id }))
+      if (workspace) {
+        await attachPlan(id, workspace)
+      }
       onCreated(id)
       onClose()
     } catch (error) {
@@ -159,16 +163,23 @@ function NewPlanBody({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${ids}-project`}>{t('planner.project.label', 'Project')}</Label>
-          <ProjectSelect
-            id={`${ids}-project`}
-            value={projectField.value}
-            onChange={projectField.setValue}
-            onChooseFolder={projectField.chooseFolder}
-            choices={projectField.choices}
-            extra={projectField.extra}
+          <Label htmlFor={`${ids}-workspace`}>
+            {t('planner.newPlan.workspace', 'Workspace (optional)')}
+          </Label>
+          <OptionSelect
+            id={`${ids}-workspace`}
+            value={workspaceId}
+            emptyLabel={t('planner.workspace.none', 'None')}
+            choices={options}
+            disabled={busy}
+            onChange={setWorkspaceId}
           />
-          {projectField.pickError ? <DialogError>{projectField.pickError}</DialogError> : null}
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'planner.newPlan.workspaceNote',
+              "Every task runs in the workspace's project. You can choose it later."
+            )}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <Checkbox
@@ -183,7 +194,7 @@ function NewPlanBody({
         <DefaultAgentFields
           {...agents}
           disabled={busy}
-          project={projectField.value || undefined}
+          project={workspace?.projectPaths[0]}
           onChange={setAgents}
         />
         {failure ? <DialogError>{failure}</DialogError> : null}

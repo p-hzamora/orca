@@ -1,10 +1,9 @@
 import { useId } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import { agentOfModel } from '#shared/planner/model-agent'
 import type { OrcaModels } from '#shared/planner/planner-channels'
 import type { Worker } from '#shared/planner/planner-types'
 import { useOrcaModels } from '../lib/use-orca-models'
-import { WorkerPicker } from './WorkerPicker'
+import { WorkerField } from './WorkerField'
 
 function AgentField({
   label,
@@ -20,30 +19,15 @@ function AgentField({
   onChange: (next: Worker | null) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const model = value?.model ?? null
-  const agent = model ? agentOfModel(models, model) : undefined
-  const projectDefault = t('planner.agents.projectDefault', 'Project default')
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className="text-sm font-medium">{label}</span>
-      <WorkerPicker
+      <WorkerField
         required={required}
-        emptyLabel={agent ? projectDefault : (model ?? projectDefault)}
-        value={{
-          worker: agent ?? null,
-          model,
-          effort: value?.effort ?? null
-        }}
-        onChange={(next) => {
-          // An agent picked without a model takes its first one: the plan stores models only.
-          const picked =
-            next.model ?? models?.agents.find((a) => a.id === next.worker)?.models[0]?.id
-          if (picked) {
-            onChange({ model: picked, effort: next.effort })
-          } else if (!next.worker) {
-            onChange(null)
-          }
-        }}
+        emptyLabel={t('planner.agents.projectDefault', 'Project default')}
+        value={value}
+        models={models}
+        onChange={onChange}
       />
     </div>
   )
