@@ -178,3 +178,34 @@ def test_a_refusal_raises_before_any_effect(
 
     assert trace == []
     assert snapshot() == before
+
+
+def test_a_ticket_survives_other_edits_until_it_is_replaced_or_dropped(
+    capsys: pytest.CaptureFixture[str], project: Path, backend: str
+) -> None:
+    """Kind: new. A task keeps the ticket it came from through a request edit and a plan
+    refresh; only `--ticket` and `--no-ticket` change it, and never once work started."""
+    make_plan(capsys, "p", {"a": "one"})
+    first = ("--ticket", "provider=jira", "--ticket", "key=PROJ-42")
+    url = ("--ticket", "url=https://jira.example.com/browse/PROJ-42")
+    stored = {
+        "provider": "jira",
+        "key": "PROJ-42",
+        "url": "https://jira.example.com/browse/PROJ-42",
+        "title": "",
+        "account": "",
+    }
+    assert "ticket" not in call(capsys, "task", "show", "a")
+
+    assert call(capsys, "task", "edit", "a", *first, *url, "--yes")["outcome"] == "edited"
+    assert call(capsys, "task", "edit", "a", *first, *url, "--yes")["outcome"] == "unchanged"
+    request = project / "again.md"
+    request.write_text("Build it again.", encoding="utf-8")
+    call(capsys, "task", "edit", "a", "--request", str(request), "--yes")
+    call(capsys, "plan", "refresh", "p", "--yes")
+
+    assert call(capsys, "task", "show", "a")["ticket"] == stored
+    assert call(capsys, "task", "list")["tasks"][0]["ticket"] == stored
+
+    call(capsys, "task", "edit", "a", "--no-ticket", "--yes")
+    assert "ticket" not in call(capsys, "task", "show", "a")

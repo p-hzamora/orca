@@ -24,6 +24,9 @@ def transitions(before: Task | None, after: Task, cause: str | None = None) -> l
                 kind="project", detail={"project": after.project.display if after.project else ""}
             )
         )
+    if before is not None and before.ticket != after.ticket:
+        linked = {"key": after.ticket.key, "url": after.ticket.url} if after.ticket else {"key": ""}
+        events.append(TaskEvent(kind="ticket", detail=linked))
     if before is not None and (
         before.request != after.request or before.workflow != after.workflow
     ):

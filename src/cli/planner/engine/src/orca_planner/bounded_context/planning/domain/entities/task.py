@@ -25,6 +25,7 @@ from orca_planner.bounded_context.planning.domain.entities.step import (
     Step,
     StepSpec,
 )
+from orca_planner.bounded_context.planning.domain.entities.ticket_ref import TicketRef
 from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
     WorkerPlacement,
 )
@@ -89,6 +90,8 @@ class Task:
     exports: dict[str, tuple[Binding, ...]] | None = None
     # The project the task runs in; None for a task created before projects were recorded.
     project: ProjectRef | None = None
+    # The tracker ticket the request comes from; its text is part of `request`.
+    ticket: TicketRef | None = None
 
     @classmethod
     def create(
@@ -99,12 +102,20 @@ class Task:
         hitl: bool,
         workflow: WorkflowPin | None = None,
         project: ProjectRef | None = None,
+        ticket: TicketRef | None = None,
     ) -> "Task":
         require_text(task_id, "Task ID")
         if not TASK_ID.fullmatch(task_id):
             raise InvalidIdentifier("Task ID", task_id)
         require_text(request, "Request")
-        return cls(id=task_id, request=request, hitl=hitl, workflow=workflow, project=project)
+        return cls(
+            id=task_id,
+            request=request,
+            hitl=hitl,
+            workflow=workflow,
+            project=project,
+            ticket=ticket,
+        )
 
     def started_reason(self) -> str | None:
         """Why the task can no longer be rebuilt, or None while nothing has been done on it.
@@ -255,6 +266,18 @@ class Task:
         if self.project == project:
             return False
         self.project = project
+        return True
+
+    def link_ticket(self, ticket: TicketRef | None) -> bool:
+        """Point an unstarted task at another ticket, or at none; False when nothing changes.
+
+        Raises:
+            TaskStarted: If the task has started.
+        """
+        self.ensure_unstarted()
+        if self.ticket == ticket:
+            return False
+        self.ticket = ticket
         return True
 
     def adopt_project(self, project: ProjectRef) -> bool:

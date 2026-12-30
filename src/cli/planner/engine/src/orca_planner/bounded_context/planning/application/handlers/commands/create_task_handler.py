@@ -18,6 +18,7 @@ from orca_planner.bounded_context.planning.domain.entities.link import Link
 from orca_planner.bounded_context.planning.domain.entities.plan import Plan, PlanIssue
 from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.task import Task
+from orca_planner.bounded_context.planning.domain.entities.ticket_ref import TicketRef
 from orca_planner.bounded_context.planning.domain.services.plan_readiness import (
     check_link_outputs,
 )
@@ -40,6 +41,7 @@ class CreateTask:
     params: Mapping[str, str] = field(default_factory=dict)
     takes: tuple[tuple[str, str], ...] = ()  # (producing task, output)
     no_project: bool = False  # record none, until the plan is bound to a workspace
+    ticket: Mapping[str, str] | None = None  # the fields of `TicketRef`
 
 
 def _invalid(issues: list[PlanIssue]) -> InvalidPlan:
@@ -101,6 +103,7 @@ class CreateTaskHandler:
             if command.task_id in plan.tasks
             else plan.with_task(command.task_id, links).imports_of(command.task_id)
         )
+        ticket = None if command.ticket is None else TicketRef.from_fields(dict(command.ticket))
         built = build_member(
             self.catalog,
             command.task_id,
@@ -110,6 +113,7 @@ class CreateTaskHandler:
             hitl=plan.hitl,
             imports=imports,
             project=None if command.no_project else self.project,
+            ticket=ticket,
         )
 
         async with self.uow.write() as repository:

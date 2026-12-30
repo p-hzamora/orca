@@ -209,7 +209,7 @@ Every task belongs to one plan, and `task show --json` and `task list --json` ca
 `orca-planner plan delete PLAN_ID` is a dry run that exits 2 (`confirmation_required`); with `--yes`
 it removes the plan, its tasks, evidence, links, pins, run records and workspace receipt. Unfinished
 or finished work, and a plan bound to a workspace, need `--force`; a claimed step is always refused.
-`orca-planner task edit TASK_ID [--request FILE] [--workflow W[@V]] [--param NAME=VALUE] --yes`
+`orca-planner task edit TASK_ID [--request FILE] [--workflow W[@V]] [--param NAME=VALUE] [--ticket NAME=VALUE | --no-ticket] --yes`
 changes a task in place until its first claim, evidence or decision (`task_started` after that,
 `plan_sealed` for a plan compiled from a file). See [docs/cli-changes.md](docs/cli-changes.md).
 

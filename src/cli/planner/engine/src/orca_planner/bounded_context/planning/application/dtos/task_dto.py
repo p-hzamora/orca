@@ -10,6 +10,7 @@ from orca_planner.bounded_context.planning.application.dtos.step_dto import (
 )
 from orca_planner.bounded_context.planning.domain.entities.project_ref import ProjectRef
 from orca_planner.bounded_context.planning.domain.entities.task import Task
+from orca_planner.bounded_context.planning.domain.entities.ticket_ref import TicketRef
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,23 @@ class GateDto:
         if self.kind == "approval":
             return ("approved", "rejected") if "rejected" in self.branches else ("approved",)
         return tuple(self.branches)
+
+
+@dataclass(frozen=True)
+class TicketDto:
+    """The tracker ticket a task comes from."""
+
+    provider: str
+    key: str
+    url: str
+    title: str
+    account: str
+
+    @classmethod
+    def of(cls, ticket: TicketRef | None) -> Self | None:
+        if ticket is None:
+            return None
+        return cls(ticket.provider, ticket.key, ticket.url, ticket.title, ticket.account)
 
 
 @dataclass(frozen=True)
@@ -65,6 +83,7 @@ class TaskDto:
     # The project directory the task runs in; None for a task that predates projects.
     project: str | None = None
     project_key: str | None = None
+    ticket: TicketDto | None = None
 
     def to_project_ref(self) -> ProjectRef | None:
         if self.project is None or self.project_key is None:
@@ -131,6 +150,7 @@ class TaskDto:
             finished=task.finished,
             project=task.project.display if task.project else None,
             project_key=task.project.key if task.project else None,
+            ticket=TicketDto.of(task.ticket),
         )
 
 
@@ -149,6 +169,7 @@ class TaskSummaryDto:
     ready: tuple[str, ...]
     waiting: tuple[str, ...]
     project: str | None = None
+    ticket: TicketDto | None = None
 
     @classmethod
     def from_task(cls, task: Task, *, plan_id: str | None) -> Self:
@@ -164,6 +185,7 @@ class TaskSummaryDto:
             task.ready,
             task.waiting,
             task.project.display if task.project else None,
+            TicketDto.of(task.ticket),
         )
 
 
