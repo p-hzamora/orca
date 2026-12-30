@@ -5,13 +5,14 @@ export type PlannerPageLocation = {
   planId?: string | null
   /** The opened task; absent while the plan's tasks are shown. */
   taskId?: string | null
-  /** The `id@version` to show on the Workflows tab. */
+  /** The `id` or `id@version` open on the Workflows tab; absent while its list is shown. */
   workflow?: string
 }
 
 export function plannerHistoryKey(location: PlannerPageLocation): string {
-  const { tab, planId, taskId } = location
-  return `view:planner-page:${JSON.stringify([tab, planId, taskId ?? null])}`
+  const { tab, planId, taskId, workflow } = location
+  const opened = tab === 'workflows' ? workflow : undefined
+  return `view:planner-page:${JSON.stringify([tab, planId, taskId ?? null, opened ?? null])}`
 }
 
 export type PlannerHistoryEntry = {

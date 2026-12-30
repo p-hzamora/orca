@@ -1,35 +1,72 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useAppStore } from '@/store/index'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { StepDefinitionEntry, WorkflowShow } from '#shared/planner/planner-types'
+import { confirmDiscardPlannerChanges } from '../../lib/unsaved-changes'
 import { useCli } from '../../lib/use-cli'
-import { PlannerPanelEmpty } from '../../ui/PlannerPanelEmpty'
 import type { Fresh } from '../model/editor-init'
 import { WorkflowEditor, type WorkflowEditorProps } from './WorkflowEditor'
+import { WorkflowTable } from './WorkflowTable'
 
 type Listing = { workflows: WorkflowShow[] }
 
+/** The list while `ref` is undefined, a saved workflow (`ID` or `ID@VERSION`), or one being drawn. */
+type Screen = { kind: 'saved'; ref: string | undefined } | { kind: 'new'; draft: Fresh }
+
+/** What the tab shows. A saved workflow is kept in the page's location, so Back leads to the list. */
+function useWorkflowScreen(): {
+  screen: Screen
+  open: (ref: string | undefined) => void
+  draw: (draft: Fresh) => void
+} {
+  const { tab, workflow } = useAppStoreKey('plannerLocation')
+  const [screen, setScreen] = useState<Screen>({ kind: 'saved', ref: workflow })
+  // The location this tab last asked for or accepted; any other one came from Back or Forward.
+  const settled = useRef(workflow)
+  useEffect(() => {
+    const before = settled.current
+    // The page itself asks about a move to another tab.
+    if (tab !== 'workflows' || workflow === before) {
+      return
+    }
+    settled.current = workflow
+    void confirmDiscardPlannerChanges().then((leave) => {
+      if (leave) {
+        setScreen({ kind: 'saved', ref: workflow })
+      } else {
+        settled.current = before
+        appStoreActions.visitPlanner({ workflow: before })
+      }
+    })
+  }, [tab, workflow])
+
+  const open = (ref: string | undefined): void => {
+    settled.current = ref
+    setScreen({ kind: 'saved', ref })
+    appStoreActions.visitPlanner({ workflow: ref })
+  }
+  return { screen, open, draw: (draft) => setScreen({ kind: 'new', draft }) }
+}
+
+/** The list of workflows, or the editor of the one opened from it. */
 export function WorkflowsPage({
   renderStepEditor
 }: Pick<WorkflowEditorProps, 'renderStepEditor'>): React.JSX.Element {
   const t = useTranslate()
   const list = useCli<Listing>(['workflow', 'list'])
   const steps = useCli<{ steps: StepDefinitionEntry[] }>(['step-definition', 'list'])
-  // Set when a task sent the reader here to see its workflow.
-  const [asked] = useState(() => useAppStore.getState().plannerLocation.workflow?.split('@'))
-  const [picked, setPicked] = useState<string | null>(asked?.[0] ?? null)
-  const [version, setVersion] = useState<number | null>(asked?.[1] ? Number(asked[1]) : null)
-  const [fresh, setFresh] = useState<Fresh | null>(null)
+  const { screen, open, draw } = useWorkflowScreen()
   const [naming, setNaming] = useState(false)
   const allWorkflows = list.data?.workflows ?? []
-  const ids = allWorkflows.map((w) => w.workflow.id)
-  const current = fresh?.id ?? picked ?? ids[0] ?? null
-  const show = useCli<WorkflowShow>(
-    current && !fresh
-      ? ['workflow', 'show', version !== null ? `${current}@${version}` : current]
-      : null
-  )
+  const fresh = screen.kind === 'new' ? screen.draft : null
+  const opened = screen.kind === 'saved' ? screen.ref : undefined
+  const show = useCli<WorkflowShow>(opened ? ['workflow', 'show', opened] : null)
+  const create = (id: string, scope: Fresh['scope']): void => {
+    setNaming(false)
+    draw({ id, scope })
+  }
 
   if (list.error && !list.data) {
     return (
@@ -44,19 +81,18 @@ export function WorkflowsPage({
       </div>
     )
   }
-  if (list.data && !ids.length && !fresh && !naming) {
+  const current = fresh?.id ?? opened?.split('@')[0] ?? null
+  if (current === null) {
     return (
-      <div className="flex flex-1 flex-col">
-        <PlannerPanelEmpty
-          title={t('planner.workflows.emptyTitle', 'No workflows yet')}
-          body={t('planner.workflows.emptyBody', 'Reusable workflows appear here.')}
-        />
-        <div className="flex justify-center pb-6">
-          <Button size="toolbar" onClick={() => setNaming(true)}>
-            {t('planner.workflows.newWorkflow', '+ New workflow…')}
-          </Button>
-        </div>
-      </div>
+      <WorkflowTable
+        workflows={allWorkflows}
+        loading={list.loading && !list.data}
+        naming={naming}
+        onNaming={setNaming}
+        onCreate={create}
+        onOpen={open}
+        refetch={list.refetch}
+      />
     )
   }
 
@@ -75,7 +111,7 @@ export function WorkflowsPage({
       fresh={fresh}
       current={current}
       naming={naming}
-      ids={ids}
+      ids={allWorkflows.map((w) => w.workflow.id)}
       allWorkflows={allWorkflows}
       allSteps={steps.data?.steps ?? []}
       refetchList={list.refetch}
@@ -83,28 +119,20 @@ export function WorkflowsPage({
       refetchSteps={steps.refetch}
       renderStepEditor={renderStepEditor}
       onCancelNaming={() => setNaming(false)}
-      onCreate={(id, scope) => {
-        setNaming(false)
-        setFresh({ id, scope })
-      }}
+      onCreate={create}
       onSwitch={(id, at) => {
-        setFresh(null)
-        setVersion(at ?? null)
         if (id === '+new') {
           setNaming(true)
-          return
+        } else {
+          open(at === undefined ? id : `${id}@${at}`)
         }
-        setPicked(id)
       }}
-      onPickVersion={setVersion}
-      onSaved={(id) => {
-        setFresh(null)
-        setPicked(id)
-        setVersion(null)
-      }}
-      onDeleted={() => {
-        setPicked(null)
-        setVersion(null)
+      onPickVersion={(at) => open(`${current}@${at}`)}
+      onSaved={open}
+      onDeleted={() => open(undefined)}
+      onBack={() => {
+        setNaming(false)
+        open(undefined)
       }}
     />
   )
