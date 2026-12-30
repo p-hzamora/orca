@@ -3,7 +3,7 @@ title: Planner
 description: Turn on the experimental Planner page to write workflows, create and run plans, follow their tasks and approve their steps.
 ---
 
-The Planner page is the desktop screen for [`orca planner`](/docs/cli/planner). Both use the planner engine that comes with Orca and the same plans. The page has Workflows, Steps and Planner tabs, and shows the engine version and where the plans are stored.
+The Planner page is the desktop screen for [`orca planner`](/docs/cli/planner). Both use the planner engine that comes with Orca and the same plans. The page has Workflows, Steps and Planner tabs.
 
 ## Plans, tasks and steps
 
@@ -22,12 +22,12 @@ The page says "The planner engine is missing" or "The planner engine did not sta
 
 ## Plan store
 
-The **Plan store** bar at the top of the Planner tab shows **Location**, the folder that holds every plan, and **Source**: _Default_ (the `planner` folder of Orca's data directory), _Chosen in Orca_, or _Set by the environment_.
+**Settings > Planner** shows the **Plan folder**, which holds every plan. It appears once Planner is turned on; the gear in the header of the Planner page opens it too. The default is the `planner` folder of Orca's data directory.
 
-- **Change...** opens a folder picker. The page then lists the plans of the new folder. Nothing is moved or deleted in either folder. Your workflows and steps stay in the default folder, so they still show. The terminal `orca planner` follows the same choice, so a plan made from the CLI in any folder shows on the page.
+- **Change...** opens a folder picker. The Planner page then lists the plans of the new folder. Nothing is moved or deleted in either folder. Your workflows and steps stay in the default folder, so they still show. The terminal `orca planner` follows the same choice, so a plan made from the CLI in any folder shows on the page.
 - **Reset to default** goes back to the default folder.
-- If `ORCA_PLANNER_STORE` or `ORCA_PLANNER_HOME` is set when Orca starts, the path is read-only and the bar says so.
-- **Import plans...** brings in the old plans of a project. Choose the project folder (or its `.orca-planner`); the dialog shows how many plans are new, how many are already in the store, and any clash (same ID, different content, with both projects named). **Import** copies; **Import the rest, skip clashes** copies all but the clashes. The source folder is only read. Importing again changes nothing. A dismissible hint offers this once.
+- If `ORCA_PLANNER_STORE` or `ORCA_PLANNER_HOME` is set when Orca starts, the path is read-only and the row says so.
+- **Import plans** brings in the old plans of a project. Choose the project folder (or its `.orca-planner`); the dialog shows how many plans are new, how many are already in the store, and any clash (same ID, different content, with both projects named). **Import** copies; **Import the rest, skip clashes** copies all but the clashes. The source folder is only read. Importing again changes nothing.
 
 Try it by hand with a throwaway store (the same commands the dialog runs):
 
@@ -87,7 +87,7 @@ In the step drawer you can:
 
 Plan and task actions:
 
-- **Edit task**: change the request of a task that has not started. Orca asks for confirmation, then runs `orca-planner task edit`, so the task keeps its ID and nothing is deleted and recreated. If the CLI refuses (work has started on the task, or its plan is compiled), the dialog shows the CLI's message as returned, and Edit task stays disabled with that reason.
+- **Edit task**: change the request of a task that has not started, from inside the task or by right-clicking it on the plan (board or graph). Orca asks for confirmation, then runs `orca-planner task edit`, so the task keeps its ID and nothing is deleted and recreated. If the CLI refuses (work has started on the task, or its plan is compiled), the dialog shows the CLI's message as returned, and Edit task stays disabled with that reason.
 - **Edit plan**: change an open plan's **Name**, **Description**, **Human in the loop** and default agents from the plan header. Orca runs `orca-planner plan edit` with only the fields you changed, so the plan keeps its ID and a field you leave alone is untouched; clearing a field saves it empty. Saving with no change closes the dialog without running anything. The header and the plan picker refresh after a save.
   - A plan built from a plan file (compiled) is sealed: the header has no **Edit plan** button and marks the plan **sealed**. Its tasks and links are fixed.
   - Once a task has started (a step claimed, delivered or decided), **Human in the loop** is locked with the reason "Human in the loop cannot change once a task has started."; name and description stay editable.
@@ -111,7 +111,12 @@ orca planner --store /tmp/demo-store task list
 
 ## Workflows tab
 
-The Workflows tab is a canvas editor for reusable workflows. Pick a workflow from the toolbar and a version from its version menu (**Versions** lists every saved version; picking one opens `ID@VERSION`).
+The Workflows tab opens on a table of every workflow, with the workflows that run it, the tasks made from it, its store and its latest version. Search it, or click a column to sort.
+
+- **Open**: click a workflow. The arrow at the start of the toolbar, or Back, returns to the table.
+- **Delete several**: check the workflows (Shift-click checks a range) and click **Delete**. The dialog lists what is deleted and what is kept because another workflow runs it. **Add the ... that run them** chooses those as well. Every version is deleted; tasks keep their own copy.
+
+An open workflow is a canvas editor. Pick a version from its version menu (**Versions** lists every saved version; picking one opens `ID@VERSION`).
 
 - **Grid**: the canvas has a faint two-line grid (fine lines every 20px, stronger ones every 100px) that follows the light and dark theme. The plan graph uses the same grid. It is not printed or exported.
 - **Library**: **This workflow** lists the steps of the open workflow; click one to select its node, or its pencil to edit the step. **Shared**, **Roles** and **Workflows** hold what any workflow can use: click an entry to add it; a workflow becomes a sub-workflow node, a role becomes a role node.
@@ -123,7 +128,8 @@ The Workflows tab is a canvas editor for reusable workflows. Pick a workflow fro
 - **Fold**, **align and snap**, and the **Legend** help with large graphs.
 - **Validate** runs `orca-planner workflow validate` on the draft and shows the result in a toast. **Save** changes the version you have open. When several workflows run it as a sub-workflow, Save asks where the change applies: every workflow, one of them on its own copy, or none of them, as a new version. **Save as new version**, in the menu next to it, keeps that version, with the steps only this workflow uses, and writes the next one. **Delete** removes every version, or only the one you have open. When other workflows run it, the dialog lists them, and the ones that run those in turn, with an **Open** button for each; take it out of them or delete them first. Tasks made from it never block the delete, because they keep their own copy.
 
-- **Group selection**: right-drag a box (or Shift-click) to pick connected steps, then right-click a picked step or the frame over the picks, or use the **Group selection** button. The dialog names the new workflow and its store; the steps move into it and one sub-workflow node takes their place. A selection that cannot become one node says why.
+- **Canvas tools**: the floating bar at the bottom of the canvas. **Move** (M) drags the view and never moves a step; **Select** (S) moves steps and picks several with a box. The bar also has Group selection, undo and redo, the layout direction, the Start/End text direction, zoom and fit. Orca remembers the tool.
+- **Group selection**: pick connected steps with a box (**Select**, or right-drag with either tool) or Shift-click, then right-click a picked step or the frame over the picks, or use **Group selection** in the floating bar. The dialog names the new workflow and its store; the steps move into it and one sub-workflow node takes their place. A selection that cannot become one node says why.
 - **Import from image**: choose, drop or paste a diagram image (PNG, JPEG, WEBP, GIF or SVG, up to 5 MB). An Orca worker reads it; name the new workflow and **Create draft** saves it as a draft with placeholder steps.
 - **Share**: save or copy the diagram as SVG or PNG (2x, 4x or 8x), or print it to PDF. The SVG has the same structure as the standalone GUI's export.
 - **Saved layouts**: node positions, hand-shaped edges and the fold are remembered per workflow across reloads.

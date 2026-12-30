@@ -1,10 +1,11 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Terminal } from 'lucide-react'
+import { Settings, Terminal } from 'lucide-react'
 import { RailPage } from '@/components/rail-page/RailPage'
 import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useTranslate } from '@/i18n/use-translate'
+import { usePlannerInfo } from '@/lib/planner/use-planner-info'
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { registerWindowCloseGuard } from '@/app-shell/shutdown/window-close-request-coordinator'
@@ -13,13 +14,7 @@ import { InstallEmptyState, type PlannerPathsDraft } from './InstallEmptyState'
 import { useDevMode } from './lib/dev-mode'
 import { hydrateSettingsCache } from './lib/settings-cache'
 import { onPlannerLanding, takePlannerLanding } from './lib/planner-landing'
-import { useStoreImport } from './lib/store-import'
-import { useImportHint } from './lib/use-import-hint'
-import { useStoreFolder } from './lib/use-store-folder'
-import { ImportStoreDialog } from './ui/ImportStoreDialog'
-import { StoreBar } from './ui/StoreBar'
 import { PLANNER_TABS, type PlannerTabId } from './planner-tabs'
-import { usePlannerInfo } from './usePlannerInfo'
 import { confirmDiscardPlannerChanges, guardPlannerLeave } from './lib/unsaved-changes'
 import { DiscardChangesDialog } from './workflows/ui/DiscardChangesDialog'
 
@@ -88,11 +83,6 @@ export default function PlannerPage(): React.JSX.Element {
     refetch()
   }
 
-  const storeImport = useStoreImport(refetch)
-  const { storeBusy, storeError, changeStore, resetStore } = useStoreFolder(refetch)
-  const [importOpen, setImportOpen] = useState(false)
-  const storePath = info?.storePath ?? null
-  const { showHint, dismissHint, setImported } = useImportHint(storePath, ready)
   return (
     <RailPage as="main" aria-label={t('planner.title', 'Planner')}>
       <Tabs
@@ -127,16 +117,33 @@ export default function PlannerPage(): React.JSX.Element {
             ) : undefined
           }
           actions={
-            <Button
-              type="button"
-              variant={dev.on ? 'secondary' : 'ghost'}
-              size="toolbar"
-              aria-pressed={dev.on}
-              onClick={dev.toggle}
-            >
-              <Terminal className="size-3.5" aria-hidden />
-              {t('planner.devLog.toggle', 'Developer log')}
-            </Button>
+            <>
+              <Button
+                type="button"
+                variant={dev.on ? 'secondary' : 'ghost'}
+                size="toolbar"
+                aria-pressed={dev.on}
+                onClick={dev.toggle}
+              >
+                <Terminal className="size-3.5" aria-hidden />
+                {t('planner.devLog.toggle', 'Developer log')}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-toolbar"
+                aria-label={t('planner.settings.open', 'Planner settings')}
+                title={t('planner.settings.open', 'Planner settings')}
+                onClick={() =>
+                  guardPlannerLeave(() => {
+                    appStoreActions.openSettingsTarget({ pane: 'planner', repoId: null })
+                    appStoreActions.openSettingsPage()
+                  })
+                }
+              >
+                <Settings aria-hidden />
+              </Button>
+            </>
           }
         />
         {loading && info === undefined ? (
@@ -174,49 +181,15 @@ export default function PlannerPage(): React.JSX.Element {
             onSave={savePaths}
           />
         ) : (
-          <>
-            <StoreBar
-              storePath={storePath}
-              storeOrigin={info?.storeOrigin ?? 'default'}
-              busy={storeBusy}
-              onChange={changeStore}
-              onReset={resetStore}
-              onImport={() => {
-                storeImport.reset()
-                setImportOpen(true)
-              }}
-              error={storeError}
-            />
-            {showHint ? (
-              <aside className="flex items-center gap-2 border-b border-border px-(--rail-page-gutter) py-1.5 text-xs text-muted-foreground">
-                <p className="min-w-0 flex-1">
-                  {t('planner.store.hint', 'Plans from an older project folder can be imported.')}
-                </p>
-                <Button type="button" variant="ghost" size="toolbar" onClick={dismissHint}>
-                  {t('planner.store.hintDismiss', 'Dismiss import hint')}
-                </Button>
-              </aside>
-            ) : null}
-            {PLANNER_TABS.map(({ id, Panel }) => (
-              <TabsContent key={id} value={id} className="flex min-h-0 flex-col">
-                <Suspense fallback={null}>
-                  <Panel key={storePath ?? ''} />
-                </Suspense>
-              </TabsContent>
-            ))}
-          </>
+          PLANNER_TABS.map(({ id, Panel }) => (
+            <TabsContent key={id} value={id} className="flex min-h-0 flex-col">
+              <Suspense fallback={null}>
+                <Panel key={info?.storePath ?? ''} />
+              </Suspense>
+            </TabsContent>
+          ))
         )}
       </Tabs>
-      <ImportStoreDialog
-        open={importOpen}
-        onOpenChange={setImportOpen}
-        state={storeImport.state}
-        onChoose={() => void storeImport.choose()}
-        onApply={(skipClashes) => {
-          setImported(true)
-          void storeImport.apply(skipClashes)
-        }}
-      />
       {dev.on ? <DevLog /> : null}
       <DiscardChangesDialog />
     </RailPage>

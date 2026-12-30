@@ -53,10 +53,8 @@ export type PlannerSettings = {
   cliPath: string
   /** Legacy; read only by migration code, never sent by the renderer. */
   projectFolder: string | null
-  /** Absolute path chosen on the page; null = default. */
+  /** Absolute path chosen in Settings; null = default. */
   storeFolder: string | null
-  /** Store paths whose import hint the user dismissed. */
-  importDismissed: string[]
   devMode: boolean
   executeModels: ExecuteModels | null
 }

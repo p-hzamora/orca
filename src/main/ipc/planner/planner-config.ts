@@ -17,7 +17,6 @@ const DEFAULT_SETTINGS: PlannerSettings = {
   cliPath: DEFAULT_PLANNER_CLI_PATH,
   projectFolder: null,
   storeFolder: null,
-  importDismissed: [],
   devMode: false,
   executeModels: null
 }
@@ -40,9 +39,6 @@ function normalize(raw: unknown): PlannerSettings {
         : null,
     storeFolder:
       typeof v.storeFolder === 'string' && path.isAbsolute(v.storeFolder) ? v.storeFolder : null,
-    importDismissed: Array.isArray(v.importDismissed)
-      ? v.importDismissed.filter((p): p is string => typeof p === 'string')
-      : [],
     devMode: v.devMode === true,
     executeModels: parseExecuteModels(v.executeModels)
   }

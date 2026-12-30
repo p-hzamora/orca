@@ -1,8 +1,7 @@
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import type { CliError } from '#shared/planner/planner-types'
-import { toastOk } from './toasts'
-import { confirmDiscardPlannerChanges } from './unsaved-changes'
 
 /** Null on success, else the failure text. */
 async function writeStoreFolder(storeFolder: string | null): Promise<string | null> {
@@ -14,7 +13,7 @@ async function writeStoreFolder(storeFolder: string | null): Promise<string | nu
   }
 }
 
-/** Changes the folder plans are kept in, asking first about unsaved changes. */
+/** Changes the folder plans are kept in. The Planner page, which asks about unsaved changes, is closed by now. */
 export function useStoreFolder(refetch: () => void): {
   storeBusy: boolean
   storeError: CliError | undefined
@@ -30,7 +29,7 @@ export function useStoreFolder(refetch: () => void): {
     const failure = await writeStoreFolder(storeFolder)
     if (failure === null) {
       refetch()
-      toastOk(t('planner.store.changed', 'Plan store changed'))
+      toast.success(t('planner.store.changed', 'Plan folder changed'))
     } else {
       setStoreError({ code: 'bridge_error', message: failure })
     }
@@ -38,9 +37,6 @@ export function useStoreFolder(refetch: () => void): {
   }
 
   const changeStore = async (): Promise<void> => {
-    if (!(await confirmDiscardPlannerChanges())) {
-      return
-    }
     try {
       const picked = await window.api.planner.pickFolder()
       if (picked !== null) {
@@ -51,11 +47,7 @@ export function useStoreFolder(refetch: () => void): {
     }
   }
 
-  const resetStore = async (): Promise<void> => {
-    if (await confirmDiscardPlannerChanges()) {
-      await saveStore(null)
-    }
-  }
+  const resetStore = (): Promise<void> => saveStore(null)
 
   return { storeBusy, storeError, changeStore, resetStore }
 }

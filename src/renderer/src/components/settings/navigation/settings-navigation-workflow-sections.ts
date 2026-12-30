@@ -15,12 +15,14 @@ import {
   getSkillsButtonSettingsSearchEntries
 } from '@/components/settings/skills/sharing/share-skills-settings-search'
 import { getTasksPaneSearchEntries } from '@/components/settings/tasks/tasks-search'
+import { getPlannerSettingsSearchEntries } from '@/components/settings/planner/planner-settings-search'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsNavSection } from '@/components/settings/navigation/settings-navigation-types'
 import {
   BookOpen,
   CalendarClock,
+  ChartGantt,
   Files,
   History,
   GitBranch,
@@ -39,6 +41,7 @@ export function buildWorkflowSettingsSections(
     isWebClient,
     floatingWorkspaceInSettings,
     skillsPageAvailable,
+    plannerEnabled,
     showLocalBrowserSettings
   }: SettingsNavigationBuildOptions,
   terminalPaneSearchEntries: SettingsNavSection['searchEntries'],
@@ -57,6 +60,18 @@ export function buildWorkflowSettingsSections(
       searchEntries: getAutomationsSettingsSearchEntries(),
       group: 'workflows'
     },
+    ...(plannerEnabled && showDesktopOnlySettings
+      ? [
+          {
+            id: 'planner',
+            title: t('planner.title', 'Planner'),
+            description: t('planner.settings.description', 'Choose where plans are kept.'),
+            icon: ChartGantt,
+            searchEntries: getPlannerSettingsSearchEntries(),
+            group: 'workflows' as const
+          }
+        ]
+      : []),
     {
       id: 'artifacts',
       title: t('auto.hooks.useSettingsNavigationMetadata.artifactsTitle', 'Artifacts'),

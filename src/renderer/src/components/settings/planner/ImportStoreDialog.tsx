@@ -9,9 +9,9 @@ import {
 } from '@/components/ui/dialog'
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { useTranslate } from '@/i18n/use-translate'
+import { basename } from '@/lib/path'
 import type { StoreImportResult } from '#shared/planner/planner-channels'
-import type { StoreImportState } from '../lib/store-import'
-import { projectLabel } from '../lib/project-label'
+import type { StoreImportState } from './store-import'
 
 function Counts({ result }: { result: StoreImportResult }): React.JSX.Element {
   const t = useTranslate()
@@ -37,10 +37,8 @@ function Counts({ result }: { result: StoreImportResult }): React.JSX.Element {
                   '{{id}}: {{sourceProject}} and {{existingProject}}',
                   {
                     id: clash.id,
-                    sourceProject: clash.sourceProject ? projectLabel(clash.sourceProject) : '-',
-                    existingProject: clash.existingProject
-                      ? projectLabel(clash.existingProject)
-                      : '-'
+                    sourceProject: clash.sourceProject ? basename(clash.sourceProject) : '-',
+                    existingProject: clash.existingProject ? basename(clash.existingProject) : '-'
                   }
                 )}
               </li>

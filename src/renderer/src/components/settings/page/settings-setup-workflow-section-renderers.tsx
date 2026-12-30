@@ -7,6 +7,7 @@ import { getGeneralSubPageTitle } from '../general/general-sub-pages'
 import { GeneralPane } from '../general/GeneralPane'
 import { IntegrationsHostBadge, IntegrationsPane } from '../integrations/IntegrationsPane'
 import { MobileSettingsPane } from '../mobile/MobileSettingsPane'
+import { PlannerSettingsPane } from '../planner/PlannerSettingsPane'
 import { OrcaAccountSettingsPane } from '../accounts/orca/OrcaAccountSettingsPane'
 import { OrcaAccountOptionalBadge } from '../accounts/orca/OrcaAccountOptionalBadge'
 import { ServerOrcaAccountPane } from '../accounts/orca/ServerOrcaAccountPane'
@@ -220,6 +221,23 @@ export function renderAutomationsSettingsSection(
       ) : null}
     </SettingsSection>
   )
+}
+
+export function renderPlannerSettingsSection(
+  context: SettingsRenderContext,
+  t: Translate = translate
+): React.JSX.Element | null {
+  const { model, navigation, view } = context
+  return model.showDesktopOnlySettings && model.settings.experimentalPlanner === true ? (
+    <SettingsSection
+      id="planner"
+      title={t('planner.title', 'Planner')}
+      description={t('planner.settings.description', 'Choose where plans are kept.')}
+      searchEntries={navigation.getSectionSearchEntries('planner')}
+    >
+      {view.isSectionMounted('planner') ? <PlannerSettingsPane /> : null}
+    </SettingsSection>
+  ) : null
 }
 
 export function renderArtifactsSettingsSection(

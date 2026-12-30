@@ -119,17 +119,17 @@ The engine (`src/cli/planner/engine`, Python) resolves the plan store in `CliSta
 
 The page reads the Orca-wide store and never a project folder. `PlannerSettings.projectFolder` is legacy: nothing reads it. Pieces:
 
-- `PlannerSettings.storeFolder` (userData `planner/settings.json`, absolute single-line path or `null`) and `importDismissed`. `plannerHomeEnv` resolves the store root as `ORCA_PLANNER_STORE`, then `ORCA_PLANNER_HOME`, then `storeFolder`, then `<userData>/planner`, so GUI and terminal runs agree. With `storeFolder` it also sets `ORCA_PLANNER_WORKFLOW_HOME` to the default home, so the workflow store does not move with the plans. `PlannerInfo.storeOrigin` (`env`, `setting`, `default`) drives the read-only state of `ui/StoreBar.tsx`. `PlannerPage` keys the panel by `storePath` so a change reloads the plans.
+- `PlannerSettings.storeFolder` (userData `planner/settings.json`, absolute single-line path or `null`). `plannerHomeEnv` resolves the store root as `ORCA_PLANNER_STORE`, then `ORCA_PLANNER_HOME`, then `storeFolder`, then `<userData>/planner`, so GUI and terminal runs agree. With `storeFolder` it also sets `ORCA_PLANNER_WORKFLOW_HOME` to the default home, so the workflow store does not move with the plans. `PlannerInfo.storeOrigin` (`env`, `setting`, `default`) drives the read-only state of `PlannerSettingsPane.tsx` (Settings > Planner). `PlannerPage` keys the panel by `storePath` so a change reloads the plans.
 - `planner:run` takes an optional `project`, passed as `--project` together with the page's own store, so tasks and plans record it and a project `[storage]` cannot hide them from the page. The spawn `cwd` is never a project folder: a project `.orca-planner/config.toml` `[storage]` would outrank the Orca-wide store.
 - `planner:store-import` (`planner-store.ts`) runs `store import --from P` (preview), `--yes` (apply) and `--yes --skip-clashes`. `P` comes from the native `planner:pick-folder` dialog kept in main, never from renderer text. `store` stays out of the `planner:run` allow-list.
 - `catalog(project?)`, `orca.models(project?)`, `orca.readConfig/saveConfig(.., project?)` and link-mode path checks use the task's project. `planner-bindings.ts` reads receipts from `<store root>/workspaces` and returns each `project`. The handoff prompt no longer passes `--store`; agent terminals inherit `ORCA_PLANNER_CENTRAL` and `ORCA_PLANNER_HOME`.
-- Renderer: `ui/StoreBar`, `ui/ImportStoreDialog`, `ui/ProjectSelect`, `ui/PlannerProjectBadge`; `lib/use-project-choices.ts` (local repos and folder workspaces only, `isLocal`), `lib/store-import.ts`. No git calls: a project is a path.
+- Renderer: `components/settings/planner` (`PlannerSettingsPane`, `ImportStoreDialog`, `store-import.ts`), which never imports the planner; `ui/PlannerProjectBadge`. No git calls: a project is a path.
 - Remote hosts: the planner runs only on the local machine, so remote repositories are not project choices and the handoff keeps its remote-disabled reason.
 
 Check the UI pieces with fixtures (headless, no Electron window) and the shared and main logic with tests:
 
 ```bash
-ORCA_FIXTURES_BROWSER=/usr/bin/chromium pnpm fixtures:shot planner/ui/StoreBar planner/ui/ProjectSelect planner/ui/ImportStoreDialog
+ORCA_FIXTURES_BROWSER=/usr/bin/chromium pnpm fixtures:shot settings/planner/PlannerSettingsPane settings/planner/ImportStoreDialog
 pnpm test src/shared/planner/cli-allow-list.test.ts src/main/ipc/planner/planner-link-mode.test.ts src/renderer/src/lib/work-items/planner-handoff-prompt.test.ts --maxWorkers=2
 pnpm check:import-boundaries
 ```

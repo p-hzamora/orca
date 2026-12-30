@@ -37781,7 +37781,9 @@
         "nodeHelp": "Press enter or space to select a node. You can then use the arrow keys to move the node around. Press delete to remove it and escape to cancel.",
         "nodeHelpNoKeys": "Press enter or space to select a node. Press delete to remove it and escape to cancel.",
         "zoomIn": "Zoom in",
-        "zoomOut": "Zoom out"
+        "zoomOut": "Zoom out",
+        "tools": "Canvas tools",
+        "selectTool": "Select and move steps"
       },
       "checking": "checking…",
       "delete": {
@@ -37819,10 +37821,8 @@
         "segmentTitle": "Drag to move this part of the line {{value0}}",
         "upDown": "up or down"
       },
-      "endText": "Start/End text",
       "freshName": "{{value0}} (new)",
       "hideProblems": "Hide problems",
-      "history": "History",
       "horizontal": "Horizontal layout",
       "inspector": {
         "addParam": "Add str parameter",
@@ -37924,7 +37924,6 @@
         "planModel": "The plan's default",
         "modelHint": "Who runs this step in this workflow. A plan can pick another model until the step starts."
       },
-      "layout": "Layout",
       "legend": {
         "branch": "Branch",
         "branchMeaning": "Yes / no path out of a gate",
@@ -38027,15 +38026,11 @@
       "problems": "Problems",
       "promptSaved": "Saved the prompt of {{value0}}",
       "redo": "Redo",
-      "redoTitle": "Redo (Ctrl+Y or Ctrl+Shift+Z)",
       "save": "Save",
       "saved": "Saved {{value0}}",
-      "textAcross": "Horizontal text",
-      "textUp": "Vertical text",
       "title": "Workflows",
       "toggleProblems": "Show or hide the problems",
       "undo": "Undo",
-      "undoTitle": "Undo (Ctrl+Z)",
       "unsaved": "unsaved",
       "valid": "{{value0}} is valid",
       "validBadge": "valid",
@@ -38083,7 +38078,7 @@
         "done": "Created workflow {{value0}}",
         "orphan": "Delete it from the Workflows list, then try again.",
         "button": "Group selection",
-        "pickFirst": "Pick steps first: right-drag a box on the canvas, or Shift-click them."
+        "pickFirst": "Pick steps first: drag a box with the Select tool, or Shift-click them."
       },
       "import": {
         "notImage": "Choose a PNG, JPEG, WEBP, GIF or SVG image.",
@@ -38131,7 +38126,46 @@
       "savedCopy": "Saved as {{value0}}, used only by {{value1}}",
       "shared": {
         "body": "{{value0}} is used inside {{value1}} workflows."
-      }
+      },
+      "bulk": {
+        "deleted_one": "Deleted {{count}} workflow",
+        "deleted_other": "Deleted {{count}} workflows",
+        "title_one": "Delete {{count}} workflow?",
+        "title_other": "Delete {{count}} workflows?",
+        "description": "Every version is deleted. This cannot be undone.",
+        "checking": "Checking what uses them…",
+        "removed": "Deleted",
+        "tasks_one": "{{count}} task was made from them. It keeps its own copy, so nothing changes for it.",
+        "tasks_other": "{{count}} tasks were made from them. They keep their own copy, so nothing changes for them.",
+        "held": "Kept, because other workflows run them",
+        "usedBy": "Used by {{value0}}",
+        "addUsers_one": "Add the one that runs them",
+        "addUsers_other": "Add the {{count}} that run them",
+        "progress": "Deleting {{value0}} of {{value1}}…",
+        "confirm_one": "Delete {{count}} workflow",
+        "confirm_other": "Delete {{count}} workflows"
+      },
+      "table": {
+        "search": "Search workflows",
+        "searchPlaceholder": "Search workflows…",
+        "selected": "{{value0}} selected",
+        "delete": "Delete",
+        "clear": "Clear",
+        "new": "New workflow",
+        "selectAll": "Select all workflows",
+        "noMatches": "No workflows match",
+        "select": "Select {{value0}}",
+        "usedByCount_one": "{{count}} workflow",
+        "usedByCount_other": "{{count}} workflows",
+        "name": "Workflow",
+        "usedBy": "Used by",
+        "tasks": "Tasks",
+        "store": "Store",
+        "version": "Version"
+      },
+      "back": "All workflows",
+      "textAcross": "Horizontal Start/End text",
+      "textUp": "Vertical Start/End text"
     },
     "mentions": {
       "count": "{{value0}} suggestions",
@@ -38180,7 +38214,6 @@
       "emptyPlanBody": "Add the first task of this plan.",
       "noPlansBody": "Create a plan, then add its tasks.",
       "waitEdge": "waits",
-      "graphHint": "Double-click a task to open it. Tasks in the same column can run in parallel; a dashed line means both write the same files.",
       "graphRegion": "Task graph",
       "toggleGraph": "Toggle graph",
       "next": "Next: {{value0}}",
@@ -38190,7 +38223,10 @@
       "redoMove": "Redo move",
       "graphTools": "Graph tools",
       "handToolShort": "Move",
-      "selectToolShort": "Select"
+      "selectToolShort": "Select",
+      "graphHint": "Double-click a task to open it, or right-click it to edit it. Tasks in the same column can run in parallel; a dashed line means both write the same files.",
+      "openTaskItem": "Open task",
+      "editTaskItem": "Edit task..."
     },
     "request": {
       "removeImage": "Remove image {{value0}}",
@@ -38215,22 +38251,13 @@
       "workspaceNote": "Every task runs in the workspace's project. You can choose it later."
     },
     "store": {
-      "title": "Plan store",
-      "location": "Location",
-      "source": "Source",
       "origin": {
-        "env": "Set by the environment",
-        "setting": "Chosen in Orca",
         "default": "Default"
       },
       "change": "Change...",
       "reset": "Reset to default",
       "envLocked": "Set by the ORCA_PLANNER_STORE or ORCA_PLANNER_HOME environment variable, so it cannot be changed here.",
-      "changed": "Plan store changed",
-      "changeFailed": "Could not change the plan store",
-      "import": "Import plans...",
-      "hint": "Plans from an older project folder can be imported.",
-      "hintDismiss": "Dismiss import hint"
+      "changed": "Plan folder changed"
     },
     "project": {
       "none": "No project",
@@ -38275,6 +38302,15 @@
       "noneNote": "Save a new version; they stay on the one they use.",
       "updateAll": "Update all {{value0}}",
       "save": "Save"
+    },
+    "settings": {
+      "open": "Planner settings",
+      "folder": "Plan folder",
+      "folderDescription": "Every plan is kept here. Changing it moves and deletes nothing.",
+      "loading": "Reading…",
+      "importDescription": "Copy the plans of an older project folder into this one.",
+      "import": "Import...",
+      "description": "Choose where plans are kept."
     }
   },
   "rightSidebar": {

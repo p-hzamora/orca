@@ -10,7 +10,7 @@ import type { OrcaTarget, TargetConfig } from '#shared/planner/planner-ports'
 import type { Catalog } from '#shared/planner/planner-types'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { checkCliRequest } from '#shared/planner/cli-allow-list'
-import { isRecord, isStringList, parseExecuteModels } from '#shared/planner/planner-guards'
+import { isRecord, parseExecuteModels } from '#shared/planner/planner-guards'
 import { readPlannerAttachment, savePlannerAttachment } from './planner-attachments'
 import { readCatalog } from './planner-catalog'
 import path from 'node:path'
@@ -83,12 +83,6 @@ function parseSettingsPatch(value: unknown): Partial<PlannerSettings> {
       throw new Error('storeFolder must be an absolute path or null.')
     }
     patch.storeFolder = v.storeFolder
-  }
-  if ('importDismissed' in v) {
-    if (!isStringList(v.importDismissed)) {
-      throw new Error('importDismissed must be a list of strings.')
-    }
-    patch.importDismissed = v.importDismissed
   }
   if ('devMode' in v) {
     if (typeof v.devMode !== 'boolean') {
