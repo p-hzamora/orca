@@ -103,15 +103,31 @@ class WorkflowCatalog:
             return self.workflows
         return self.workflows_for(Path(project.display))
 
-    def compile(self, ref: str, params: dict[str, str]) -> CompiledWorkflowDto:
+    def compile(
+        self, ref: str, params: dict[str, str], project: ProjectRef | None = None
+    ) -> CompiledWorkflowDto:
+        workflows = self._service(project)
+
+        def find_step(ref: StepRef) -> Step | None:
+            try:
+                return workflows.steps.resolve(ref)[0]
+            except UnknownStep:
+                return None
+
+        def find_flow(ref: StepRef) -> Workflow | None:
+            try:
+                return workflows.resolve(ref.id, ref.version)[0]
+            except UnknownWorkflow:
+                return None
+
         parsed = StepRef.parse(ref)
-        workflow, _ = self.workflows.resolve(parsed.id, parsed.version)
-        roles = self.workflows.steps.role_lookup()
-        composed = composition.compose(workflow, self._flows, self._steps, roles=roles)
+        workflow, _ = workflows.resolve(parsed.id, parsed.version)
+        roles = workflows.steps.role_lookup()
+        composed = composition.compose(workflow, find_flow, find_step, roles=roles)
         # The union of node-local problems and composition problems, in this order (AM-3).
         problems = list(
             dict.fromkeys(
-                [*workflow.problems(self._steps, self._flows, roles=roles), *composed.problems]
+                [*workflow.problems(find_step, find_flow, roles=roles), *composed.problems]
             )
         )
         # An input no earlier node produces may come from another task of the plan. The
@@ -147,7 +163,7 @@ class WorkflowCatalog:
             step = flat.step
             if step is None:  # pragma: no cover - compose refused unresolved steps
                 assert isinstance(node.uses, StepRef)
-                step, _ = self.workflows.steps.resolve(node.uses)
+                step, _ = workflows.steps.resolve(node.uses)
             if node.kind == "task":
                 steps.append(
                     StepSpecDto(
@@ -226,18 +242,6 @@ class WorkflowCatalog:
                 }
             ),
         )
-
-    def _steps(self, ref: StepRef) -> Step | None:
-        try:
-            return self.workflows.steps.resolve(ref)[0]
-        except UnknownStep:
-            return None
-
-    def _flows(self, ref: StepRef) -> Workflow | None:
-        try:
-            return self.workflows.resolve(ref.id, ref.version)[0]
-        except UnknownWorkflow:
-            return None
 
     def pin(self, ref: str, task_id: str) -> None:
         self.workflows.pin(ref, task_id)

@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from contextlib import AsyncExitStack
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import PurePosixPath, PureWindowsPath
@@ -20,12 +21,19 @@ from orca_planner.bounded_context.planning.application.ports.transactions.i_plan
     IPlanningUnitOfWork,
 )
 from orca_planner.bounded_context.planning.domain.entities.plan import Plan
+from orca_planner.bounded_context.planning.domain.entities.project_ref import (
+    PathFlavour,
+    ProjectRef,
+)
+from orca_planner.bounded_context.planning.domain.entities.task import Task
 from orca_planner.bounded_context.planning.domain.repositories.i_planning_repository import (
     IPlanningRepository,
 )
 from orca_planner.bounded_context.planning.domain.services.plan_deletion import refuse_active_step
+from orca_planner.bounded_context.planning.domain.services.transitions import transitions
 from orca_planner.exceptions.planning_errors import (
     PlanBound,
+    TaskProjectFixed,
     UnknownPlan,
     UnknownTask,
     WorkspaceBound,
@@ -44,6 +52,8 @@ class BindPlan(FrozenObject):
     backend: Backend
     # Move the plan here, and unbind the plan this workspace coordinated until now.
     replace: bool = False
+    # Tasks of the plan that take `project`; read only with `replace`.
+    move_tasks: tuple[str, ...] = ()
 
 
 @dataclass
@@ -57,6 +67,7 @@ class BindPlanHandler:
     uow: IPlanningUnitOfWork
     receipts: IWorkspaceReceipts
     clock: Callable[[], datetime]
+    flavour: PathFlavour
 
     async def handle(self, command: BindPlan) -> WorkspaceReceiptDto:
         """Save the receipt of the plan's workspace, or return the one already saved.
@@ -66,6 +77,8 @@ class BindPlanHandler:
             PlanBound: If the plan is bound to a different workspace and `replace` is false.
             WorkspaceBound: If another plan is bound to the workspace and `replace` is false.
             PlanStepActive: If `replace` would take a workspace from a plan with a claimed step.
+            UnknownTask: If `move_tasks` names a task that is not in the plan.
+            TaskProjectFixed: If a task to move has started in another project.
         """
         try:
             async with self.uow.write() as repository:
@@ -108,17 +121,47 @@ class BindPlanHandler:
             for plan_id in sorted({plan.id, *others}):
                 await locks.enter_async_context(self.receipts.exclusive(plan_id))
             existing = self.receipts.find(plan.id)
+            members = await plan_members(repository, plan)
             if existing is not None and existing.worktree == command.workspace:
+                await self._move_tasks(repository, plan, members, command)
                 return existing
             if existing is not None:
-                refuse_active_step(plan, await plan_members(repository, plan))
+                refuse_active_step(plan, members)
             for other_id in others:
                 other = await repository.find_plan(other_id)
                 if other is not None:
                     refuse_active_step(other, await plan_members(repository, other))
+            await self._move_tasks(repository, plan, members, command)
             for plan_id in (plan.id, *others):
                 self.receipts.remove(plan_id)
             return self.receipts.save(self._receipt(command))
+
+    async def _move_tasks(
+        self,
+        repository: IPlanningRepository,
+        plan: Plan,
+        members: dict[str, Task],
+        command: BindPlan,
+    ) -> None:
+        """Point the named tasks at the project; one that cannot move refuses them all."""
+        project = ProjectRef.from_text(command.project, self.flavour)
+        moved: list[tuple[Task, Task]] = []
+        for task_id in dict.fromkeys(command.move_tasks):
+            task = members.get(task_id)
+            if task is None:
+                raise UnknownTask(f"Task {task_id!r} is not in plan {plan.id!r}.")
+            if task.project == project:
+                continue
+            before = deepcopy(task)
+            if not task.adopt_project(project):
+                if (reason := task.started_reason()) is not None:
+                    assert task.project is not None  # adopted above otherwise
+                    raise TaskProjectFixed(task.id, reason, task.project.display)
+                task.move_to_project(project)
+            moved.append((before, task))
+        for before, task in moved:
+            await repository.save_task(task)
+            await repository.log(task.id, transitions(before, task))
 
     def _others(self, command: BindPlan) -> list[str]:
         return [

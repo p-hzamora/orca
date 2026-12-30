@@ -11,6 +11,7 @@ from orca_planner.bounded_context.planning.application.dtos.step_dto import (
     StepSpecDto,
 )
 from orca_planner.bounded_context.planning.application.handlers.commands.workflow_handler import (
+    ChooseWorker,
     ClaimStep,
     CompleteStep,
     FailStep,
@@ -168,6 +169,28 @@ def complete(
             )
     evidence = EvidenceDto.model_validate(base)
     apply(ctx, task_id, CompleteStep(step_id=step_id, assignment=assignment, evidence=evidence))
+
+
+@step_app.command()
+def agent(
+    ctx: typer.Context,
+    task_id: str,
+    step_id: str,
+    model: Annotated[
+        str | None,
+        typer.Option(help="Model that runs the step; an empty value goes back to the workflow's."),
+    ] = None,
+    effort: Annotated[
+        str | None, typer.Option(help="Effort for that model; an empty value clears it.")
+    ] = None,
+    yes: YesOption = False,
+    machine: JsonOption = False,
+) -> None:
+    """Choose the model of one step in this task, until the step is claimed. The workflow and
+    the step definition do not change, and `plan refresh` keeps the choice."""
+    if model is None and effort is None:
+        raise InvalidUsage("Give --model or --effort.")
+    apply(ctx, task_id, ChooseWorker(step_id=step_id, model=model, effort=effort))
 
 
 @step_app.command()

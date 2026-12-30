@@ -1,9 +1,16 @@
 """Use cases for workflows: decision diagrams whose nodes pin step versions."""
 
 from collections.abc import Callable, Collection, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from functools import partial
 
-from orca_planner.bounded_context.workflow.application.dtos.step_dto import DeletedDto, WorkerDto
+from orca_planner.bounded_context.workflow.application.dtos.step_dto import (
+    DeletedDto,
+    DeletePreviewDto,
+    StepEntryDto,
+    WorkerDto,
+    WorkflowUseDto,
+)
 from orca_planner.bounded_context.workflow.application.dtos.workflow_dto import (
     BundleDto,
     EdgeDto,
@@ -15,6 +22,7 @@ from orca_planner.bounded_context.workflow.application.dtos.workflow_dto import 
     WorkflowParamDto,
 )
 from orca_planner.bounded_context.workflow.application.handlers.step_handlers import (
+    EditStep,
     StepService,
     targets,
 )
@@ -44,7 +52,9 @@ from orca_planner.bounded_context.workflow.domain.entities.workflow import (
 from orca_planner.bounded_context.workflow.domain.services import composition, drawing
 from orca_planner.bounded_context.workflow.domain.services.composition import Instance
 from orca_planner.bounded_context.workflow.domain.services.roles import RoleLookup, RoleMiss
+from orca_planner.exceptions.base import PlannerError
 from orca_planner.exceptions.workflow_errors import (
+    BreaksWorkflows,
     BundleConflict,
     InvalidWorkflow,
     ItemInUse,
@@ -67,6 +77,10 @@ def render_mermaid(
     return mermaid_draw.render(drawn, mermaid_draw.normalize_expand(expand, drawn))
 
 
+def _runs(ref: StepRef, instance: Instance) -> bool:
+    return any(step.ref == ref for step in instance.steps.values())
+
+
 def _message(workflow: Workflow, problems: list[Problem], where: str = "") -> InvalidWorkflow:
     errors = [{"node": node, "line": None, "message": m} for node, m in problems]
     text = "; ".join(f"{node + ': ' if node else ''}{m}" for node, m in problems)
@@ -84,9 +98,16 @@ class CreateWorkflow:
 
 @dataclass(frozen=True)
 class EditWorkflow:
+    """Change a workflow in place: its latest version, or the one `version` names.
+
+    `new_version` keeps the version, and the steps only it uses, as they are.
+    """
+
     workflow_id: str
     text: str
     layer: str = "project"
+    version: int | None = None
+    new_version: bool = False
 
 
 @dataclass(frozen=True)
@@ -143,13 +164,115 @@ class WorkflowService:
         return list(dict.fromkeys([*own, *composed]))
 
     def check(
-        self, workflow: Workflow, extra: Mapping[tuple[str, int], Workflow] | None = None
+        self,
+        workflow: Workflow,
+        extra: Mapping[tuple[str, int], Workflow] | None = None,
+        steps: Mapping[tuple[str, int], Step] | None = None,
     ) -> None:
         def flows(ref: StepRef) -> Workflow | None:
             return self._workflow_lookup(ref, extra)
 
-        if problems := self._problems(workflow, flows, self._lookup):
+        if problems := self._problems(workflow, flows, self._step_lookup(steps)):
             raise _message(workflow, problems)
+
+    def _step_lookup(
+        self, extra: Mapping[tuple[str, int], Step] | None = None
+    ) -> Callable[[StepRef], Step | None]:
+        """Steps by reference, `extra` first; each file is read once."""
+        read: dict[StepRef, Step | None] = {}
+
+        def lookup(ref: StepRef) -> Step | None:
+            if extra and ref.version is not None and (ref.id, ref.version) in extra:
+                return extra[(ref.id, ref.version)]
+            if ref not in read:
+                read[ref] = self._lookup(ref)
+            return read[ref]
+
+        return lookup
+
+    def _refuse_breaking(
+        self,
+        item: str,
+        steps: Mapping[tuple[str, int], Step] | None = None,
+        flows: Mapping[tuple[str, int], Workflow] | None = None,
+    ) -> None:
+        """Refuse an overwrite that gives another workflow a problem it does not have now.
+
+        Only the latest version of each workflow counts: an old one must not block a change.
+        """
+        now, then = self._step_lookup(), self._step_lookup(steps)
+        roles = self.steps.role_lookup()
+        broken: dict[str, list[str]] = {}
+        for workflow_id in sorted(self.store.ids()):
+            try:
+                workflow, _ = self.resolve(workflow_id)
+            except PlannerError:
+                continue  # an unreadable file is not this change's doing
+            if flows and (workflow.id, workflow.version) in flows:
+                continue
+            after = self._problems(
+                workflow, lambda ref: self._workflow_lookup(ref, flows), then, roles
+            )
+            if not after:
+                continue
+            before = self._problems(workflow, self._workflow_lookup, now, roles)
+            if added := [f"{n + ': ' if n else ''}{m}" for n, m in after if (n, m) not in before]:
+                broken[f"{workflow.id}@{workflow.version}"] = added
+        if broken:
+            raise BreaksWorkflows(item, broken)
+
+    def _retest(self, contains: Callable[[Instance], bool]) -> None:
+        """Start the record of every workflow that contains a changed item again: its runs
+        proved the old content, so a tested one is a draft until a new task passes."""
+        for workflow_id in sorted(self.store.ids()):
+            for layer, version in self.store.versions(workflow_id):
+                try:
+                    workflow = self.store.load(workflow_id, version, layer)
+                    if not any(contains(instance) for instance in self._tree(workflow).walk()):
+                        continue
+                except PlannerError:
+                    continue
+                self.runs.forget(workflow_id, version)
+                if workflow.status == "tested" and self.store.writable(layer):
+                    self.store.save(workflow.with_version(version, "draft"), layer)
+
+    def edit_step(self, command: EditStep) -> StepEntryDto:
+        """Edit a step, checked against the workflows that use it."""
+        changed: list[Step] = []
+
+        def before_replace(old: Step, new: Step) -> None:
+            elsewhere = [u for u in self.steps.usage.pinned_by(new.id, new.version) if " (" in u]
+            if elsewhere and old.interface != new.interface:
+                raise BreaksWorkflows(
+                    str(new.ref),
+                    {u: ["its inputs, outputs or parameters change"] for u in elsewhere},
+                )
+            self._refuse_breaking(str(new.ref), steps={(new.id, new.version): new})
+            if not old.same_work(new):
+                changed.append(new)
+
+        entry = self.steps.edit(command, before_replace)
+        for step in changed:
+            self._retest(partial(_runs, step.ref))
+        return entry
+
+    def _own_steps(self, workflow: Workflow) -> tuple[Workflow, dict[tuple[str, int], Step]]:
+        """The workflow on new versions of the steps only it uses, and those versions."""
+        copies: dict[StepRef, Step] = {}
+        nodes = dict(workflow.nodes)
+        for key, node in workflow.nodes.items():
+            ref = node.uses
+            if node.kind == "workflow" or not isinstance(ref, StepRef):
+                continue
+            if ref not in copies:
+                step = self._lookup(ref)
+                if step is None or self.steps.owner(ref.id) != workflow.id:
+                    continue
+                taken = [v for _, v in self.steps.store.versions(ref.id)]
+                taken += [c.version for c in copies.values() if c.id == ref.id]
+                copies[ref] = step.with_version(next_version(taken))
+            nodes[key] = replace(node, uses=copies[ref].ref)
+        return replace(workflow, nodes=nodes), {(s.id, s.version): s for s in copies.values()}
 
     def resolve(self, workflow_id: str, version: int | None = None) -> tuple[Workflow, str]:
         found = self.store.versions(workflow_id)
@@ -259,27 +382,37 @@ class WorkflowService:
         return self.entry(workflow, command.layer, "created")
 
     def edit(self, command: EditWorkflow) -> WorkflowEntryDto:
+        """Save the text over the version it changes, or as a new draft when that is asked for
+        or the version lives in another layer. Tasks keep the copy they were built from."""
         self._writable(command.layer)
-        current, layer = self.resolve(command.workflow_id)
+        current, layer = self.resolve(command.workflow_id, command.version)
         workflow = self.codec.decode(command.text)
         if workflow.id != command.workflow_id:
             raise InvalidWorkflow(
                 f"The document defines {workflow.id!r}, not {command.workflow_id!r}."
             )
-        if current.same_content(workflow):
+        if current.same_content(workflow) and not command.new_version:
             return self.entry(current, layer, "unchanged")
-        # A promoted or pinned version is frozen: changes always become the next draft.
-        editable = (
-            layer == command.layer
-            and current.status == "draft"
-            and not self.usage.pinned_by(current.id, current.version)
-        )
-        version = next_version(current.version, editable)
-        workflow = workflow.with_version(version, "draft")
+        if command.new_version or layer != command.layer:
+            number = next_version(v for _, v in self.store.versions(workflow.id))
+            workflow = workflow.with_version(number, "draft")
+            steps: dict[tuple[str, int], Step] = {}
+            if command.new_version:
+                workflow, steps = self._own_steps(workflow)
+            self.check(workflow, steps=steps)
+            for step in steps.values():
+                self.steps.store.save(step, command.layer)
+            self.store.save(workflow, command.layer)
+            return self.entry(workflow, command.layer, "versioned")
+        same_work = current.same_work(workflow)
+        workflow = workflow.with_version(current.version, current.status if same_work else "draft")
         self.check(workflow)
+        name = f"{workflow.id}@{workflow.version}"
+        self._refuse_breaking(name, flows={(workflow.id, workflow.version): workflow})
         self.store.save(workflow, command.layer)
-        outcome = "saved" if version == current.version else "versioned"
-        return self.entry(workflow, command.layer, outcome)
+        if not same_work:
+            self._retest(lambda instance: instance.ref == name)
+        return self.entry(workflow, command.layer, "saved")
 
     def delete(self, command: DeleteWorkflow) -> DeletedDto:
         """Refused while tasks pin a version, unless forced.
@@ -288,11 +421,7 @@ class WorkflowService:
         it only drops the version's pins and run statistics.
         """
         self._writable(command.layer)
-        found = self.store.versions(command.workflow_id)
-        versions = targets(found, command.layer, command.version)
-        if not versions:
-            name = command.workflow_id + (f"@{command.version}" if command.version else "")
-            raise UnknownWorkflow(f"No workflow {name!r} in the {command.layer} workflow store.")
+        versions = self._targets(command)
         pins = {v: self.usage.pinned_by(command.workflow_id, v) for v in versions}
         busy = {f"{command.workflow_id}@{v}": list(p) for v, p in pins.items() if p}
         if any(entry.startswith("workflow:") for held in busy.values() for entry in held):
@@ -319,6 +448,52 @@ class WorkflowService:
             versions=versions,
             forgotten_pins=tuple(p for ps in pins.values() for p in ps),
         )
+
+    def preview_delete(self, command: DeleteWorkflow) -> DeletePreviewDto:
+        """What `delete` would remove and everything that holds it; nothing changes."""
+        versions = self._targets(command)
+        tasks: dict[str, None] = {}
+        workflows: list[WorkflowUseDto] = []
+        waiting = [(command.workflow_id, version) for version in versions]
+        seen = set(waiting)
+        while waiting:
+            workflow_id, version = waiting.pop(0)
+            for entry in self.usage.pinned_by(workflow_id, version):
+                kind, _, rest = entry.partition(":")
+                if kind == "task":
+                    if workflow_id == command.workflow_id:
+                        tasks[rest] = None
+                    continue
+                name, _, project = rest.partition(" (")
+                workflows.append(
+                    WorkflowUseDto(
+                        workflow=name,
+                        uses=f"{workflow_id}@{version}",
+                        project=project.removesuffix(")") or None,
+                    )
+                )
+                user = StepRef.parse(name)
+                # A user in another project is not resolved here: its IDs are its own.
+                if not project and user.version is not None:
+                    key = (user.id, user.version)
+                    if key not in seen:
+                        seen.add(key)
+                        waiting.append(key)
+        return DeletePreviewDto(
+            id=command.workflow_id,
+            layer=command.layer,
+            versions=versions,
+            workflows=tuple(workflows),
+            tasks=tuple(tasks),
+        )
+
+    def _targets(self, command: DeleteWorkflow) -> tuple[int, ...]:
+        found = self.store.versions(command.workflow_id)
+        versions = targets(found, command.layer, command.version)
+        if not versions:
+            name = command.workflow_id + (f"@{command.version}" if command.version else "")
+            raise UnknownWorkflow(f"No workflow {name!r} in the {command.layer} workflow store.")
+        return versions
 
     def pin(self, ref: str, task_id: str) -> None:
         parsed = StepRef.parse(ref)

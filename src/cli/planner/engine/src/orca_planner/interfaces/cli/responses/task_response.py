@@ -100,6 +100,8 @@ class StepResponse(Response):
     attempts: tuple[AttemptResponse, ...]
     children: tuple[str, ...]
     split_reason: str | None
+    # Chosen for this task alone; it wins over `spec.worker`.
+    worker: WorkerPreferenceResponse | None = None
 
 
 class GateResponse(Response):

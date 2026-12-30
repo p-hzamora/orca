@@ -89,6 +89,7 @@ intake → specify → design → plan → contract → (tests ∥ impl) → int
 ```text
 orca-planner step claim TASK STEP ASSIGNMENT --worker NAME [--allow-missing] --yes
 orca-planner step brief TASK STEP
+orca-planner step agent TASK STEP --model MODEL [--effort LEVEL] --yes
 orca-planner step complete TASK STEP ASSIGNMENT --output NAME=VALUE --check N=NOTE --yes
 orca-planner step complete TASK STEP ASSIGNMENT EVIDENCE_FILE --yes
 orca-planner step fail TASK STEP ASSIGNMENT REASON --yes
@@ -96,6 +97,9 @@ orca-planner step retry TASK STEP ASSIGNMENT --yes
 orca-planner step split TASK STEP CHILDREN_FILE --reason TEXT --yes
 orca-planner step put TASK FILE --yes          # unsealed tasks only; see reference `diagrams`
 ```
+
+`step agent` chooses the model of one step in this task until it is claimed; `--model ""` goes back
+to the workflow's. The workflow and the step definition do not change.
 
 ## Lifecycle
 

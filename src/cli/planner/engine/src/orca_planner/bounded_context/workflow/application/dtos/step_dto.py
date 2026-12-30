@@ -61,6 +61,7 @@ class StepEntryDto(FrozenObject):
     capabilities: CapabilityReportDto
     outcome: Literal["created", "saved", "versioned", "unchanged", "current", "valid"]
     gaps: tuple[str, ...] = ()
+    owner: str | None = None  # the only workflow that uses it; None for a shared step
 
 
 class BriefTextDto(FrozenObject):
@@ -75,6 +76,26 @@ class DeletedDto(FrozenObject):
     layer: str
     versions: tuple[int, ...]
     forgotten_pins: tuple[str, ...] = ()
+
+
+class WorkflowUseDto(FrozenObject):
+    """One workflow that runs another as a node; `project` is set when it lives in another one."""
+
+    workflow: str
+    uses: str
+    project: str | None = None
+
+
+class DeletePreviewDto(FrozenObject):
+    """What a delete would remove, and what holds it. `workflows` follows the chain: the
+    workflows that use it, then the ones that use those. Any of them refuses the delete;
+    tasks keep their own copy, so they only ask for `--force`."""
+
+    id: str
+    layer: str
+    versions: tuple[int, ...]
+    workflows: tuple[WorkflowUseDto, ...]
+    tasks: tuple[str, ...]
 
 
 class LatestDto(FrozenObject):

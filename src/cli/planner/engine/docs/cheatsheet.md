@@ -174,8 +174,9 @@ workflow, and a **step** is what one worker runs. Plan commands live under `plan
 | `plan compile` | `FILE` | `--yes` | Checks the whole plan file, creates every task with the file's `hitl`, records the links. Nothing is created when any check fails (`invalid_plan`, every problem in `metadata.errors`). A task that another plan owns, or that exists with other inputs, is `task_exists`. Same file again: `unchanged`; a different file with the same ID: `plan_exists`. A file with `diagram:` is refused (`invalid_plan_file`): use `links:`. |
 | `plan create` | `PLAN_ID` | `--hitl`/`--no-hitl` (required), `--parallel-tasks`, `--yes` | Creates an open plan with no tasks (`open: true`). Same setting again: `unchanged`; another setting, or a compiled plan: `plan_exists`. |
 | `plan create` | `PLAN_ID REQUEST_FILE` | `--hitl`/`--no-hitl` (required), `--parallel-tasks`, `--workflow ID[@V]`, `--param NAME=VALUE` (repeatable), `--yes` | The one-task shortcut: an open plan and one task, both with ID `PLAN_ID`. With `--workflow` the task builds its steps and gates, pins the version, settles rule-based decisions and seals. Without it the task starts empty. `--workflow` or `--param` without a request file is `invalid_usage`. |
-| `plan bind` | `PLAN_ID` | `--workspace WORKTREE_ID, REPO_ID::ABSOLUTE_PATH or ABSOLUTE_PATH`, `--replace`, `--yes` | Saves the receipt `orca start` writes (`launched: false`, `template: bound`, null `agent`/`repo`); `orca start` then returns it and opens nothing. Same workspace again: the receipt; another: `plan_bound`; a workspace already bound to another plan: `workspace_bound` (`metadata` {workspace, plan}). `--replace` allows both: the plan moves here and the other plan is unbound; refused with `plan_step_active` while a step of either is claimed. |
+| `plan bind` | `PLAN_ID` | `--workspace WORKTREE_ID, REPO_ID::ABSOLUTE_PATH or ABSOLUTE_PATH`, `--replace`, `--move-task TASK_ID`, `--yes` | Saves the receipt `orca start` writes (`launched: false`, `template: bound`, null `agent`/`repo`); `orca start` then returns it and opens nothing. Same workspace again: the receipt; another: `plan_bound`; a workspace already bound to another plan: `workspace_bound` (`metadata` {workspace, plan}). `--replace` allows both: the plan moves here and the other plan is unbound; refused with `plan_step_active` while a step of either is claimed. With it, `--move-task TASK_ID` (repeatable) also points that task at `--project`; `task_started` when it has started in another project, and then nothing changes. |
 | `plan unbind` | `PLAN_ID` | `--yes` | Removes the plan's workspace receipt; the plan and the workspace stay. `outcome` is `unbound`, or `unchanged` when there was none. `plan_step_active` while a step is claimed. |
+| `plan refresh` | `PLAN_ID` | `--preview`, `--yes` | Brings the saved edits of its workflows and steps into its tasks. Unstarted tasks are rebuilt; started ones get the new text of the steps that have not run, or are `skipped` with a reason. |
 | `plan list` | — | — | Every plan, ordered by ID: `plan_id`, `open` (true until compiled), `hitl`, `task_count`, `finished_count`. An empty store is an empty list, exit 0. |
 | `plan delete` | `PLAN_ID` | `--force`, `--yes` | Removes the plan, its tasks with their event logs and evidence, its links, the pins and run records that name them and its workspace receipt. Without `--yes` it counts what it would remove and exits 2 with `confirmation_required`; nothing changes. Refusals in order: `unknown_plan`; a claimed step (`plan_step_active`, even with `--force`); unfinished tasks (`plan_unfinished`) or finished ones (`plan_finished`); a bound plan (`plan_bound`). `--force` allows the last three. |
 | `plan edit` | `PLAN_ID` | `--name TEXT`, `--description TEXT`, `--hitl`/`--no-hitl`, `--parallel-tasks`/`--no-parallel-tasks`, `--coordinator-model`, `--coordinator-effort`, `--worker-model`, `--worker-effort` | Changes an open plan in place; omitted options keep their value, the plan ID never changes, and `""` clears a name or description. A new `hitl` is applied to every task. `parallel_tasks` may change while tasks run. Same edit again: `unchanged`. Refused with nothing changed: a sealed plan (`plan_sealed`), for anything but its default agents; a `hitl` change when a task has a step claimed, delivered or decided (`task_started`); `--no-hitl` when an open decision has no `resolve` rule and no agent (`workflow_gate`). |
@@ -200,7 +201,7 @@ this; `task show` and `step brief` are task-local, so drive a plan with
 
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
-| `task create` | `TASK_ID REQUEST_FILE` | `--plan PLAN_ID` (required), `--workflow W[@V]`, `--param NAME=VALUE`, `--takes FROM_TASK:OUTPUT` (repeatable), `--yes` | Creates the task with the plan's `hitl`, adds it to the open plan and records the links, with `compile`'s checks (`invalid_plan`, nothing changes). `--takes` makes an `after-output` link from that task. Returns the plan view, including the generated `mermaid`, as `plan show` does. Same call again: `unchanged`; another task with that ID: `task_exists`; a compiled plan: `plan_sealed`. No `--workflow`: manual decomposition, no `--takes`. |
+| `task create` | `TASK_ID REQUEST_FILE` | `--plan PLAN_ID` (required), `--workflow W[@V]`, `--param NAME=VALUE`, `--takes FROM_TASK:OUTPUT` (repeatable), `--no-project`, `--yes` | Creates the task with the plan's `hitl`, adds it to the open plan and records the links, with `compile`'s checks (`invalid_plan`, nothing changes). `--takes` makes an `after-output` link from that task. Returns the plan view, including the generated `mermaid`, as `plan show` does. Same call again: `unchanged`; another task with that ID: `task_exists`; a compiled plan: `plan_sealed`. No `--workflow`: manual decomposition, no `--takes`. |
 | `task list` | — | — | Every task by ID with its `plan_id`: workflow, next step, progress, ready steps and the gates waiting for a person. |
 | `task show` | `TASK_ID` | `--mermaid`, `--expand PATH\|all` (repeatable) | Policy, workflow, parameters, ready steps, the step tree (split children indented), gates and warnings. With sub-workflows also `pins`, `instances` and a Mermaid diagram with step statuses: sub-workflows collapsed, or drawn as subgraphs with `--expand`. |
 | `task edit` | `TASK_ID` | `--request FILE`, `--workflow W[@V]`, `--param NAME=VALUE` (repeatable), `--yes` | Changes the request, workflow or parameters in place, keeping the ID, plan and links. Only before anything started: after a claim, evidence or a resolved decision it is `task_started`; a task of a compiled plan is `plan_sealed`. Same values: `unchanged`. A workflow that lacks an output a link names is `invalid_plan`, nothing changes. `--param` alone overrides the current value. |
@@ -230,6 +231,7 @@ task belongs to exactly one plan.
 | `step claim` | `TASK_ID STEP_ID ASSIGNMENT` | `--worker NAME` (required), `--allow-missing`, `--yes` | Claims a ready step. Refused with `missing_requirements` when a required skill or agent is not installed, unless `--allow-missing`. Exactly one of two racing claims wins. Use a new assignment ID for every attempt. |
 | `step complete` | `TASK_ID STEP_ID ASSIGNMENT [FILE]` | `--output NAME=VALUE`, `--check N=NOTE`, `--gui N=NOTE`, `--yes` | Settles the attempt with evidence, from a JSON file, options, or both (options win). `N` is the check's number in the brief. Refused unless every declared output, done-when check and GUI check is present. An output that is an existing path under the plan store's `tasks/` is refused with `output_in_plan_store`; nothing is archived and the step stays claimed. |
 | `step fail` | `TASK_ID STEP_ID ASSIGNMENT REASON` | `--yes` | Records a failed attempt; dependents stay blocked. |
+| `step agent` | `TASK_ID STEP_ID` | `--model`, `--effort`, `--yes` | Chooses the model of one step in this task until it is claimed; an empty model goes back to the workflow's. |
 | `step retry` | `TASK_ID STEP_ID ASSIGNMENT` | `--yes` | Releases a failed attempt; claim again with a new assignment ID. |
 
 ### `decision`: gates
@@ -266,7 +268,8 @@ checkout, `orca-ide` on Linux, `orca` elsewhere. Create a Run first with
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
 | `step-definition create` | `STEP_ID` | `--from FILE`, `--user`, `--yes` | Adds version 1 to the project workflow store (or the user store with `--user`). Without `--from` it opens `$EDITOR` on a skeleton. |
-| `step-definition edit` | `STEP_ID` | `--from FILE`, `--user`, `--yes` | Edits in place only when the version is in the same layer and nothing pins it; otherwise writes the next version. |
+| `step-definition edit` | `ID[@V]` | `--from FILE`, `--user`, `--new-version`, `--yes` | Edits the version in place for every workflow that uses it; refused with `breaks_workflows` when one would stop validating. `--new-version`, or a version in another layer, writes the next one. |
+| `step-definition share` | `STEP_ID` | `--off`, `--yes` | Marks the step as shared, so it is offered to every workflow although one uses it. `--off` gives it back to that workflow. |
 | `step-definition delete` | `ID[@V]` | `--user`, `--yes` | Deletes one version, or every version in that layer. Refused with `in_use` while a workflow uses it, including a workflow saved in another project. |
 | `step-definition prune` | `[ID]` | `--user`, `--yes` | Deletes old versions that are not the latest and that no workflow uses, from one layer. Used versions are kept and listed. |
 | `step-definition latest` | `ID[@V]` | — | `is_latest`, the latest version, and `label`: `ID@latest` when the version is the newest, else `ID@V`. |
@@ -280,13 +283,13 @@ checkout, `orca-ide` on Linux, `orca` elsewhere. Create a Run first with
 | Command | Arguments | Flags | What it does |
 | --- | --- | --- | --- |
 | `workflow create` | `WORKFLOW_ID` | `--from FILE`, `--user`, `--yes` | Adds draft version 1. |
-| `workflow edit` | `WORKFLOW_ID` | `--from FILE`, `--user`, `--yes` | A draft that is unpinned and in the same layer changes in place; a tested or pinned version gets a new draft version. |
+| `workflow edit` | `ID[@V]` | `--from FILE`, `--user`, `--new-version`, `--yes` | Edits the version in place; a `tested` one is a draft again when its work changes. `--new-version` keeps it, and the steps only it uses, and writes the next draft. |
 | `workflow show` | `ID[@V]` | `--mermaid`, `--expand PATH\|all` (repeatable) | Nodes, decisions needing a person, missing tools, run statistics, warnings and the Mermaid diagram (just the diagram with `--mermaid`). Sub-workflows are drawn collapsed; `--expand` draws them as subgraphs. An unknown path: `invalid_usage`. |
 | `workflow list` | — | `--status draft\|tested` | The latest version of every workflow. |
 | `workflow validate` | `FILE` or `ID[@V]` | — | Checks it against the step definitions in the workflow store: pinned versions, shapes, parameters, `resolve` rules, and inputs nothing produces. Warns about edges that serialize steps for no reason. |
 | `workflow promote` | `ID@V` | `--yes` | Marks the version `tested`. Refused until a task from it finished with its `verify` step completed, or while it uses a `draft` sub-workflow. |
 | `workflow export` | `ID[@V]` | `--output/-o FILE` (required), `--yes` | Writes the workflow, every sub-workflow and every step definition version they pin to a bundle. |
-| `workflow delete` | `ID[@V]` | `--user`, `--force`, `--yes` | Deletes one version, or every version in that layer. Refused with `in_use` while tasks pin it; `--force` deletes anyway (tasks keep their steps) and drops its pins and runs. A version another workflow uses stays refused, even with `--force`. |
+| `workflow delete` | `ID[@V]` | `--user`, `--force`, `--preview`, `--yes` | Deletes one version, or every version in that layer. Refused with `in_use` while tasks pin it; `--force` deletes anyway (tasks keep their steps) and drops its pins and runs. A version another workflow uses stays refused, even with `--force`. `--preview` changes nothing: it lists the tasks and the chain of workflows that use it (`workflows`: `{workflow, uses, project}`). |
 | `workflow import` | `FILE` | `--user`, `--yes` | Adds the bundle's new versions. All or nothing: a version that exists with different content is refused with `bundle_conflict`. |
 
 ### `import`: a workflow from an image
@@ -309,8 +312,7 @@ no shapes). The image goes to the Orca worker's Claude session (subscription), n
 unless the API reader is configured. Image never leaves the machine except to the configured model provider. Neither stores it. Outside Orca with no API reader:
 `vision_unavailable`.
 `workflow show` and `workflow validate` warn "N step(s) have no prompt yet", and `plan create`
-refuses the workflow with `incomplete_step_definition` until each step definition is filled (`step-definition edit` writes
-`@2`; repin it with `workflow edit`). Details: [import-from-image.md](import-from-image.md).
+refuses the workflow with `incomplete_step_definition` until each step definition is filled with `step-definition edit`. Details: [import-from-image.md](import-from-image.md).
 
 ### `skills`: agent guides
 
@@ -604,6 +606,7 @@ coordinator_effort = "high"             # orca start only; default: effort
 | `invalid_parameter` | A `--param` name or value the workflow does not declare. |
 | `invalid_workflow`, `invalid_step`, `invalid_diagram` | `metadata.errors` lists each node, line and problem. |
 | `in_use` | A delete hit a version still used: a step definition by a workflow, a workflow by tasks (`metadata.pinned_by`). |
+| `breaks_workflows` | An edit in place would break workflows that use the item (`metadata.workflows`). Keep what they need, or use `--new-version`. |
 | `promotion_refused` | No finished run passed verify; `metadata` lists the runs. |
 | `bundle_conflict` | A version already exists with different content; nothing was imported. |
 | `unreadable_image`, `image_too_large` | `import --path`: the file is missing, unreadable or over 5 MiB (exit 2). |
@@ -611,7 +614,7 @@ coordinator_effort = "high"             # orca start only; default: effort
 | `no_workflow_found` | `import`: no step, decision or approval node in the image. Use a clearer image or `--diagram`. |
 | `vision_unavailable` | `import` of a raster image (or a shapeless SVG) with no provider, key, SDK or rasteriser, or a failed provider call (`metadata.reason`). |
 | `workflow_exists`, `step_exists` | `import`: the id is taken; pass another `--id`. Nothing was written. |
-| `incomplete_step_definition` | `plan create`, `task create`: the workflow pins step definitions with empty prompts (`metadata.steps`). Fill them with `step-definition edit` and repin. |
+| `incomplete_step_definition` | `plan create`, `task create`: the workflow pins step definitions with empty prompts (`metadata.steps`). Fill them with `step-definition edit`. |
 | `orca_unavailable` | Orca failed or timed out; run `orca reconcile` before retrying. |
 | `output_in_plan_store` | `step complete`: an output is a file or directory inside the plan store (`metadata.output`, `path`, `store`). Move it out, into a worktree or a temporary folder, and complete again. Nothing was archived. |
 | `store_error`, `invalid_record` | The store is unreadable or not where expected. |

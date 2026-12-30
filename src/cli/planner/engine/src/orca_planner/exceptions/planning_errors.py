@@ -320,6 +320,18 @@ class TaskStarted(DomainException):
         )
 
 
+class TaskProjectFixed(TaskStarted):
+    next_steps = ("Pick a workspace of that project, or make another plan for the new one.",)
+
+    def __init__(self, task_id: str, reason: str, project: str) -> None:
+        DomainException.__init__(
+            self,
+            f"Task {task_id!r} has started in {project} ({reason}), so its plan cannot move "
+            "to a workspace of another project.",
+            {"task_id": task_id, "reason": reason, "project": project},
+        )
+
+
 class PlanTaskStarted(TaskStarted):
     def __init__(self, plan_id: str, task_id: str, reason: str) -> None:
         DomainException.__init__(

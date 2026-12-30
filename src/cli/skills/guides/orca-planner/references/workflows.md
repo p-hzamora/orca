@@ -5,11 +5,11 @@ orca-planner workflow list [--status draft|tested]
 orca-planner workflow show ID[@V] [--mermaid] [--expand PATH|all]...
 orca-planner workflow validate FILE|ID[@V]
 orca-planner workflow create ID [--from FILE] [--user] --yes
-orca-planner workflow edit ID [--from FILE] [--user] --yes
+orca-planner workflow edit ID[@V] [--from FILE] [--user] [--new-version] --yes
 orca-planner workflow promote ID@V --yes
 orca-planner workflow export ID[@V] --output FILE --yes
 orca-planner workflow import FILE [--user] --yes
-orca-planner workflow delete ID[@V] [--user] [--force] --yes
+orca-planner workflow delete ID[@V] [--user] [--force] (--preview | --yes)
 orca-planner import --path IMAGE|--diagram FILE [--id ID] [--name NAME] [--dry-run] [--model ID] [--placement P] [--timeout S] [--no-wait | --result HANDLE] --yes
 ```
 
@@ -21,8 +21,11 @@ orca-planner repo is a worked example (step definitions, workflow, `install.sh`)
   started, finished, passed verify), warnings and the Mermaid diagram.
 - `validate` checks against the step definitions in the workflow store: pinned versions, shapes, parameters, `resolve`
   rules, inputs nothing produces. It warns about edges that serialize steps for no reason.
-- `create` writes draft version 1. `edit` changes an unpinned draft in place; a tested or pinned
-  version gets a new draft.
+- `create` writes draft version 1. `edit` changes the latest version, or `ID@V`, in place; a
+  `tested` one is a draft again when its work changes (a model or a label does not). Tasks keep the
+  copy they were built from until `plan refresh`. `--new-version` keeps the version, and the steps
+  only this workflow uses, as they are, and writes the next one. An edit that would break a
+  workflow that uses this one is refused with `breaks_workflows`.
 - `promote` marks a version `tested`; refused with `promotion_refused` until a task from it
   finished with its `verify` step completed, or while it uses a `draft` sub-workflow
   (`metadata.drafts`).
@@ -57,8 +60,7 @@ both options. Other errors: `vision_worker_failed`, `unreadable_image`,
 
 The placeholder step definitions are incomplete: `step-definition show` lists `gaps`, `workflow show` warns, and
 `plan create` refuses with `incomplete_step_definition`. Fill each with `step-definition edit STEP_ID --from FILE
---user --yes` (writes `@2`, since the workflow pins `@1`), then repin with `workflow edit ID
---from FILE --user --yes`. Do not invent prompts: ask the user what each step definition should do.
+--user --yes`; the workflow uses the filled step at once. Do not invent prompts: ask the user what each step definition should do.
 
 ## Workflow file (`workflows/ID@V.yaml`)
 

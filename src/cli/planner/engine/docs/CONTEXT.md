@@ -18,10 +18,16 @@ One unit of a task that a single worker runs, claimed and completed with an assi
 _Avoid_: task (old meaning)
 
 **Workflow**:
-The reusable, versioned template that builds a task: an ordered graph of steps, decisions and approvals.
+The reusable template that builds a task: an ordered graph of steps, decisions and approvals, and the model of each step. Saving changes it in place; a new version is made only on request.
 
 **Step definition**:
-The reusable, versioned template (`steps/ID@V.yaml`) a workflow node uses to make a step. Called "step" when the context is clear.
+The reusable, versioned template (`steps/ID@V.yaml`) a workflow node uses to make a step: what to do, not who does it. Called "step" when the context is clear.
+
+**Shared step**:
+A step definition offered to every workflow: several use it, none does, or it is marked as shared. Any other one belongs to the only workflow that uses it, its owner.
+
+**Refresh**:
+Bringing the saved edits of workflows and step definitions into an existing plan. Tasks are built from a copy, so an edit never reaches a plan by itself.
 
 **Link**:
 The only record of a relation between two tasks of a plan: it names the outputs the consumer takes and a `mode` (`after-output` or `after-task`) plus room for more metadata. Diagrams are generated from links, never written by hand.

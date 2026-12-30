@@ -138,6 +138,15 @@ class RetryStep(FrozenObject):
         return task.retry(self.step_id, self.assignment)
 
 
+class ChooseWorker(FrozenObject):
+    step_id: str
+    model: str | None = None  # None keeps it; "" goes back to the workflow's
+    effort: str | None = None
+
+    def apply(self, task: Task) -> bool:
+        return task.choose_worker(self.step_id, self.model, self.effort)
+
+
 class LockPaths(FrozenObject):
     step_id: str
     assignment: str
@@ -174,9 +183,7 @@ class ReserveDispatch(FrozenObject):
     def apply(self, task: Task) -> bool:
         # Resolved before the claim, so a step without a model writes nothing.
         default = self.default.to_preference() if self.default else None
-        worker, effort = task.step(self.step_id).spec.dispatch_worker(
-            self.model, self.effort, default
-        )
+        worker, effort = task.step(self.step_id).dispatch_worker(self.model, self.effort, default)
         return task.reserve_dispatch(
             self.step_id,
             self.assignment,

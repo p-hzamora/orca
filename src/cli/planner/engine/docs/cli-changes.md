@@ -12,6 +12,9 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `plan delete PLAN_ID` | command | Without `--yes`, a dry run that counts what it would remove and exits 2 with `confirmation_required`. With `--yes`, removes the plan, its tasks with their event logs and evidence, its links, the pins and run records that name them, and the workspace receipt. |
 | `plan edit PLAN_ID` | command | Changes an open plan's `--name`, `--description` and `--hitl`/`--no-hitl` in place; omitted options keep their value and the plan ID never changes. A new `hitl` is applied to every task. Same edit again: `unchanged`. |
 | `plan unbind PLAN_ID` | command | Forgets the workspace that coordinates the plan (`plan_id`, `workspace`, `outcome`: `unbound` or `unchanged`). The plan and the workspace stay. Needs `--yes`. |
+| `plan refresh PLAN_ID` | command | Brings the saved edits of its workflows and steps into the plan. `tasks` lists each one's `outcome` (`updated`, `unchanged`, `skipped`), the steps `changed` and `kept`, and a `reason`. `--preview` saves nothing; otherwise needs `--yes`. |
+| `step agent TASK_ID STEP_ID` | command | Chooses the model of one step in this task (`--model`, `--effort`) until it is claimed. |
+| `step-definition share STEP_ID` | command | Marks a step definition as shared; `--off` takes the mark off. |
 | `task edit TASK_ID` | command | Changes `--request`, `--workflow` and `--param` of a task in place, keeping its ID, plan and links. Allowed only while nothing has started. Needs `--yes`. |
 | `store import --from PATH` | command | Copies the plans, tasks, events and evidence of another store into this one, rewriting absolute evidence paths. Preview without `--yes` (exit 2); `store_clash` on an ID with other content, `--skip-clashes` to import the rest. The source is never changed. |
 
@@ -21,6 +24,10 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | --- | --- | --- |
 | `--force` | flag of `plan delete` | Allows deleting unfinished work (`plan_unfinished`), finished work (`plan_finished`) and a bound plan (`plan_bound`, the receipt is removed). Never overrides `plan_step_active`. |
 | `--replace` | flag of `plan bind` | Moves the plan to this workspace and unbinds the plan the workspace coordinated, instead of `plan_bound` or `workspace_bound`. |
+| `--move-task TASK_ID` | flag of `plan bind --replace` | Points the task at `--project` together with the bind. Repeatable. |
+| `--preview` | flag of `workflow delete` | Lists what uses the workflow, and what uses that in turn; deletes nothing. |
+| `--no-project` | flag of `task create` | Records no project instead of the current folder. |
+| `--new-version` | flag of `step-definition edit`, `workflow edit` | Saves the change as the next version. Without it the edit is now in place, also when something uses the version; before, that made a new version. Both take `ID@V`. |
 | `--yes` | flag of `plan delete`, `task edit` | Confirms the write. Without it `plan delete` is a dry run. |
 | `--project PATH` | flag of `task edit` | Moves an unstarted task to another project (an absolute folder). |
 | `--from PATH`, `--backend`, `--skip-clashes` | flags of `store import` | The source store, its backend, and import-the-rest on clashes. |
@@ -34,6 +41,8 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | --- | --- | --- |
 | `plan_id` | JSON key | The plan that owns the task. In `task show --json`, in every entry of `task list --json`, in `plan list --json`, in the `plan delete` result and in the `task edit` result. Text output prints `Plan:` in `task show` and `plan:` per line in `task list`. |
 | `project` | JSON key | `task show`, `task list` and `task edit`: the task's project folder; absent for a task without one. |
+| `owner` | JSON key | `step-definition show` and `list`: the only workflow that uses the step definition; `null` when it is shared. |
+| `worker` | JSON key | `task show`, on each step: the model chosen for this task; `spec.worker` stays the workflow's. |
 | `open` | JSON key | `plan list`: `true` until the plan is compiled (sealed). Text output prints `open` or `sealed`, and `hitl` or `no-hitl`. |
 | `hitl` | JSON key | `plan list`: whether the plan's tasks wait for a person at gates. |
 | `name`, `description` | JSON key | `plan create`, `plan show`, `plan list` and `plan edit`: the plan's optional name and description; empty for plans stored before they existed. |
@@ -63,6 +72,7 @@ Refusals of `plan delete` fire in this order: `unknown_plan`, `plan_step_active`
 | `workflow_gate` | error code | A `plan edit --no-hitl` while an open decision has no `resolve` rule and no agent; `error.metadata.decisions` lists them. |
 | `confirmation_required` | error code | A `plan delete` without `--yes`, exit 2; `error.metadata` holds the counts. |
 | `task_in_plan` | error code | A `task delete` of a task in a plan. The message and next steps now name `plan delete PLAN_ID`. |
-| `task_started` | error code | A `task edit`, or a `plan edit` that changes `hitl`, after a claim, evidence or a resolved decision; the message gives the reason. |
+| `task_started` | error code | A `task edit`, a `plan edit` that changes `hitl`, or a `plan bind --move-task` to another project, after a claim, evidence or a resolved decision; the message gives the reason. |
 | `plan_sealed` | error code | A `plan edit`, or a `task edit` of a task whose plan was compiled from a plan file: edit the file and compile a new plan. |
 | `invalid_plan` | error code | A `task edit` with a workflow that does not produce every output a link names, or `--param` with no workflow. Nothing changes; `error.metadata.errors` lists each problem. |
+| `breaks_workflows` | error code | A `step-definition edit` or `workflow edit` in place would break workflows that use the item; `error.metadata.workflows` lists the problems of each. |

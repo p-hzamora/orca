@@ -38,9 +38,11 @@ def build_member(
     hitl: bool,
     imports: tuple[str, ...],
     project: ProjectRef | None = None,
+    layers_of: ProjectRef | None = None,
 ) -> MemberResult:
     """Create the task, compiled from `workflow` with the plan's imports.
 
+    `layers_of` names the project whose workflow layers are read; None is the invoking one.
     Without a workflow the task is left for manual decomposition and must import nothing.
     """
     issues: list[PlanIssue] = []
@@ -60,7 +62,11 @@ def build_member(
                     [],
                 )
             return MemberResult(Task.create(task_id, request, hitl=hitl, project=project), [], [])
-        compiled = catalog.compile(workflow, dict(params))
+        compiled = (
+            catalog.compile(workflow, dict(params))
+            if layers_of is None
+            else catalog.compile(workflow, dict(params), layers_of)
+        )
         task = Task.create(
             task_id,
             request,

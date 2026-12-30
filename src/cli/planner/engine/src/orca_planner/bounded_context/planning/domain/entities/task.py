@@ -28,6 +28,9 @@ from orca_planner.bounded_context.planning.domain.entities.step import (
 from orca_planner.bounded_context.planning.domain.entities.worker_placement import (
     WorkerPlacement,
 )
+from orca_planner.bounded_context.planning.domain.entities.worker_preference import (
+    edited_preference,
+)
 from orca_planner.exceptions.planning_errors import (
     DispatchConflict,
     InvalidIdentifier,
@@ -50,6 +53,9 @@ class WorkflowPin:
     params: dict[str, str] = field(default_factory=dict)
     # Nested workflow instances: path -> "id@version"; "" is the top. Empty for a flat task.
     instances: dict[str, str] = field(default_factory=dict)
+
+    def same_id(self, other: "WorkflowPin | None") -> bool:
+        return other is not None and self.ref.partition("@")[0] == other.ref.partition("@")[0]
 
     def refs(self) -> tuple[str, ...]:
         """Distinct workflow versions: the top ref first, then each instance in path order."""
@@ -148,12 +154,12 @@ class Task:
             raise WorkflowGate("A rebuilt task keeps its human-in-the-loop setting.")
         if replacement.steps and not replacement.sealed:
             raise WorkflowGate("The replacement step graph is not sealed.")
-        if (self.request, self.workflow, self.imports) == (
-            replacement.request,
-            replacement.workflow,
-            replacement.imports,
-        ):
+        if self.request == replacement.request and self.same_content(replacement):
             return False
+        same_flow = self.workflow is not None and self.workflow.same_id(replacement.workflow)
+        for key, step in replacement.steps.items():
+            if same_flow and key in self.steps:
+                step.worker = self.steps[key].worker
         self.request = replacement.request
         self.workflow = replacement.workflow
         self.steps = replacement.steps
@@ -161,6 +167,82 @@ class Task:
         self.gates = replacement.gates
         self.imports = replacement.imports
         self.exports = replacement.exports
+        return True
+
+    def same_content(self, other: "Task") -> bool:
+        """Whether both run the same workflow version with the same steps and decisions."""
+
+        def content(task: "Task") -> tuple[object, ...]:
+            specs = {key: step.spec for key, step in task.steps.items()}
+            return task.workflow, task.imports, task.exports, specs, task.gates
+
+        return content(self) == content(other)
+
+    def refresh(self, replacement: "Task") -> tuple[tuple[str, ...], tuple[str, ...]]:
+        """Give the steps and decisions that have not run the text of a freshly built task.
+
+        For a task that has started: its graph, artifacts and finished work stay as they are.
+
+        Returns:
+            The nodes that changed, and the nodes that differ but have already run.
+
+        Raises:
+            WorkflowGate: If the replacement does not have the same graph and artifacts.
+        """
+
+        def shape(task: "Task") -> tuple[object, ...]:
+            steps = {
+                key: (s.spec.inputs, s.spec.outputs, s.spec.requires, s.spec.bindings)
+                for key, s in task.steps.items()
+            }
+            gates = {
+                key: (g.kind, g.requires, g.branches, g.loops, g.decider)
+                for key, g in task.gates.items()
+            }
+            return task.imports, task.exports, steps, gates
+
+        if shape(self) != shape(replacement):
+            raise WorkflowGate(
+                "The workflow's steps, connections or artifacts changed after this task started."
+            )
+        changed: list[str] = []
+        kept: list[str] = []
+        for key, step in self.steps.items():
+            spec = replacement.steps[key].spec
+            if step.spec == spec:
+                continue
+            if step.children or step.status in ("claimed", "completed"):
+                kept.append(key)
+                continue
+            step.spec = spec
+            changed.append(key)
+        for key, gate in self.gates.items():
+            new = replacement.gates[key]
+            fields = ("label", "step_definition", "objective", "instructions", "when", "worker")
+            if all(getattr(gate, name) == getattr(new, name) for name in fields):
+                continue
+            if gate.resolution is not None:
+                kept.append(key)
+                continue
+            for name in fields:
+                setattr(gate, name, getattr(new, name))
+            changed.append(key)
+        return tuple(changed), tuple(kept)
+
+    def choose_worker(self, step_id: str, model: str | None, effort: str | None) -> bool:
+        """Choose who runs a step in this task only; an empty model goes back to the workflow's.
+
+        Raises:
+            WorkflowGate: If the step runs, is done, or was split into other steps.
+        """
+        step = self.step(step_id)
+        if step.children or step.status in ("claimed", "completed"):
+            state = "split into other steps" if step.children else step.status
+            raise WorkflowGate(f"Step {step_id!r} is {state}; its worker cannot change now.")
+        chosen = edited_preference(step.worker, model, effort)
+        if chosen == step.worker:
+            return False
+        step.worker = chosen
         return True
 
     def move_to_project(self, project: ProjectRef | None) -> bool:
@@ -737,7 +819,9 @@ class Task:
             raise WorkflowGate("Cannot split " + key + ": " + "; ".join(problems) + ".")
         children = self._children(parent, specs)
         for child in children:
-            self.steps[child.id] = Step(spec=child)
+            self.steps[child.id] = Step(
+                spec=child, worker=None if child.worker != parent.worker else step.worker
+            )
         step.children = tuple(ids)
         step.split_reason = reason
         missing = self._missing_inputs(ids)

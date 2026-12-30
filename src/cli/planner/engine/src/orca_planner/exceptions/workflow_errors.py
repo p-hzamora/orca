@@ -56,8 +56,8 @@ class InvalidBundle(DomainException):
 class BundleConflict(ApplicationException):
     __error_code__ = "bundle_conflict"
     next_steps = (
-        "Versions are immutable once shared: edit the local workflow or step to get a new "
-        "version, or import into a project that does not hold the conflicting versions.",
+        "An import never overwrites a version: save the local one as another version with "
+        "--new-version, or import into a project that does not hold the conflicting versions.",
     )
 
 
@@ -74,6 +74,22 @@ class ItemInUse(ApplicationException):
         "Run 'orca-planner workflow show' or 'step-definition show' to see what uses it; "
         "delete or edit that first.",
     )
+
+
+class BreaksWorkflows(ApplicationException):
+    __error_code__ = "breaks_workflows"
+    next_steps = (
+        "Keep what the others need, or repeat the edit with --new-version: they stay on the "
+        "version they use.",
+        "Or save the change as a step of its own with 'orca-planner step-definition create'.",
+    )
+
+    def __init__(self, item: str, broken: Mapping[str, Sequence[str]]) -> None:
+        super().__init__(
+            f"This change to {item} would break {', '.join(broken)}: "
+            + "; ".join(message for messages in broken.values() for message in messages),
+            {"item": item, "workflows": {name: list(found) for name, found in broken.items()}},
+        )
 
 
 class UnsupportedImageFormat(DomainException):

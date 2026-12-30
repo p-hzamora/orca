@@ -12,17 +12,20 @@ from orca_planner.interfaces.cli.bootstrap import build_workflows
 from orca_planner.interfaces.cli.commands.step_definition_commands import (
     FromOption,
     LayerOption,
+    NewVersionOption,
     UserOption,
     edit_text,
     split_ref,
 )
 from orca_planner.interfaces.cli.commands.task_commands import ExpandOption, check_expand
 from orca_planner.interfaces.cli.documents import document
-from orca_planner.interfaces.cli.errors import InvalidUsage
+from orca_planner.interfaces.cli.errors import ConfirmationRequired, InvalidUsage
 from orca_planner.interfaces.cli.options import JsonOption, YesOption
 from orca_planner.interfaces.cli.output import emit
 from orca_planner.interfaces.cli.responses.step_definition_response import (
     DeletedResponse,
+    DeletePreviewResponse,
+    describe_delete_preview,
     describe_deleted,
 )
 from orca_planner.interfaces.cli.responses.workflow_response import (
@@ -98,16 +101,22 @@ def create(
 
 @workflow_app.command()
 def edit(
-    workflow_id: str,
+    ref: Annotated[
+        str, typer.Argument(help="WORKFLOW_ID (its latest version) or WORKFLOW_ID@VERSION.")
+    ],
     source: FromOption = None,
     user: UserOption = False,
+    new_version: NewVersionOption = False,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Change a workflow. Tested or pinned versions are frozen: you get a new draft."""
+    """Change a workflow in place; a tested one is a draft again. Refused when it would break a
+    workflow that uses it. Tasks keep the copy they were built from until `plan refresh`."""
     service = build_workflows()
-    text = document(source) if source else edit_text(None, service.document(workflow_id))
-    _emit(service.edit(EditWorkflow(workflow_id, text, "user" if user else "project")))
+    text = document(source) if source else edit_text(None, service.document(ref))
+    workflow_id, version = split_ref(ref)
+    layer = "user" if user else "project"
+    _emit(service.edit(EditWorkflow(workflow_id, text, layer, version, new_version)))
 
 
 @workflow_app.command()
@@ -120,13 +129,25 @@ def delete(
             "--force", help="Delete even if tasks pin it; they keep their own copy of the steps."
         ),
     ] = False,
-    yes: YesOption = False,
+    preview: Annotated[
+        bool,
+        typer.Option("--preview", help="Only show what uses it, and what uses that in turn."),
+    ] = False,
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="Delete it.")] = False,
     machine: JsonOption = False,
 ) -> None:
-    """Delete a workflow from the project (or user) workflow store. Refused while tasks pin it."""
+    """Delete a workflow from the project (or user) workflow store. Refused while another
+    workflow uses it, or while tasks pin it unless --force."""
+    if not preview and not yes:
+        raise ConfirmationRequired("Deleting a workflow: repeat with --yes, or use --preview.")
     workflow_id, version = split_ref(ref)
     layer = "user" if user else "project"
-    deleted = build_workflows().delete(DeleteWorkflow(workflow_id, version, layer, force))
+    command = DeleteWorkflow(workflow_id, version, layer, force)
+    if preview:
+        found = build_workflows().preview_delete(command)
+        emit(DeletePreviewResponse.model_validate(found), describe_delete_preview)
+        return
+    deleted = build_workflows().delete(command)
     emit(DeletedResponse.model_validate(deleted), describe_deleted)
 
 

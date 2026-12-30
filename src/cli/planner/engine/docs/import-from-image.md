@@ -107,8 +107,7 @@ uv run orca-planner plan create p1 request.md --workflow linear --no-hitl --yes
 # error [incomplete_step_definition]: Workflow 'linear' has step definitions that are not filled in yet: linear-a@1, ...
 ```
 
-The workflow pins version 1 of each step definition, so filling one writes version 2, and the workflow
-must then pin it:
+Fill each step definition; the workflow uses the filled one at once:
 
 ```sh
 cat > linear-a.yaml <<'EOF'
@@ -119,14 +118,13 @@ prompt: Write the specification for the request.
 done_when:
   - the specification lists every requirement
 EOF
-uv run orca-planner step-definition edit linear-a --from linear-a.yaml --user --yes   # linear-a@2
-sed 's/linear-a@1/linear-a@2/' ~/.orca-planner/workflows/linear@1.yaml > linear.yaml
-uv run orca-planner workflow edit linear --from linear.yaml --user --yes
+uv run orca-planner step-definition edit linear-a --from linear-a.yaml --user --yes
+uv run orca-planner workflow show linear
 # Warning: 2 step(s) have no prompt yet: b, c
 ```
 
-In the GUI the problems card lists each step definition "has no prompt yet", and saving the prompt in the
-Inspector does both writes for you.
+In the GUI the problems card lists each step definition "has no prompt yet", and you can save the prompt
+in the Inspector.
 
 ## Where the image goes
 

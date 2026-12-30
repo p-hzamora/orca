@@ -109,7 +109,10 @@ def test_promotion_needs_a_finished_run_that_passed_verify(
     assert call(capsys, "workflow", "promote", "checked@1", "--yes")["outcome"] == "unchanged"
     Path("checked.yaml").write_text(CHECKED.replace("Prepare, then", "Prepare and"))
     edited = call(capsys, "workflow", "edit", "checked", "--from", "checked.yaml", "--yes")
-    assert (edited["workflow"]["version"], edited["workflow"]["status"]) == (2, "draft")
+    assert (edited["workflow"]["version"], edited["workflow"]["status"]) == (1, "draft")
+    # The passing run proved the old text, so it no longer promotes this version.
+    refused = call(capsys, "workflow", "promote", "checked@1", "--yes", code=1)
+    assert refused["code"] == "promotion_refused"
 
 
 def test_a_run_without_verify_does_not_promote(capsys: pytest.CaptureFixture[str]) -> None:

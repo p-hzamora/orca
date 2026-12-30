@@ -12,6 +12,7 @@ orca-planner plan edit PLAN_ID [--name TEXT] [--description TEXT] [--hitl|--no-h
 orca-planner task create TASK_ID REQUEST_FILE --plan PLAN_ID [--workflow W[@V]] [--param NAME=VALUE ...] [--takes FROM_TASK:OUTPUT ...] --yes
 orca-planner plan bind PLAN_ID --workspace WORKTREE_ID_OR_ABSOLUTE_PATH [--replace] --yes
 orca-planner plan unbind PLAN_ID --yes
+orca-planner plan refresh PLAN_ID [--preview] --yes
 orca-planner plan show PLAN_ID [--mermaid]
 orca-planner plan list
 orca-planner plan delete PLAN_ID [--force] [--yes]
@@ -72,6 +73,8 @@ the next request is another `task create`.
   existing absolute directory; spaces inside a path are fine, empty or padded values are
   `invalid_usage`. bind does not call Orca. `--replace` moves the plan here from its workspace and
   unbinds the plan this workspace had. It is a person's choice: use it only when the user asks.
+  With it, `--move-task TASK_ID` also points that task at `--project`: `task_started` if it has
+  started in another project.
 - `plan unbind`: forgets the plan's workspace; the plan and the workspace stay. It, and
   `bind --replace` for either plan, is `plan_step_active` while a step is claimed.
 
@@ -139,6 +142,10 @@ Relations are written once, in `links:`; `plan show` generates the Mermaid diagr
 
 ## Edit, list and delete plans
 
+- `plan refresh PLAN_ID` brings the saved edits of its workflows and steps into the plan. A task
+  nothing started on is rebuilt from the latest version of its workflow. A started one gets the new
+  text of the steps that have not run, and is `skipped` with a `reason` when the workflow's graph
+  changed. Steps that ran and models chosen with `step agent` stay. `--preview` saves nothing.
 - `plan edit PLAN_ID` changes an open plan; the ID never changes. Omitted options keep their
   value; an empty `--name ""` or `--description ""` clears it. At least one option is needed
   (`invalid_usage`, exit 2). `--hitl`/`--no-hitl` applies to every task of the plan;

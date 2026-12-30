@@ -61,6 +61,7 @@ class StepDefinitionEntryResponse(Response):
     capabilities: CapabilityReportResponse
     outcome: Literal["created", "saved", "versioned", "unchanged", "current", "valid"]
     gaps: tuple[str, ...] = ()
+    owner: str | None = None
 
 
 class StepDefinitionListResponse(Response):
@@ -77,6 +78,34 @@ class DeletedResponse(Response):
     layer: str
     versions: tuple[int, ...]
     forgotten_pins: tuple[str, ...]
+
+
+class WorkflowUseResponse(Response):
+    workflow: str
+    uses: str
+    project: str | None
+
+
+class DeletePreviewResponse(Response):
+    id: str
+    layer: str
+    versions: tuple[int, ...]
+    workflows: tuple[WorkflowUseResponse, ...]
+    tasks: tuple[str, ...]
+
+
+def describe_delete_preview(response: DeletePreviewResponse) -> str:
+    versions = ", ".join(f"{response.id}@{v}" for v in response.versions)
+    lines = [f"Would delete {versions} from the {response.layer} workflow store."]
+    lines += [
+        f"{use.workflow} uses {use.uses}" + (f" ({use.project})" if use.project else "")
+        for use in response.workflows
+    ]
+    if response.workflows:
+        lines.append("Refused while a workflow uses it: delete or edit those first.")
+    elif response.tasks:
+        lines.append(f"Needs --force; tasks keep their own copy: {', '.join(response.tasks)}.")
+    return "\n".join(lines)
 
 
 def describe_deleted(response: DeletedResponse) -> str:

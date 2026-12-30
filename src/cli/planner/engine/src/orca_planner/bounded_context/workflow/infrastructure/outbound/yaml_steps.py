@@ -518,13 +518,63 @@ class WorkflowStepUsage:
         self._user = user
 
     def pinned_by(self, step_id: str, version: int) -> tuple[str, ...]:
+        return tuple(name for name, used in self.users(step_id) if used == version)
+
+    def users(self, step_id: str) -> tuple[tuple[str, int], ...]:
         return tuple(
-            name
+            (name, version)
             for name, text in _workflow_files(self._project, self._user)
-            if any(
-                (m.group(1), int(m.group(2))) == (step_id, version) for m in _USES.finditer(text)
+            for version in sorted(
+                {int(m.group(2)) for m in _USES.finditer(text) if m.group(1) == step_id}
             )
         )
+
+
+class SharedStepsFile:
+    """`shared-steps.json` in each layer: the IDs of the steps marked as shared.
+
+    Kept beside the steps, not in them, because older versions refuse a step file with a
+    field they do not know.
+    """
+
+    def __init__(self, layers: list[Layer]) -> None:
+        self._files = {layer.name: layer.root / "shared-steps.json" for layer in layers}
+
+    @staticmethod
+    def _read(path: Path) -> set[str]:
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return set()
+        except (OSError, ValueError) as error:
+            raise InvalidStep(f"Cannot read {path}.") from error
+        if not isinstance(data, list):
+            raise InvalidStep(f"{path} must hold a list of step IDs.")
+        return {str(item) for item in data}
+
+    @staticmethod
+    def _write(path: Path, ids: set[str]) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, temp = tempfile.mkstemp(dir=path.parent, prefix=".shared-", suffix=".json")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as file:
+                file.write(json.dumps(sorted(ids), indent=2) + "\n")
+            replace_file(temp, path)
+        finally:
+            Path(temp).unlink(missing_ok=True)
+
+    def marked(self, step_id: str) -> bool:
+        return any(step_id in self._read(path) for path in self._files.values())
+
+    def mark(self, step_id: str, layer: str) -> None:
+        path = self._files[layer]
+        if step_id not in (ids := self._read(path)):
+            self._write(path, ids | {step_id})
+
+    def unmark(self, step_id: str) -> None:
+        for path in self._files.values():
+            if step_id in (ids := self._read(path)):
+                self._write(path, ids - {step_id})
 
 
 class WorkflowReferenceUsageAdapter:
