@@ -182,13 +182,8 @@ export function PlannerBoardView({
           task={task}
           open={editing}
           onOpenChange={setEditing}
-          onSaved={(result) => {
+          onSaved={() => {
             setEditing(false)
-            toastOk(
-              result.outcome === 'unchanged'
-                ? t('planner.board.editUnchanged', 'No changes')
-                : t('planner.board.editSaved', 'Task updated')
-            )
             void board.refetchAll()
           }}
           onRefused={(refusal) => {

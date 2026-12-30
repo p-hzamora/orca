@@ -9,6 +9,7 @@ import { toastOk } from '../lib/toasts'
 import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { planLinksFromJson } from '../domain/link-view'
 import { DeletePlanDialog } from './DeletePlanDialog'
+import { EditTaskDialog } from './EditTaskDialog'
 import { toInstructions } from './execute'
 import { ExecutePlan } from './ExecutePlan'
 import { plannerFlows } from './flows'
@@ -30,7 +31,9 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
   const [creating, setCreating] = useState(false)
   const [creatingPlan, setCreatingPlan] = useState(false)
   const [deletingPlan, setDeletingPlan] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const { list, selectedPlanId, tasksInPlan } = board
+  const editing = tasksInPlan.find((task) => task.id === editingId)
   const plan = selectedPlanId ? board.plan.data : undefined
   const summary = board.plans.find((p) => p.plan_id === selectedPlanId) ?? null
   const openPlanId = summary?.open ? summary.plan_id : null
@@ -128,7 +131,13 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
             }
           />
           {cards.length > 0 ? (
-            <PlanBoard mode={mode} cards={visible} links={links} onOpen={board.openTask} />
+            <PlanBoard
+              mode={mode}
+              cards={visible}
+              links={links}
+              onOpen={board.openTask}
+              onEdit={setEditingId}
+            />
           ) : null}
         </>
       ) : null}
@@ -175,6 +184,18 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
             void refreshPlanBindings()
             void board.refetchAll()
           }}
+        />
+      ) : null}
+      {editing ? (
+        <EditTaskDialog
+          task={editing}
+          open
+          onOpenChange={(open) => !open && setEditingId(null)}
+          onSaved={() => {
+            setEditingId(null)
+            void board.refetchAll()
+          }}
+          onRefused={() => void board.refetchAll()}
         />
       ) : null}
       <NewPlanForm

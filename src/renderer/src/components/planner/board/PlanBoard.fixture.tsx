@@ -48,7 +48,7 @@ export const board = defineFixture({
   render: () => (
     <div className="flex h-[640px] flex-col">
       <PlanHeader plan={PLAN} cards={CARDS} onDeletePlan={noop} onPlanEdited={noop} />
-      <PlanBoard mode="board" cards={CARDS} links={LINKS} onOpen={noop} />
+      <PlanBoard mode="board" cards={CARDS} links={LINKS} onOpen={noop} onEdit={noop} />
     </div>
   )
 })
@@ -58,7 +58,7 @@ export const graph = defineFixture({
   render: () => (
     <div className="flex h-[640px] flex-col">
       <PlanHeader plan={PLAN} cards={CARDS} onDeletePlan={noop} onPlanEdited={noop} />
-      <PlanBoard mode="graph" cards={CARDS} links={LINKS} onOpen={noop} />
+      <PlanBoard mode="graph" cards={CARDS} links={LINKS} onOpen={noop} onEdit={noop} />
     </div>
   )
 })
@@ -68,7 +68,7 @@ export const noPlan = defineFixture({
   render: () => (
     <div className="flex h-[360px] flex-col">
       <PlanHeader plan={null} cards={CARDS.slice(4, 6)} onDeletePlan={noop} onPlanEdited={noop} />
-      <PlanBoard mode="board" cards={CARDS.slice(4, 6)} links={[]} onOpen={noop} />
+      <PlanBoard mode="board" cards={CARDS.slice(4, 6)} links={[]} onOpen={noop} onEdit={noop} />
     </div>
   )
 })

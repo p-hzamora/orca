@@ -7,6 +7,7 @@ import { COLUMNS, type ColumnSpec } from './board'
 import { GraphTaskCard } from './GraphTaskCard'
 import { unlinkedWaits, type PlanCard } from './plan-board'
 import { TaskCard } from './TaskCard'
+import { TaskCardMenu } from './TaskCardMenu'
 
 const PlanGraph = lazy(() => import('../ui/PlanGraph'))
 
@@ -15,11 +16,13 @@ export type PlanBoardMode = 'board' | 'graph'
 function PlanColumn({
   column,
   cards,
-  onOpen
+  onOpen,
+  onEdit
 }: {
   column: ColumnSpec
   cards: readonly PlanCard[]
   onOpen: (taskId: string) => void
+  onEdit: (taskId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const headingId = `planner-plan-column-${column.id}`
@@ -46,7 +49,13 @@ function PlanColumn({
         ) : (
           <ul className="flex flex-col gap-1.5">
             {cards.map((card) => (
-              <TaskCard key={card.id} card={card} column={column} onOpen={() => onOpen(card.id)} />
+              <TaskCard
+                key={card.id}
+                card={card}
+                column={column}
+                onOpen={() => onOpen(card.id)}
+                onEdit={() => onEdit(card.id)}
+              />
             ))}
           </ul>
         )}
@@ -60,12 +69,14 @@ export function PlanBoard({
   mode,
   cards,
   links,
-  onOpen
+  onOpen,
+  onEdit
 }: {
   mode: PlanBoardMode
   cards: readonly PlanCard[]
   links: readonly PlanLink[]
   onOpen: (taskId: string) => void
+  onEdit: (taskId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const { view, waitIds } = useMemo(() => {
@@ -92,6 +103,14 @@ export function PlanBoard({
     },
     [cards]
   )
+  const withMenu = useCallback(
+    (id: string, node: React.ReactElement): React.ReactNode => (
+      <TaskCardMenu onOpen={() => onOpen(id)} onEdit={() => onEdit(id)}>
+        {node}
+      </TaskCardMenu>
+    ),
+    [onOpen, onEdit]
+  )
   if (mode === 'graph') {
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-2 p-(--rail-page-gutter)">
@@ -111,6 +130,7 @@ export function PlanBoard({
               view={view}
               waitIds={waitIds}
               cardOf={cardOf}
+              withMenu={withMenu}
               onOpen={onOpen}
               heightClass="min-h-0 flex-1"
             />
@@ -119,7 +139,7 @@ export function PlanBoard({
         <p className="text-xs text-muted-foreground">
           {t(
             'planner.planBoard.graphHint',
-            'Double-click a task to open it. Tasks in the same column can run in parallel; a dashed line means both write the same files.'
+            'Double-click a task to open it, or right-click it to edit it. Tasks in the same column can run in parallel; a dashed line means both write the same files.'
           )}
         </p>
       </div>
@@ -134,6 +154,7 @@ export function PlanBoard({
             column={column}
             cards={cards.filter((c) => c.column === column.id)}
             onOpen={onOpen}
+            onEdit={onEdit}
           />
         ))}
       </div>

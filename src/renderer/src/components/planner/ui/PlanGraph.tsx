@@ -17,6 +17,7 @@ export default function PlanGraph({
   view,
   waitIds,
   cardOf,
+  withMenu,
   onOpen,
   heightClass = 'h-56'
 }: {
@@ -25,6 +26,8 @@ export default function PlanGraph({
   readonly waitIds?: ReadonlySet<string>
   /** What a task's node shows on the interactive canvas. */
   readonly cardOf?: (taskId: string) => React.ReactNode
+  /** Puts a task's node inside its right-click menu. */
+  readonly withMenu?: (taskId: string, node: React.ReactElement) => React.ReactNode
   readonly onOpen?: (taskId: string) => void
   readonly heightClass?: string
 }): React.JSX.Element {
@@ -34,8 +37,11 @@ export default function PlanGraph({
   // The hand is the default: a left drag meant to move the view never moves a task by accident.
   const [selecting, setSelecting] = useState(false)
   const labelOf = useCallback(
-    (id: string): React.ReactNode =>
-      onOpen ? (
+    (id: string): React.ReactNode => {
+      if (!onOpen) {
+        return id
+      }
+      const node = (
         <button
           type="button"
           className="block w-full rounded-md text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -44,10 +50,10 @@ export default function PlanGraph({
         >
           {cardOf?.(id) ?? id}
         </button>
-      ) : (
-        id
-      ),
-    [onOpen, cardOf]
+      )
+      return withMenu ? withMenu(id, node) : node
+    },
+    [onOpen, cardOf, withMenu]
   )
   const drawn = useMemo<Node[]>(
     () =>
@@ -58,7 +64,9 @@ export default function PlanGraph({
         sourcePosition: Position.Right,
         targetPosition: Position.Left,
         data: { label: labelOf(node.id) },
-        className: interactive ? '!w-56 !p-0 !text-left' : undefined
+        className: interactive ? '!w-56 !p-0 !text-left' : undefined,
+        // React Flow turns the pointer off on nodes that cannot be dragged or selected, as with the hand.
+        style: interactive ? { pointerEvents: 'all' } : undefined
       })),
     [view, interactive, labelOf]
   )
@@ -89,9 +97,16 @@ export default function PlanGraph({
   return (
     <div
       tabIndex={interactive ? -1 : undefined}
-      // Takes focus from the search box, so M and S reach the tools.
+      // Takes focus from the search box, so M and S reach the tools. A press in a node's menu, which
+      // React also reports here, must leave the focus there.
       onPointerDownCapture={
-        interactive ? (event) => event.currentTarget.focus({ preventScroll: true }) : undefined
+        interactive
+          ? (event) => {
+              if (event.target instanceof Element && event.currentTarget.contains(event.target)) {
+                event.currentTarget.focus({ preventScroll: true })
+              }
+            }
+          : undefined
       }
       {...(interactive
         ? { role: 'region', 'aria-label': t('planner.planBoard.graphRegion', 'Task graph') }
