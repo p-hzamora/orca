@@ -45,17 +45,20 @@ orca-planner decision brief TASK_ID NODE
   (nothing changes) if the new workflow lacks an output a link names.
 - `task list` returns `tasks`, ordered by ID, each with `id`, `plan_id`, `request`, `hitl`, `workflow`,
   `next_step`, `sealed`, `statuses` (step count per status), `ready` and `waiting` (open gates
-  whose prerequisites are done: approvals and decisions to resolve now). An empty store lists none.
+  whose prerequisites are done: approvals and decisions to resolve now) and `workers` (claimed steps
+  given to an Orca worker). An empty store lists none.
 - `task events` is the append-only transition log, oldest first. Use it to explain what happened
   after a restart.
 - `task seal` (manual tasks only) checks prerequisites, cycles, step inputs and open decisions,
   then freezes the graph.
 
 - `task delete` removes the task, its events, archived evidence, and the pin and run records that
-  name it (both stores, matched by exact task ID). Refused first: `unknown_task`; `task_in_plan`
-  (even with `--force`; the error names the plan); `task_unfinished` unless `--force`. Then,
+  name it (both stores, matched by exact task ID), and takes the task out of its plan. Refused
+  first, even with `--force`: `unknown_task`, `plan_sealed` (a compiled plan), `plan_step_active`
+  (a claimed step), `task_outputs_used` (another task takes its outputs; `metadata.used_by`). Then
+  `task_unfinished` unless `--force`. Then,
   without `--yes`, it lists the counts and exits 2 (`confirmation_required`); nothing changes. The result is
-  `{task_id, evidence_files, pins, runs, outcome}`, counting what this call removed. A deleted
+  `{task_id, evidence_files, pins, runs, plan_id, waited_by, receipt, outcome}`, counting what this call removed. A deleted
   task frees its workflow version for `workflow delete`.
 - A node bound by role (`uses: role:ROLE`, reference `workflows`) shows on its step as
   `[role:ROLE variant:KEY -> step definition@N]`; `task show --mermaid` labels the node with role and variant.
@@ -96,6 +99,7 @@ orca-planner step agent TASK STEP --model MODEL [--effort LEVEL] --yes
 orca-planner step complete TASK STEP ASSIGNMENT --output NAME=VALUE --check N=NOTE --yes
 orca-planner step complete TASK STEP ASSIGNMENT EVIDENCE_FILE --yes
 orca-planner step fail TASK STEP ASSIGNMENT REASON --yes
+orca-planner step release TASK STEP ASSIGNMENT [--force] --yes   # cancel a claim made by mistake
 orca-planner step retry TASK STEP ASSIGNMENT --yes
 orca-planner step split TASK STEP CHILDREN_FILE --reason TEXT --yes
 orca-planner step put TASK FILE --yes          # unsealed tasks only; see reference `diagrams`

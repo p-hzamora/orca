@@ -13,7 +13,13 @@ from orca_planner.bounded_context.planning.domain.entities.worker_preference imp
     WorkerPreference,
     edited_preference,
 )
-from orca_planner.exceptions.planning_errors import InvalidIdentifier, InvalidPlan, SealedPlanEdit
+from orca_planner.exceptions.planning_errors import (
+    InvalidIdentifier,
+    InvalidPlan,
+    PlanStopped,
+    SealedPlanEdit,
+    TaskOutputsUsed,
+)
 
 # Same grammar as task IDs: lowercase, 1-64, path-safe.
 PLAN_ID: Final = ENTITY_ID
@@ -59,6 +65,8 @@ class Plan:
     # Default agents: the plan and task coordinators, and the steps that name none.
     coordinator: WorkerPreference | None = None
     worker: WorkerPreference | None = None
+    # A person stopped it: running steps may settle, but none starts until it is resumed.
+    stopped: bool = False
 
     @classmethod
     def check(
@@ -264,6 +272,31 @@ class Plan:
         if issues:
             raise InvalidPlan.of([issue.as_error() for issue in issues])
         return replace(self, tasks=(*self.tasks, task_id), links=(*self.links, *links))
+
+    def without_task(self, task_id: str) -> "Plan":
+        """The plan minus one task and its links.
+
+        Raises:
+            SealedPlanEdit: If the plan is not open.
+            TaskOutputsUsed: If other tasks take what the task produces.
+        """
+        self.ensure_editable()
+        if used_by := [link.to_task for link in self.links_from(task_id) if link.outputs]:
+            raise TaskOutputsUsed(task_id, self.id, used_by)
+        return replace(
+            self,
+            tasks=tuple(task for task in self.tasks if task != task_id),
+            links=tuple(x for x in self.links if task_id not in (x.from_task, x.to_task)),
+        )
+
+    def with_stopped(self, stopped: bool) -> "Plan":
+        """The plan stopped or resumed; a compiled plan too, since its work stays the same."""
+        return replace(self, stopped=stopped)
+
+    def ensure_running(self) -> None:
+        """Raise PlanStopped while the plan is stopped."""
+        if self.stopped:
+            raise PlanStopped(self.id)
 
     def order(self) -> tuple[str, ...]:
         """Topological order of tasks, ties broken by position in `tasks`."""

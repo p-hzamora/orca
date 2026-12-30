@@ -1,4 +1,4 @@
-"""The refusals of `plan delete`: when a plan may be removed together with its tasks."""
+"""The refusals of `plan delete` and `task delete`: when work may be removed."""
 
 from collections.abc import Mapping
 
@@ -19,12 +19,19 @@ def refuse_active_step(plan: Plan, tasks: Mapping[str, Task]) -> None:
         PlanStepActive: If a step is claimed and not yet completed or failed.
     """
     for task_id in plan.tasks:
-        task = tasks.get(task_id)
-        if task is None:
-            continue
-        for step_id, step in task.steps.items():
-            if step.status == "claimed":
-                raise PlanStepActive(plan.id, task_id, step_id)
+        if (task := tasks.get(task_id)) is not None:
+            refuse_active_task(plan, task)
+
+
+def refuse_active_task(plan: Plan, task: Task) -> None:
+    """Raise when a step of the task is being worked on.
+
+    Raises:
+        PlanStepActive: If a step is claimed and not yet completed or failed.
+    """
+    for step_id, step in task.steps.items():
+        if step.status == "claimed":
+            raise PlanStepActive(plan.id, task.id, step_id)
 
 
 class PlanDeletion:

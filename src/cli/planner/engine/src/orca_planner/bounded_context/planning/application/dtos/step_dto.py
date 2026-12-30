@@ -124,6 +124,7 @@ class AttemptDto(FrozenObject):
     failure: str | None
     dispatch: DispatchDto | None
     locks: tuple[str, ...] = ()
+    cancelled: bool = False
 
 
 class StepDto(FrozenObject):

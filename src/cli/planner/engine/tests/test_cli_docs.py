@@ -19,7 +19,7 @@ JSON_KEYS = ["plan_id", "open", "hitl", "task_count", "finished_count", "evidenc
 OUTCOMES = ["unchanged"]
 ERROR_CODES = [
     "plan_unfinished", "plan_finished", "plan_bound", "plan_step_active", "task_started",
-    "plan_sealed", "confirmation_required", "unknown_plan", "invalid_plan", "task_in_plan",
+    "plan_sealed", "confirmation_required", "unknown_plan", "invalid_plan", "task_outputs_used",
 ]  # fmt: skip
 NEW_NAMES = [*COMMANDS, *FLAGS, *JSON_KEYS, *OUTCOMES, *ERROR_CODES]
 

@@ -327,10 +327,14 @@ def edit(
     emit(EditedTaskResponse.model_validate(dto), _edited_text)
 
 
+def _waited_text(waited_by: tuple[str, ...]) -> str:
+    return f" No longer waiting for it: {', '.join(waited_by)}." if waited_by else ""
+
+
 def _deleted_text(response: DeletedTaskResponse) -> str:
     return (
         f"Deleted task {response.task_id}: {response.evidence_files} evidence file(s), "
-        f"{response.pins} pin(s), {response.runs} run record(s)."
+        f"{response.pins} pin(s), {response.runs} run record(s)." + _waited_text(response.waited_by)
     )
 
 
@@ -343,16 +347,17 @@ def delete(
         typer.Option(
             "--force",
             help=(
-                "Delete a task that still has unfinished work. A task in a plan is always "
-                "refused. Unlike 'workflow delete --force' (drops pins of a version), this "
-                "concerns task progress."
+                "Delete a task that still has unfinished work. A claimed step, and a task whose "
+                "outputs another task takes, are always refused. Unlike 'workflow delete "
+                "--force' (drops pins of a version), this concerns task progress."
             ),
         ),
     ] = False,
     yes: PreviewYesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Delete a task, its events, evidence, and the pins and run records that name it."""
+    """Delete a task, its events, evidence, and the pins and run records that name it, and take
+    it out of its plan. A task of a compiled plan is `plan_sealed`."""
     dto = asyncio.run(
         cast(CliState, ctx.obj)
         .build()
@@ -362,12 +367,15 @@ def delete(
         raise ConfirmationRequired(
             f"Dry run, nothing was removed: deleting task {dto.task_id} would remove "
             f"{dto.evidence_files} evidence file(s), {dto.pins} pin(s) and "
-            f"{dto.runs} run record(s).",
+            f"{dto.runs} run record(s)." + _waited_text(dto.waited_by),
             metadata={
                 "task_id": dto.task_id,
                 "evidence_files": dto.evidence_files,
                 "pins": dto.pins,
                 "runs": dto.runs,
+                "plan_id": dto.plan_id,
+                "waited_by": list(dto.waited_by),
+                "receipt": dto.receipt,
             },
         )
     emit(DeletedTaskResponse.model_validate(dto), _deleted_text)

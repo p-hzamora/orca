@@ -168,6 +168,7 @@ class TaskSummaryDto:
     statuses: dict[str, int]
     ready: tuple[str, ...]
     waiting: tuple[str, ...]
+    workers: int  # claimed steps given to an Orca worker
     project: str | None = None
     ticket: TicketDto | None = None
 
@@ -184,6 +185,12 @@ class TaskSummaryDto:
             dict(sorted(Counter(task.status(k) for k in task.steps).items())),
             task.ready,
             task.waiting,
+            sum(
+                task.status(key) == "claimed"
+                and bool(step.attempts)
+                and step.attempts[-1].dispatch is not None
+                for key, step in task.steps.items()
+            ),
             task.project.display if task.project else None,
             TicketDto.of(task.ticket),
         )

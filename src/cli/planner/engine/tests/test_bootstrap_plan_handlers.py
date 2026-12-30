@@ -11,15 +11,16 @@ from orca_planner.interfaces.cli.bootstrap import Handlers
 
 
 def test_handlers_end_with_the_new_fields() -> None:
-    """Kind: new. F4. `list_plans`, `delete_plan`, `edit_task`, `edit_plan` and `refresh_plan`
-    are appended last."""
+    """Kind: new. F4. `list_plans`, `delete_plan`, `edit_task`, `edit_plan`, `refresh_plan` and
+    `halt_plan` are appended last."""
     names = [field.name for field in dataclasses.fields(Handlers)]
-    assert names[-5:] == [
+    assert names[-6:] == [
         "list_plans",
         "delete_plan",
         "edit_task",
         "edit_plan",
         "refresh_plan",
+        "halt_plan",
     ]
 
 

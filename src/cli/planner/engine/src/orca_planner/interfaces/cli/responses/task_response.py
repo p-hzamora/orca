@@ -79,6 +79,7 @@ class AttemptResponse(Response):
     failure: str | None
     dispatch: DispatchResponse | None
     locks: tuple[str, ...] = ()
+    cancelled: bool = False
 
 
 class LockResponse(Response):
@@ -162,6 +163,7 @@ class TaskSummaryResponse(Response):
     statuses: dict[str, int]
     ready: tuple[str, ...]
     waiting: tuple[str, ...]
+    workers: int
     project: str | None = Field(default=None, exclude_if=lambda value: value is None)
     ticket: TicketResponse | None = Field(default=None, exclude_if=lambda value: value is None)
 

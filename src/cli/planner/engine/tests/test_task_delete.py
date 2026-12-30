@@ -125,8 +125,8 @@ def stock(workflow: str = "quick", *, user: bool = False) -> None:
 def detach_from_plan(plan_id: str) -> None:
     """Drop the plan record that `plan create` wrote around the task, leaving a planless task.
 
-    A task in a plan is never deleted (`task_in_plan`); the delete mechanics under test act on
-    a task no plan holds, such as the leftover of an interrupted create.
+    The delete mechanics under test act on a task no plan holds, such as the leftover of an
+    interrupted create.
     """
     root = Path(".orca-planner")
     if (root / "plans" / plan_id).is_dir():
@@ -412,22 +412,73 @@ def compile_plan_of_two(capsys: pytest.CaptureFixture[str]) -> None:
     call(capsys, "plan", "compile", "svc.yaml", "--yes")
 
 
-def test_task_in_a_plan_is_refused_naming_it(capsys: pytest.CaptureFixture[str]) -> None:
-    """Kind: new. E1, AC7."""
+def open_plan(capsys: pytest.CaptureFixture[str], *takes: str) -> None:
+    """Open plan `svc`: task `api`, and task `backend` that depends on it by `takes`."""
     compile_plan_of_two(capsys)
-    error = call(capsys, "task", "delete", "api", "--yes", code=1)
-    assert error["code"] == "task_in_plan"
-    assert "svc" in error["message"]
-    assert call(capsys, "task", "show", "api")["id"] == "api"
+    call(capsys, "plan", "delete", "svc", "--force", "--yes")
+    call(capsys, "plan", "create", "svc", "--no-hitl", "--yes")
+    for task, workflow, extra in (("api", "producer@1", ()), ("backend", "consumer@1", takes)):
+        file = f"requests/{task}.md"
+        call(capsys, "task", "create", task, file, "--plan", "svc", "--workflow", workflow,
+             *extra, "--yes")  # fmt: skip
 
 
-def test_force_does_not_override_a_plan(capsys: pytest.CaptureFixture[str]) -> None:
+def test_a_task_whose_outputs_are_used_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    """Deleting it would drop the evidence another task still reads."""
+    open_plan(capsys, "--takes", "api:contract")
+    finish_plan(capsys, "api")
+    for flags in ((), ("--force",)):
+        error = call(capsys, "task", "delete", "api", *flags, "--yes", code=1)
+        assert error["code"] == "task_outputs_used"
+        assert error["metadata"] == {"task_id": "api", "plan_id": "svc", "used_by": ["backend"]}
+    assert evidence_files("api") == 1
+    assert call(capsys, "plan", "show", "svc")["order"] == ["api", "backend"]
+
+
+def test_deleting_a_task_takes_it_out_of_its_plan(
+    capsys: pytest.CaptureFixture[str],
+    backend: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The plan never lists a task that is gone, not even after an interrupted delete."""
+    open_plan(capsys, "--takes", "api:contract")
+    call(capsys, "step", "claim", "backend", "use", "use-1", "--worker", "w", "--yes", code=1)
+    call(capsys, "step", "claim", "api", "make", "make-1", "--worker", "w", "--yes")
+    call(capsys, "step", "release", "api", "make", "make-1", "--yes")
+    repository = repository_type(backend, tmp_path)
+    original = repository.delete_task  # type: ignore[attr-defined]
+
+    async def interrupted(self: object, task_id: str) -> None:
+        raise RuntimeError("interrupted")
+
+    monkeypatch.setattr(repository, "delete_task", interrupted)
+    call(capsys, "task", "delete", "backend", "--force", "--yes", code=1)
+    assert call(capsys, "plan", "show", "svc")["order"] == ["api", "backend"]
+    monkeypatch.setattr(repository, "delete_task", original)
+    result = call(capsys, "task", "delete", "backend", "--force", "--yes")
+    assert (result["plan_id"], result["waited_by"]) == ("svc", [])
+    plan = call(capsys, "plan", "show", "svc")
+    assert (plan["order"], plan["links"]) == (["api"], [])
+    call(capsys, "task", "create", "backend", "requests/backend.md", "--plan", "svc",
+         "--workflow", "consumer@1", "--takes", "api:contract", "--yes")  # fmt: skip
+
+
+def test_a_claimed_task_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    """Deleting it would drop what a running worker is doing."""
+    open_plan(capsys, "--takes", "api:contract")
+    call(capsys, "step", "claim", "api", "make", "make-1", "--worker", "w", "--yes")
+    error = call(capsys, "task", "delete", "api", "--force", "--yes", code=1)
+    assert error["code"] == "plan_step_active"
+
+
+def test_force_does_not_override_a_compiled_plan(capsys: pytest.CaptureFixture[str]) -> None:
     """Kind: new. E2, AC7: the task is finished and still refused, with and without --force."""
     compile_plan_of_two(capsys)
     finish_plan(capsys, "api")
     for flags in ((), ("--force",)):
         error = call(capsys, "task", "delete", "api", *flags, "--yes", code=1)
-        assert error["code"] == "task_in_plan"
+        assert error["code"] == "plan_sealed"
         assert "svc" in error["message"]
     assert call(capsys, "task", "show", "api")["id"] == "api"
 
@@ -520,6 +571,9 @@ def test_interrupted_delete_can_be_repeated(
         "evidence_files": 0,
         "pins": 0,
         "runs": 0,
+        "plan_id": None,
+        "waited_by": [],
+        "receipt": False,
         "outcome": "deleted",
     }
     assert is_unknown(capsys, "p1")

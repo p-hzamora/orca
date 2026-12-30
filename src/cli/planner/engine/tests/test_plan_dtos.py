@@ -73,6 +73,7 @@ def test_task_summary_dto_carries_the_plan_id_second() -> None:
                 "description",
                 "coordinator",
                 "worker",
+                "stopped",
             ],
         ),
         ("plan_dto", "PlanListDto", ["plans"]),

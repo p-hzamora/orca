@@ -10,4 +10,7 @@ class DeletedTaskResponse(Response):
     evidence_files: int
     pins: int
     runs: int
+    plan_id: str | None
+    waited_by: tuple[str, ...]
+    receipt: bool
     outcome: Literal["deleted"]

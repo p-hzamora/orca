@@ -129,11 +129,14 @@ def _attempt_events(key: str, before: Step | None, step: Step) -> list[TaskEvent
                 )
         if attempt.evidence and not (prior and prior.evidence):
             events.append(TaskEvent(kind="completed", node=key, detail=ids))
+        if attempt.cancelled and not (prior and prior.cancelled):
+            events.append(TaskEvent(kind="released", node=key, detail=ids))
         if attempt.failure and not (prior and prior.failure):
             events.append(
                 TaskEvent(kind="failed", node=key, detail=ids | {"reason": attempt.failure})
             )
-    if before is not None and step.generation > before.generation:
+    released = bool(step.attempts) and step.attempts[-1].cancelled
+    if before is not None and step.generation > before.generation and not released:
         # A failed attempt is retried; anything else runs again because a branch looped.
         failed = before.current is not None and before.current.failure is not None
         events.append(
