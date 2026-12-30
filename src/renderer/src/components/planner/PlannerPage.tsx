@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Terminal } from 'lucide-react'
 import { RailPage } from '@/components/rail-page/RailPage'
 import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
@@ -27,27 +27,55 @@ function isTabId(value: string): value is PlannerTabId {
   return PLANNER_TABS.some((tab) => tab.id === value)
 }
 
-export default function PlannerPage(): React.JSX.Element {
-  const t = useTranslate()
-  const { info, loading, error, refetch } = usePlannerInfo()
-  const dev = useDevMode()
-  const { tab } = useAppStoreKey('plannerLocation')
-  const [activeTab, setActiveTab] = useState<PlannerTabId>(tab)
-  // Back/Forward and landing requests move the store; unsaved changes are asked about first.
+/** The tab shown. Any move to another one asks about unsaved changes, once. */
+function useActiveTab(): {
+  activeTab: PlannerTabId
+  visitTab: (tab: PlannerTabId) => void
+} {
+  const location = useAppStoreKey('plannerLocation')
+  const [activeTab, setActiveTab] = useState<PlannerTabId>(location.tab)
+  // The last location the user agreed to; another tab in the store came from Back or Forward.
+  const agreed = useRef(location)
   useEffect(() => {
-    if (tab !== activeTab) {
-      guardPlannerLeave(() => setActiveTab(tab))
+    const before = agreed.current
+    agreed.current = location
+    if (location.tab === before.tab) {
+      setActiveTab(location.tab)
+      return
     }
-  }, [tab, activeTab])
+    void confirmDiscardPlannerChanges().then((leave) => {
+      if (leave) {
+        setActiveTab(location.tab)
+      } else {
+        agreed.current = before
+        appStoreActions.visitPlanner({ workflow: undefined, taskId: undefined, ...before })
+      }
+    })
+  }, [location])
+
+  const visitTab = useCallback((tab: PlannerTabId): void => {
+    guardPlannerLeave(() => {
+      agreed.current = { ...agreed.current, tab }
+      appStoreActions.visitPlanner({ tab, workflow: undefined })
+    })
+  }, [])
   useEffect(() => {
     const land = (next: string | null): void => {
       if (next && isTabId(next)) {
-        guardPlannerLeave(() => appStoreActions.visitPlanner({ tab: next }))
+        visitTab(next)
       }
     }
     land(takePlannerLanding())
     return onPlannerLanding(() => land(takePlannerLanding()))
-  }, [])
+  }, [visitTab])
+  return { activeTab, visitTab }
+}
+
+export default function PlannerPage(): React.JSX.Element {
+  const t = useTranslate()
+  const { info, loading, error, refetch } = usePlannerInfo()
+  const dev = useDevMode()
+  const { activeTab, visitTab } = useActiveTab()
 
   useEffect(() => {
     void hydrateSettingsCache()
@@ -71,9 +99,7 @@ export default function PlannerPage(): React.JSX.Element {
         value={activeTab}
         onValueChange={(next) => {
           if (isTabId(next)) {
-            guardPlannerLeave(() =>
-              appStoreActions.visitPlanner({ tab: next, workflow: undefined })
-            )
+            visitTab(next)
           }
         }}
         className="min-h-0 flex-1"
