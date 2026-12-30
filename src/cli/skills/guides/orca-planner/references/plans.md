@@ -12,6 +12,8 @@ orca-planner plan edit PLAN_ID [--name TEXT] [--description TEXT] [--hitl|--no-h
 orca-planner task create TASK_ID REQUEST_FILE --plan PLAN_ID [--workflow W[@V]] [--param NAME=VALUE ...] [--takes FROM_TASK:OUTPUT ...] --yes
 orca-planner plan bind PLAN_ID --workspace WORKTREE_ID_OR_ABSOLUTE_PATH [--replace] --yes
 orca-planner plan unbind PLAN_ID --yes
+orca-planner plan stop PLAN_ID --yes
+orca-planner plan resume PLAN_ID --yes
 orca-planner plan refresh PLAN_ID [--preview] --yes
 orca-planner plan show PLAN_ID [--mermaid]
 orca-planner plan list
@@ -75,6 +77,8 @@ the next request is another `task create`.
   unbinds the plan this workspace had. It is a person's choice: use it only when the user asks.
   With it, `--move-task TASK_ID` also points that task at `--project`: `task_started` if it has
   started in another project.
+- `plan stop`: no step starts until `plan resume` (`plan_stopped`). It stops no agent: record the
+  results of steps that already run, then end your turn. Run either only when the user asks.
 - `plan unbind`: forgets the plan's workspace; the plan and the workspace stay. It, and
   `bind --replace` for either plan, is `plan_step_active` while a step is claimed.
 

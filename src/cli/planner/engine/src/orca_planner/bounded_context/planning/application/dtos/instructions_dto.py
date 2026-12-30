@@ -33,3 +33,4 @@ class PlanInstructionsDto(FrozenObject):
     protocol: tuple[str, ...]
     actions: tuple[ActionDto, ...]
     blocked: tuple[BlockedDto, ...]
+    stopped: bool = False

@@ -87,7 +87,7 @@ class SqlitePlanningRepositoryAdapter:
 
     async def delete_task(self, task_id: str) -> None:
         # Inside the open transaction of `write`; an exception rolls it back. The task's
-        # plan_tasks row is not touched: a task in a plan is refused before this.
+        # plan_tasks row goes with `save_plan`, which drops the tasks a plan no longer lists.
         await self.db.execute("DELETE FROM events WHERE task_id = ?", (task_id,))
         await self.db.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
 
@@ -119,6 +119,11 @@ class SqlitePlanningRepositoryAdapter:
         await self.db.executemany(
             "INSERT OR IGNORE INTO plan_tasks (task_id, plan_id) VALUES (?, ?)",
             [(task_id, plan.id) for task_id in plan.tasks],
+        )
+        await self.db.execute(
+            "DELETE FROM plan_tasks WHERE plan_id = ? "
+            "AND task_id NOT IN (SELECT value FROM json_each(?))",
+            (plan.id, json.dumps(plan.tasks)),
         )
 
     async def delete_plan(self, plan_id: str) -> None:

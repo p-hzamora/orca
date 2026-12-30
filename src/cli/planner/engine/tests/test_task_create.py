@@ -137,15 +137,15 @@ def test_task_create_with_a_takes_nobody_produces_is_refused_and_leaves_nothing(
     assert list(call(capsys, "plan", "show", "svc")["tasks"]) == ["api"]
 
 
-def test_task_in_a_plan_is_never_deleted(
+def test_task_in_a_compiled_plan_is_never_deleted(
     capsys: pytest.CaptureFixture[str], isolated: Path
 ) -> None:
-    """Kind: new. Q-003. `task delete` of a task in a plan is `task_in_plan`, `--force` or not."""
+    """Kind: new. Q-003. `task delete` of a task in a compiled plan is `plan_sealed`, `--force` or not."""
     call(capsys, "plan", "compile", plan_file("p", {"a": "standalone"}), "--yes")
     for extra in ((), ("--force",)):
         error = call(capsys, "task", "delete", "a", *extra, "--yes", code=1)
-        assert error["code"] == "task_in_plan"
-        assert error["metadata"] == {"task_id": "a", "plan_id": "p"}
+        assert error["code"] == "plan_sealed"
+        assert error["metadata"] == {"plan_id": "p"}
     assert call(capsys, "task", "show", "a")["id"] == "a"
 
 

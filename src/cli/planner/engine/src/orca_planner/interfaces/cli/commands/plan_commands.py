@@ -24,6 +24,9 @@ from orca_planner.bounded_context.planning.application.handlers.commands.delete_
 from orca_planner.bounded_context.planning.application.handlers.commands.edit_plan_handler import (
     EditPlan,
 )
+from orca_planner.bounded_context.planning.application.handlers.commands.halt_plan_handler import (
+    HaltPlan,
+)
 from orca_planner.bounded_context.planning.application.handlers.commands.refresh_plan_handler import (
     RefreshPlan,
 )
@@ -78,6 +81,7 @@ def describe(plan: PlanResponse) -> str:
         *([f"Name: {plan.name}"] if plan.name else []),
         *([f"Description: {plan.description}"] if plan.description else []),
         f"{count} {noun}, {policy}, {kind}{overlap}; done: {'yes' if plan.done else 'no'}",
+        *(["Stopped: no step starts until 'plan resume'"] if plan.stopped else []),
         *_agent_line("Default coordinator", plan.coordinator),
         *_agent_line("Default step worker", plan.worker),
     ]
@@ -454,6 +458,30 @@ def unbind(
     emit(UnboundPlanResponse.model_validate(dto), _unbound_text)
 
 
+def _halt(ctx: typer.Context, plan_id: str, *, stopped: bool) -> None:
+    handler = cast(CliState, ctx.obj).build().halt_plan
+    dto = asyncio.run(handler.handle(HaltPlan(plan_id=plan_id, stopped=stopped)))
+    emit(PlanResponse.from_dto(dto), describe)
+
+
+@plan_app.command()
+def stop(
+    ctx: typer.Context, plan_id: str, yes: YesOption = False, machine: JsonOption = False
+) -> None:
+    """Let no step of the plan start: a claim, a dispatch and `orca start` are `plan_stopped`
+    until `plan resume`. Agents that already run are not touched: a claimed step can still be
+    completed, failed or released."""
+    _halt(ctx, plan_id, stopped=True)
+
+
+@plan_app.command()
+def resume(
+    ctx: typer.Context, plan_id: str, yes: YesOption = False, machine: JsonOption = False
+) -> None:
+    """Let the steps of a stopped plan start again. It starts no agent."""
+    _halt(ctx, plan_id, stopped=False)
+
+
 def _list_text(listing: PlanListResponse) -> str:
     if not listing.plans:
         return (
@@ -465,7 +493,7 @@ def _list_text(listing: PlanListResponse) -> str:
         kind = "open" if plan.open else "sealed"
         policy = "hitl" if plan.hitl else "no-hitl"
         noun = "task" if plan.task_count == 1 else "tasks"
-        title = f"  {plan.name}" if plan.name else ""
+        title = ("  stopped" if plan.stopped else "") + (f"  {plan.name}" if plan.name else "")
         lines.append(
             f"{plan.plan_id}  {kind}  {policy}  {plan.task_count} {noun}  "
             f"{plan.finished_count} finished{title}"

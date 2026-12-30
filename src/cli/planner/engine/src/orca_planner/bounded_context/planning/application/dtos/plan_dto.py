@@ -94,6 +94,7 @@ class PlanSummaryDto(FrozenObject):
     description: str = ""
     coordinator: WorkerPreferenceDto | None = None
     worker: WorkerPreferenceDto | None = None
+    stopped: bool = False
 
 
 def to_plan_summary_dto(plan: Plan, tasks: Sequence[Task]) -> PlanSummaryDto:
@@ -107,6 +108,7 @@ def to_plan_summary_dto(plan: Plan, tasks: Sequence[Task]) -> PlanSummaryDto:
         description=plan.description,
         coordinator=to_worker_dto(plan.coordinator),
         worker=to_worker_dto(plan.worker),
+        stopped=plan.stopped,
     )
 
 
@@ -133,6 +135,7 @@ class PlanDto:
     parallel_tasks: bool = False
     coordinator: WorkerPreferenceDto | None = None  # default agent of the coordinators
     worker: WorkerPreferenceDto | None = None  # default agent of the steps
+    stopped: bool = False  # no step may start until the plan is resumed
     mermaid: str = ""  # the generated link diagram; filled by `ShowPlanHandler`
 
     @classmethod
@@ -184,4 +187,5 @@ class PlanDto:
             parallel_tasks=plan.parallel_tasks,
             coordinator=to_worker_dto(plan.coordinator),
             worker=to_worker_dto(plan.worker),
+            stopped=plan.stopped,
         )

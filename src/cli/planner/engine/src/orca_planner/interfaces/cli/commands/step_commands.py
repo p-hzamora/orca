@@ -17,6 +17,7 @@ from orca_planner.bounded_context.planning.application.handlers.commands.workflo
     FailStep,
     LockPaths,
     PutStep,
+    ReleaseStep,
     RetryStep,
     SplitStep,
     UnlockPaths,
@@ -218,6 +219,28 @@ def retry(
 ) -> None:
     """Release a failed assignment for a fresh attempt."""
     apply(ctx, task_id, RetryStep(step_id=step_id, assignment=assignment))
+
+
+@step_app.command()
+def release(
+    ctx: typer.Context,
+    task_id: str,
+    step_id: str,
+    assignment: str,
+    force: Annotated[
+        bool,
+        typer.Option(
+            "--force",
+            help="Cancel a claim that was given to an Orca worker. Stop that worker first: "
+            "this does not.",
+        ),
+    ] = False,
+    yes: YesOption = False,
+    machine: JsonOption = False,
+) -> None:
+    """Cancel a claim made by mistake: the step is pending again and the attempt counts as
+    cancelled, not failed. The next claim needs a new assignment ID."""
+    apply(ctx, task_id, ReleaseStep(step_id=step_id, assignment=assignment, force=force))
 
 
 @step_app.command()

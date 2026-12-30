@@ -235,30 +235,26 @@ class TaskUnfinished(DomainException):
         )
 
 
-class TaskInPlan(ApplicationException):
-    __error_code__ = "task_in_plan"
-    next_steps: tuple[str, ...] = (
-        "No command removes a task from a plan; delete the whole plan with "
-        "'orca-planner plan delete PLAN_ID'.",
-    )
+class TaskOutputsUsed(DomainException):
+    __error_code__ = "task_outputs_used"
 
-    def __init__(self, task_id: str, plan_id: str) -> None:
+    def __init__(self, task_id: str, plan_id: str, used_by: Sequence[str]) -> None:
         super().__init__(
-            f"Task {task_id!r} belongs to plan {plan_id!r}; a task in a plan cannot be deleted. "
-            f"Delete the plan with 'orca-planner plan delete {plan_id}' instead.",
-            {"task_id": task_id, "plan_id": plan_id},
+            f"Task {task_id!r} cannot be deleted: {list(used_by)} of plan {plan_id!r} "
+            "take what it produces.",
+            {"task_id": task_id, "plan_id": plan_id, "used_by": list(used_by)},
         )
         self.next_steps = (
-            f"Delete the whole plan with 'orca-planner plan delete {plan_id}'; no command "
-            "removes one task from a plan, and --force does not apply here.",
+            f"Delete the tasks that use it first: {', '.join(used_by)}. --force does not apply.",
         )
 
 
 class PlanStepActive(DomainException):
     __error_code__ = "plan_step_active"
     next_steps = (
-        "Settle the step with 'orca-planner step complete' or 'orca-planner step fail', "
-        "then repeat the command. --force does not apply.",
+        "Settle the step with 'orca-planner step complete' or 'orca-planner step fail', or "
+        "give it back with 'orca-planner step release', then repeat the command. --force does "
+        "not apply.",
     )
 
     def __init__(self, plan_id: str, task_id: str, step_id: str) -> None:
@@ -267,6 +263,37 @@ class PlanStepActive(DomainException):
             "being worked on.",
             {"plan_id": plan_id, "task_id": task_id, "step_id": step_id},
         )
+
+
+class PlanStopped(DomainException):
+    __error_code__ = "plan_stopped"
+
+    def __init__(self, plan_id: str) -> None:
+        super().__init__(
+            f"Plan {plan_id!r} is stopped, so no step can start.", {"plan_id": plan_id}
+        )
+        self.next_steps = (
+            "Start nothing else in this plan; record the results of steps that already run. "
+            "A person continues it with "
+            f"'orca-planner plan resume {plan_id} --yes'.",
+        )
+
+
+class WorkerNotStopped(DomainException):
+    __error_code__ = "worker_not_stopped"
+
+    def __init__(self, step_id: str, assignment: str, dispatch_id: str | None) -> None:
+        super().__init__(
+            f"Assignment {assignment!r} of step {step_id!r} was given to an Orca worker that "
+            "may still be running.",
+            {"step_id": step_id, "assignment": assignment, "dispatch_id": dispatch_id},
+        )
+        stop = (
+            f"Stop it with 'orca orchestration worker-stop --dispatch {dispatch_id}'"
+            if dispatch_id
+            else "Find it with 'orca-planner orca reconcile' and stop it"
+        )
+        self.next_steps = (f"{stop}, then repeat with --force.",)
 
 
 class PlanUnfinished(DomainException):

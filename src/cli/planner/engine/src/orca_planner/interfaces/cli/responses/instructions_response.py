@@ -28,3 +28,4 @@ class PlanInstructionsResponse(Response):
     protocol: tuple[str, ...]
     actions: tuple[ActionResponse, ...]
     blocked: tuple[BlockedResponse, ...]
+    stopped: bool = False

@@ -56,6 +56,7 @@ class PlanResponse(Response):
     parallel_tasks: bool
     coordinator: DefaultAgentResponse | None
     worker: DefaultAgentResponse | None
+    stopped: bool
     open: bool
     order: tuple[str, ...]
     links: tuple[LinkResponse, ...]
@@ -76,6 +77,7 @@ class PlanResponse(Response):
             parallel_tasks=dto.parallel_tasks,
             coordinator=DefaultAgentResponse.from_dto(dto.coordinator),
             worker=DefaultAgentResponse.from_dto(dto.worker),
+            stopped=dto.stopped,
             open=dto.open,
             order=dto.order,
             links=tuple(to_link_response(link) for link in dto.links),
@@ -109,6 +111,7 @@ class PlanSummaryResponse(Response):
     description: str
     coordinator: DefaultAgentResponse | None
     worker: DefaultAgentResponse | None
+    stopped: bool
 
 
 class PlanListResponse(Response):

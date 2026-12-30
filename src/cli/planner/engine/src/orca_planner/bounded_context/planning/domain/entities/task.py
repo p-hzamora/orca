@@ -39,6 +39,7 @@ from orca_planner.exceptions.planning_errors import (
     MissingOrcaRepo,
     PathsLocked,
     TaskStarted,
+    WorkerNotStopped,
     WorkflowGate,
 )
 from orca_planner.shared.paths import conflicts, within
@@ -120,7 +121,8 @@ class Task:
     def started_reason(self) -> str | None:
         """Why the task can no longer be rebuilt, or None while nothing has been done on it.
 
-        Checked in order: evidence delivered, a claim (a failed attempt counts), a decision
+        Checked in order: evidence delivered, a claim (a failed attempt counts, a cancelled one
+        does not), a decision
         a person or agent settled or a loop taken. Decisions a workflow rule settled and
         approvals passed on evidence in a task without a human in the loop are not work.
         """
@@ -128,7 +130,7 @@ class Task:
             if any(attempt.evidence is not None for attempt in step.attempts):
                 return f"evidence on step {key!r}"
         for key, step in self.steps.items():
-            if step.attempts:
+            if any(not attempt.cancelled for attempt in step.attempts):
                 return f"claim on step {key!r}"
         for key, gate in self.gates.items():
             settled = (
@@ -1193,6 +1195,32 @@ class Task:
         step.assigned(assignment)
         if step.status != "failed":
             raise WorkflowGate("Only a failed attempt can be retried.")
+        step.generation += 1
+        return True
+
+    def release(self, key: str, assignment: str, *, force: bool = False) -> bool:
+        """Cancel a claim, so that the step can be claimed again under a new assignment ID.
+
+        Args:
+            key: The claimed step.
+            assignment: The assignment that holds it.
+            force: Whether the caller made sure that its Orca worker no longer runs.
+
+        Raises:
+            WorkflowGate: If the assignment does not hold the step or is already settled.
+            WorkerNotStopped: If it was given to an Orca worker and `force` is false.
+        """
+        step = self.step(key)
+        last = step.attempts[-1] if step.attempts else None
+        if step.current is None and last and last.assignment == assignment and last.cancelled:
+            return False
+        attempt = step.assigned(assignment)
+        if step.status != "claimed":
+            raise WorkflowGate(f"Step {key!r} is already settled, so there is no claim to cancel.")
+        if attempt.dispatch is not None and not force:
+            raise WorkerNotStopped(key, assignment, attempt.dispatch.dispatch_id)
+        attempt.cancelled = True
+        attempt.locks = ()
         step.generation += 1
         return True
 

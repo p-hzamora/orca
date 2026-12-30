@@ -154,9 +154,21 @@
     "-y",
     "plan_id"
   ],
+  "plan resume": [
+    "--json",
+    "--yes",
+    "-y",
+    "plan_id"
+  ],
   "plan show": [
     "--json",
     "--mermaid",
+    "plan_id"
+  ],
+  "plan stop": [
+    "--json",
+    "--yes",
+    "-y",
     "plan_id"
   ],
   "plan unbind": [
@@ -239,6 +251,15 @@
     "--yes",
     "-y",
     "file",
+    "task_id"
+  ],
+  "step release": [
+    "--force",
+    "--json",
+    "--yes",
+    "-y",
+    "assignment",
+    "step_id",
     "task_id"
   ],
   "step retry": [

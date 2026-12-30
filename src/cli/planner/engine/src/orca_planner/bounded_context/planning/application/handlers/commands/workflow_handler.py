@@ -138,6 +138,15 @@ class RetryStep(FrozenObject):
         return task.retry(self.step_id, self.assignment)
 
 
+class ReleaseStep(FrozenObject):
+    step_id: str
+    assignment: str
+    force: bool = False
+
+    def apply(self, task: Task) -> bool:
+        return task.release(self.step_id, self.assignment, force=self.force)
+
+
 class ChooseWorker(FrozenObject):
     step_id: str
     model: str | None = None  # None keeps it; "" goes back to the workflow's
@@ -315,7 +324,7 @@ class WorkflowHandler:
     async def _check_plan(
         repository: IPlanningRepository, claimed: Task, step_id: str, before: Task
     ) -> None:
-        """Refuse a fresh claim whose step waits for another task of its plan.
+        """Refuse a fresh claim in a stopped plan, or one that waits for another task.
 
         `before` is the task as read: only pending steps are evaluated, and a replayed claim
         never gets here. `cross_blockers` holds every held step, with an empty list for one
@@ -328,6 +337,7 @@ class WorkflowHandler:
         plan = await repository.find_plan(plan_id)
         if plan is None:
             raise InvalidPlan(f"Task {task_id!r} belongs to the missing plan {plan_id!r}.")
+        plan.ensure_running()
         tasks: dict[str, Task] = {}
         for other_id in plan.tasks:
             if other_id == task_id:

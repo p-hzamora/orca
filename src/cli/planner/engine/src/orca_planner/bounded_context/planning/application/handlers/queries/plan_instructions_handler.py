@@ -36,6 +36,13 @@ OPEN_PROTOCOL = (
 )
 
 
+STOPPED_PROTOCOL = (
+    "A person stopped this plan: start nothing, whatever the actions list. Wait for the workers "
+    "that already run and record their results as usual. Then end your turn and say so. The "
+    "person continues it with `orca-planner plan resume PLAN --yes`.",
+)
+
+
 class PlanInstructions(FrozenObject):
     plan_id: str
 
@@ -103,9 +110,11 @@ class PlanInstructionsHandler:
                     blocked_by=(),
                 )
             )
+        protocol = (*PLAN_PROTOCOL, *OPEN_PROTOCOL) if dto.open else PLAN_PROTOCOL
         return PlanInstructionsDto(
             plan_id=dto.id,
-            protocol=(*PLAN_PROTOCOL, *OPEN_PROTOCOL) if dto.open else PLAN_PROTOCOL,
+            protocol=(*STOPPED_PROTOCOL, *protocol) if dto.stopped else protocol,
+            stopped=dto.stopped,
             actions=tuple(actions),
             blocked=tuple(blocked),
         )

@@ -150,6 +150,8 @@ class Attempt:
     locks: tuple[str, ...] = ()
     # The checkout it works in; None when Orca makes one for it, or in older records.
     worktree: str | None = None
+    # Given back before it settled. It stays here so that its ID is never used again.
+    cancelled: bool = False
 
     @property
     def shares_worktree(self) -> bool:

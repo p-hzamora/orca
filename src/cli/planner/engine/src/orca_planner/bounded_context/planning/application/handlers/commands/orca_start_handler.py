@@ -84,6 +84,7 @@ class OrcaStartHandler:
         Raises:
             UnknownTask: If the task does not exist.
             WorkflowGate: If the task has no plan, or a task it depends on is unfinished.
+            PlanStopped: If the plan is stopped.
             MissingCoordinatorModel: If no coordinator model is configured.
             MissingCoordinatorRepo: If no Orca repo is configured.
             OrcaUnavailable: If Orca cannot open the workspace; nothing is saved.
@@ -103,6 +104,7 @@ class OrcaStartHandler:
             plan = None if plan_id is None else await repository.find_plan(plan_id)
             if plan is None:
                 raise WorkflowGate(f"Task {command.task_id!r} belongs to no plan.")
+            plan.ensure_running()
             tasks = {command.task_id: task}
             for link in plan.links_into(command.task_id):
                 producer = await repository.find_task(link.from_task)
@@ -182,6 +184,7 @@ class OrcaStartHandler:
 
         Raises:
             UnknownPlan: If the plan does not exist.
+            PlanStopped: If the plan is stopped.
             MissingCoordinatorModel: If no coordinator model is configured.
             MissingCoordinatorRepo: If no Orca repo is configured.
             UnknownWorkerModel: If the configured model has no known agent prefix.
@@ -207,6 +210,7 @@ class OrcaStartHandler:
 
     async def _open(self, command: StartWorkspace, plan: Plan) -> WorkspaceReceiptDto:
         """Resolve the coordinator, open the workspace, then save the receipt."""
+        plan.ensure_running()
         coordinator = self.defaults.coordinator_for(to_worker_dto(plan.coordinator))
         if coordinator.model is None or coordinator.agent is None:
             raise MissingCoordinatorModel(command.plan_id)

@@ -1,7 +1,7 @@
 """`plan delete`: removes a plan with its tasks, links, evidence, pins and run records (AC4).
 
 Covers T6 to T14 and T22a: dry run, `--yes`, every refusal in its order, `--force`, the
-coordinator receipt, the `task_in_plan` pointer and the commit-failure rerun. Driven through
+coordinator receipt, the commit-failure rerun. Driven through
 the CLI with `--json` on both storage backends. Error data is read from `error["metadata"]`.
 """
 
@@ -310,28 +310,6 @@ def test_refusals_come_in_the_stated_order(
     assert refused("p") == "plan_finished"
     assert refused("p", "--force", code=2) == "confirmation_required"
     assert len(receipt_files("p")) == 1
-
-
-# ------------------------------------------------------------------- T14: task delete pointer
-
-
-def test_task_delete_still_refuses_a_task_in_a_plan(
-    capsys: pytest.CaptureFixture[str], project: Path
-) -> None:
-    """Kind: guard. T14a. `task delete` of a member is `task_in_plan` and the task stays."""
-    make_plan(capsys, "p", {"a": "one"})
-    error = call(capsys, "task", "delete", "a", "--yes", code=1)
-    assert error["code"] == "task_in_plan"
-    assert call(capsys, "task", "show", "a")["id"] == "a"
-
-
-def test_task_in_plan_names_plan_delete(capsys: pytest.CaptureFixture[str], project: Path) -> None:
-    """Kind: new. T14b. Message and next steps point at `plan delete p`."""
-    make_plan(capsys, "p", {"a": "one"})
-    error = call(capsys, "task", "delete", "a", "--yes", code=1)
-    assert error["code"] == "task_in_plan"
-    assert "plan delete" in error["message"]
-    assert any("plan delete p" in step for step in error["next_steps"])
 
 
 # ---------------------------------------------------------------- T22a: a failed commit reruns

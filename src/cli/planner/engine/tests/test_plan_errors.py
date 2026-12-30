@@ -40,7 +40,7 @@ def test_task_started_carries_task_and_reason() -> None:
         ("UnknownTask", "unknown_task"),
         ("PlanSealed", "plan_sealed"),
         ("InvalidPlan", "invalid_plan"),
-        ("TaskInPlan", "task_in_plan"),
+        ("TaskOutputsUsed", "task_outputs_used"),
         ("PlanBound", "plan_bound"),
         ("InvalidRecord", "invalid_record"),
     ],

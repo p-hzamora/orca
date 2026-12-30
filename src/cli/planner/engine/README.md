@@ -201,8 +201,14 @@ approvals (with who settled them) and memory warnings. Read it with
 To remove a task you no longer need, run `orca-planner task delete ID` to see what would go (it exits
 2 and changes nothing), then `orca-planner task delete ID --yes`. It deletes the task, its log,
 its evidence, and the pins and run records that name it, so the workflow version it used can be
-deleted again. A task with unfinished work needs `--force`; a task that belongs to a plan cannot
-be deleted (`task_in_plan`): delete the plan with `orca-planner plan delete PLAN_ID`.
+deleted again. The task also leaves its plan. A task with unfinished work needs `--force`. Always
+refused: a claimed step (`plan_step_active`), a task whose outputs another task takes
+(`task_outputs_used`: delete that one first) and a task of a compiled plan (`plan_sealed`).
+
+`orca-planner step release TASK STEP ASSIGNMENT --yes` cancels a claim made by mistake: the step is
+pending again and the task counts as not started. `orca-planner plan stop PLAN_ID --yes` lets no
+step of a plan start (`plan_stopped`) until `orca-planner plan resume PLAN_ID --yes`. It does not stop
+agents that already run: they can still complete, fail or release their step.
 
 Every task belongs to one plan, and `task show --json` and `task list --json` carry its `plan_id`.
 `orca-planner plan list` lists the plans (`plan_id`, `open`, `hitl`, task and finished counts).

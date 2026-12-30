@@ -40,6 +40,9 @@ from orca_planner.bounded_context.planning.application.handlers.commands.edit_pl
 from orca_planner.bounded_context.planning.application.handlers.commands.edit_task_handler import (
     EditTaskHandler,
 )
+from orca_planner.bounded_context.planning.application.handlers.commands.halt_plan_handler import (
+    HaltPlanHandler,
+)
 from orca_planner.bounded_context.planning.application.handlers.commands.import_store_handler import (
     ImportStoreHandler,
 )
@@ -248,6 +251,7 @@ class Handlers:
     edit_task: EditTaskHandler
     edit_plan: EditPlanHandler
     refresh_plan: RefreshPlanHandler
+    halt_plan: HaltPlanHandler
 
 
 CONFIG = Path(".orca-planner/config.toml")
@@ -858,7 +862,7 @@ class CliState:
             CompilePlanHandler(adapter, catalog, PlanParserAdapter(), invoking),
             ShowPlanHandler(adapter, PlanDiagramGenerator()),
             PlanInstructionsHandler(adapter, installed, orca),
-            DeleteTaskHandler(adapter, catalog, archive),
+            DeleteTaskHandler(adapter, catalog, archive, receipts),
             OrcaStartHandler(adapter, workers, receipts, lambda: datetime.now(UTC), orca, defaults),
             CreatePlanHandler(adapter),
             CreateTaskHandler(adapter, catalog, PlanDiagramGenerator(), invoking),
@@ -869,4 +873,5 @@ class CliState:
             EditTaskHandler(adapter, catalog, host_flavour()),
             EditPlanHandler(adapter),
             RefreshPlanHandler(adapter, catalog),
+            HaltPlanHandler(adapter),
         )

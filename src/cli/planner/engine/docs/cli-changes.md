@@ -12,6 +12,8 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `plan delete PLAN_ID` | command | Without `--yes`, a dry run that counts what it would remove and exits 2 with `confirmation_required`. With `--yes`, removes the plan, its tasks with their event logs and evidence, its links, the pins and run records that name them, and the workspace receipt. |
 | `plan edit PLAN_ID` | command | Changes an open plan's `--name`, `--description` and `--hitl`/`--no-hitl` in place; omitted options keep their value and the plan ID never changes. A new `hitl` is applied to every task. Same edit again: `unchanged`. |
 | `plan unbind PLAN_ID` | command | Forgets the workspace that coordinates the plan (`plan_id`, `workspace`, `outcome`: `unbound` or `unchanged`). The plan and the workspace stay. Needs `--yes`. |
+| `plan stop PLAN_ID`, `plan resume PLAN_ID` | command | While a plan is stopped, no claim, dispatch or `orca start` works in it (`plan_stopped`). Agents that run are not touched. Need `--yes`. |
+| `step release TASK_ID STEP_ID ASSIGNMENT` | command | Cancels a claim: the step is pending again and the attempt is `cancelled`, not failed. `--force` for one given to an Orca worker, after stopping it. Needs `--yes`. |
 | `plan refresh PLAN_ID` | command | Brings the saved edits of its workflows and steps into the plan. `tasks` lists each one's `outcome` (`updated`, `unchanged`, `skipped`), the steps `changed` and `kept`, and a `reason`. `--preview` saves nothing; otherwise needs `--yes`. |
 | `step agent TASK_ID STEP_ID` | command | Chooses the model of one step in this task (`--model`, `--effort`) until it is claimed. |
 | `step-definition share STEP_ID` | command | Marks a step definition as shared; `--off` takes the mark off. |
@@ -51,6 +53,9 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `name`, `description` | JSON key | `plan create`, `plan show`, `plan list` and `plan edit`: the plan's optional name and description; empty for plans stored before they existed. |
 | `task_count` | JSON key | `plan list`: tasks in the plan. |
 | `finished_count` | JSON key | `plan list`: finished tasks in the plan. |
+| `stopped` | JSON key | `plan show`, `plan list` and `instructions`: whether the plan is stopped. |
+| `cancelled` | JSON key | `task show`, on each attempt: the claim was given back with `step release`. |
+| `waited_by` | JSON key | `task delete`: the tasks that only waited for the deleted one. Also `receipt`: it had a workspace of its own, which stays open. |
 | `evidence_files` | JSON key | `plan delete`: archived evidence files removed (or, in a dry run, that would be). Also `tasks`, `links`, `pins`, `runs` and `receipt`. |
 | `outcome` | JSON key | `plan delete`: `deleted`. `task edit`: `edited` or `unchanged`. `plan edit`: `saved` or `unchanged`. |
 
@@ -68,15 +73,17 @@ Refusals of `plan delete` fire in this order: `unknown_plan`, `plan_step_active`
 | Name | Kind | Raised when |
 | --- | --- | --- |
 | `unknown_plan` | error code | A `plan delete` or `task edit` names a plan that does not exist (or a task that has no plan). |
-| `plan_step_active` | error code | A step of the plan is claimed or dispatched and not settled. Also raised by `plan unbind`, and by `plan bind --replace` for either plan. Refused even with `--force`: settle it with `step complete` or `step fail`. |
+| `plan_step_active` | error code | A step of the plan is claimed or dispatched and not settled. Also raised by `plan unbind`, and by `plan bind --replace` for either plan. Refused even with `--force`: settle it with `step complete` or `step fail`, or give it back with `step release`. Also raised by `task delete`. |
 | `plan_unfinished` | error code | The plan has unfinished tasks. Repeat with `--force`. |
 | `plan_finished` | error code | Every task is finished: the plan is history. Repeat with `--force`. |
 | `plan_bound` | error code | The plan is bound to a coordinator workspace (`plan bind` raises it too for another workspace). Repeat with `--force` on `plan delete`; the receipt is removed. |
 | `workflow_gate` | error code | A `plan edit --no-hitl` while an open decision has no `resolve` rule and no agent; `error.metadata.decisions` lists them. |
 | `confirmation_required` | error code | A `plan delete` without `--yes`, exit 2; `error.metadata` holds the counts. |
-| `task_in_plan` | error code | A `task delete` of a task in a plan. The message and next steps now name `plan delete PLAN_ID`. |
+| `task_outputs_used` | error code | A `task delete` of a task whose outputs others take; `error.metadata.used_by` names them. It replaces the old refusal of every task in a plan. |
+| `plan_stopped` | error code | A claim, a dispatch or an `orca start` in a stopped plan. |
+| `worker_not_stopped` | error code | A `step release` without `--force` of an assignment given to an Orca worker; `error.metadata.dispatch_id` names it. |
 | `task_started` | error code | A `task edit`, a `plan edit` that changes `hitl`, or a `plan bind --move-task` to another project, after a claim, evidence or a resolved decision; the message gives the reason. |
 | `invalid_ticket` | error code | A `--ticket` with an unknown or missing field, a line break, or a URL that is not http or https. |
-| `plan_sealed` | error code | A `plan edit`, or a `task edit` of a task whose plan was compiled from a plan file: edit the file and compile a new plan. |
+| `plan_sealed` | error code | A `plan edit`, or a `task edit` or `task delete` of a task whose plan was compiled from a plan file: edit the file and compile a new plan. |
 | `invalid_plan` | error code | A `task edit` with a workflow that does not produce every output a link names, or `--param` with no workflow. Nothing changes; `error.metadata.errors` lists each problem. |
 | `breaks_workflows` | error code | A `step-definition edit` or `workflow edit` in place would break workflows that use the item; `error.metadata.workflows` lists the problems of each. |
