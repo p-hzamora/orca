@@ -1,7 +1,13 @@
 /** IPC contract of the planner feature, shared by main, preload and renderer. */
 import type { Catalog, CliError, FileEntry } from './planner-types'
 import type { ReadPlanFileReply, SetLinkModeReply, SetLinkModeRequest } from './plan-link-mode'
-import type { ExecuteModels, OrcaTarget, TargetConfig } from './planner-ports'
+import type {
+  CoordinatorClose,
+  ExecuteModels,
+  OrcaTarget,
+  TargetConfig,
+  WorkerStop
+} from './planner-ports'
 
 export const PLANNER_CHANNELS = {
   run: 'planner:run',
@@ -11,6 +17,9 @@ export const PLANNER_CHANNELS = {
   layoutSave: 'planner:layout-save',
   orcaModels: 'planner:orca-models',
   orcaStartCoordinator: 'planner:orca-start-coordinator',
+  orcaStopWorkers: 'planner:orca-stop-workers',
+  orcaCoordinatorOpen: 'planner:orca-coordinator-open',
+  orcaCloseCoordinators: 'planner:orca-close-coordinators',
   orcaConfigRead: 'planner:orca-config-read',
   orcaConfigSave: 'planner:orca-config-save',
   planBindings: 'planner:plan-bindings',
@@ -112,6 +121,9 @@ export type PlannerApiShape = {
       model: string,
       effort?: string
     ): Promise<void>
+    stopWorkers(dispatchIds: readonly string[]): Promise<WorkerStop[]>
+    coordinatorOpen(planId: string): Promise<boolean>
+    closeCoordinators(planId: string): Promise<CoordinatorClose>
     readConfig(project?: string): Promise<TargetConfig>
     saveConfig(v: Required<TargetConfig>, project?: string): Promise<void>
   }

@@ -208,6 +208,11 @@ export function ExecutePlan({
               }
             />
             <ExecutePlace planId={planId} projects={projects} />
+            {instructions?.stopped ? (
+              <p className="text-[13px]">
+                {t('planner.execute.resumes', 'This plan is stopped. Send resumes it.')}
+              </p>
+            ) : null}
             {modelsError ? <DialogError>{modelsError}</DialogError> : null}
             <details className="rounded-md border border-border p-2">
               <summary className="cursor-pointer text-xs font-medium">

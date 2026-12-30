@@ -15,6 +15,8 @@ export type Attempt = {
   } | null
   failure: string | null
   dispatch: unknown
+  /** Given back with `step release`; absent from an older engine. */
+  cancelled?: boolean
 }
 
 /** A step's or node's suggestion of who runs it. */
@@ -166,6 +168,8 @@ export type TaskSummary = {
   next_step: string
   sealed: boolean
   statuses: Record<string, number>
+  /** Claimed steps given to an Orca worker; the other claims were made by hand. */
+  workers: number
   ready: string[]
   waiting: string[]
 }

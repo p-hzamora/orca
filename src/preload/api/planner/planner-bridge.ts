@@ -20,6 +20,9 @@ export const plannerApi: PlannerApi = {
     models: (project) => ipcRenderer.invoke(C.orcaModels, project),
     startCoordinator: (prompt, target, model, effort) =>
       ipcRenderer.invoke(C.orcaStartCoordinator, prompt, target, model, effort),
+    stopWorkers: (dispatchIds) => ipcRenderer.invoke(C.orcaStopWorkers, dispatchIds),
+    coordinatorOpen: (planId) => ipcRenderer.invoke(C.orcaCoordinatorOpen, planId),
+    closeCoordinators: (planId) => ipcRenderer.invoke(C.orcaCloseCoordinators, planId),
     readConfig: (project) => ipcRenderer.invoke(C.orcaConfigRead, project),
     saveConfig: (v, project) => ipcRenderer.invoke(C.orcaConfigSave, v, project)
   },

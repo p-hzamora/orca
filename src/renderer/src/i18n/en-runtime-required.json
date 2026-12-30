@@ -3665,7 +3665,9 @@
         "ready": "Ready",
         "running": "In progress",
         "waiting": "Needs you"
-      }
+      },
+      "deleteTaskEvidence_one": "{{count}} evidence file is removed.",
+      "deleteTaskEvidence_other": "{{count}} evidence files are removed."
     },
     "brief": {
       "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
@@ -3674,6 +3676,14 @@
       "blocked": {
         "nothingReady": "Nothing is ready: no step can be dispatched right now."
       }
+    },
+    "stop": {
+      "cancelled_one": "{{count}} claim was cancelled. That step can start again.",
+      "cancelled_other": "{{count}} claims were cancelled. Those steps can start again.",
+      "runningBadge_one": "stopped, {{count}} step still running",
+      "runningBadge_other": "stopped, {{count}} steps still running",
+      "running_one": "{{count}} step is running. You can continue later.",
+      "running_other": "{{count}} steps are running. You can continue later."
     },
     "tabs": {
       "planner": "Planner",

@@ -10,6 +10,7 @@ const summary = (id: string, ready: string[]): TaskSummary => ({
   plan_id: 'p',
   next_step: 'build',
   sealed: true,
+  workers: 0,
   statuses: { pending: 1 },
   ready,
   waiting: []

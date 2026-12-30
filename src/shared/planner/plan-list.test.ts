@@ -17,7 +17,8 @@ describe('parsePlanList [new]', () => {
         name: '',
         description: '',
         coordinator: null,
-        worker: null
+        worker: null,
+        stopped: false
       }
     ])
   })

@@ -24,6 +24,7 @@ function ports(steps: InstructionStep[]) {
   }) as Run
   const p: ExecutePorts = {
     run,
+    closeCoordinators: async () => 'not-running',
     startCoordinator: async (prompt, _target, model, effort) => {
       started.push({ prompt, model, effort })
     },

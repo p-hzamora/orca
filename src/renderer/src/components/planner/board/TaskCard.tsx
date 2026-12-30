@@ -11,12 +11,14 @@ export function TaskCard({
   card,
   column,
   onOpen,
-  onEdit
+  onEdit,
+  onDelete
 }: {
   card: PlanCard
   column: ColumnSpec
   onOpen: () => void
   onEdit: () => void
+  onDelete: () => void
 }): React.JSX.Element {
   const t = useTranslate()
   const footer =
@@ -33,7 +35,7 @@ export function TaskCard({
             : null
   return (
     <li className="relative">
-      <TaskCardMenu ticket={card.ticket} onOpen={onOpen} onEdit={onEdit}>
+      <TaskCardMenu ticket={card.ticket} onOpen={onOpen} onEdit={onEdit} onDelete={onDelete}>
         <button
           type="button"
           onClick={onOpen}

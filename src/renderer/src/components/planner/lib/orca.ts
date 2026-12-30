@@ -2,7 +2,13 @@
 import { errorMessage } from '#shared/errors/error-message'
 import { translate } from '@/i18n/i18n'
 import type { OrcaModels } from '#shared/planner/planner-channels'
-import type { OrcaOrchestrationPort, OrcaTarget } from '#shared/planner/planner-ports'
+import type {
+  CoordinatorClose,
+  OrcaOrchestrationPort,
+  OrcaStopPort,
+  OrcaTarget,
+  WorkerStop
+} from '#shared/planner/planner-ports'
 
 export type OrcaAvailability = { available: boolean; reason?: string }
 
@@ -47,6 +53,30 @@ export function listOrcaModels(project?: string): Promise<OrcaModels> {
   return window.api.planner.orca.models(project).catch((error: unknown) => {
     throw new OrcaCallFailed(reasonOf(error), error)
   })
+}
+
+export const OrcaStopAdapter: OrcaStopPort = {
+  async stopWorkers(dispatchIds: readonly string[]): Promise<WorkerStop[]> {
+    try {
+      return await window.api.planner.orca.stopWorkers(dispatchIds)
+    } catch (error) {
+      throw new OrcaCallFailed(reasonOf(error), error)
+    }
+  },
+  async coordinatorOpen(planId: string): Promise<boolean> {
+    try {
+      return await window.api.planner.orca.coordinatorOpen(planId)
+    } catch (error) {
+      throw new OrcaCallFailed(reasonOf(error), error)
+    }
+  },
+  async closeCoordinators(planId: string): Promise<CoordinatorClose> {
+    try {
+      return await window.api.planner.orca.closeCoordinators(planId)
+    } catch (error) {
+      throw new OrcaCallFailed(reasonOf(error), error)
+    }
+  }
 }
 
 export const OrcaAdapter: OrcaOrchestrationPort = {

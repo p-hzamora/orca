@@ -3,6 +3,8 @@ import type { FileEntry } from './planner-types'
 
 /** `model` is the worker model; the coordinator model travels on its own. `run` is empty until the coordinator creates its own Run. */
 export type OrcaTarget = {
+  /** The plan it coordinates, so that the plan can be stopped later. */
+  readonly plan: string
   readonly run: string
   /** Where the coordinator opens when the plan has no workspace of its own. */
   readonly repo?: string
@@ -35,6 +37,26 @@ export type OrcaOrchestrationPort = {
   ): Promise<void>
 }
 
+/** `finished`: the worker ended by itself, so its result may still be waiting to be recorded. */
+export type WorkerStopOutcome = 'stopped' | 'finished' | 'unconfirmed'
+export type WorkerStop = {
+  readonly dispatchId: string
+  readonly outcome: WorkerStopOutcome
+  /** Why the stop could not be confirmed. */
+  readonly message?: string
+}
+/** `unknown`: this Orca started none for the plan, or did so before it kept track. */
+export type CoordinatorClose = 'closed' | 'not-running' | 'unknown'
+
+export type OrcaStopPort = {
+  /** Whether a coordinator terminal that Orca opened for the plan is still open. */
+  coordinatorOpen(planId: string): Promise<boolean>
+  /** Stops each worker, and every helper under it. */
+  stopWorkers(dispatchIds: readonly string[]): Promise<WorkerStop[]>
+  /** Closes the coordinator terminals Orca opened for the plan and its tasks. */
+  closeCoordinators(planId: string): Promise<CoordinatorClose>
+}
+
 export type OrcaConfigPort = {
   readConfig(project?: string): Promise<TargetConfig>
   saveConfig(v: Required<TargetConfig>, project?: string): Promise<void>
@@ -54,5 +76,6 @@ export type ExecutePorts = {
   /** The workspace bound to the plan, read now; null when it has none. */
   boundWorkspace(planId: string): Promise<string | null>
 } & OrcaOrchestrationPort &
+  Pick<OrcaStopPort, 'closeCoordinators'> &
   OrcaConfigPort &
   TargetPrompterPort

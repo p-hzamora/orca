@@ -10,6 +10,7 @@ import { StepModelField } from './StepModelField'
 import { SectionTitle } from '../ui/SectionTitle'
 import { ActionError, CopyBlock } from './drawer-parts'
 import { StepEvidenceForm } from './StepEvidenceForm'
+import { CancelClaim } from './CancelClaim'
 import { useStepActions } from './use-step-actions'
 
 type StepCardData = Extract<Card, { type: 'step' }>
@@ -65,7 +66,9 @@ export function StepBody({
                     ? t('planner.drawer.attemptFailed', 'failed: {{value0}}', { value0: a.failure })
                     : a.evidence
                       ? t('planner.drawer.attemptDone', 'completed with evidence')
-                      : t('planner.drawer.attemptRunning', 'running')}
+                      : a.cancelled
+                        ? t('planner.drawer.attemptCancelled', 'cancelled')
+                        : t('planner.drawer.attemptRunning', 'running')}
                 </span>
               </li>
             ))}
@@ -148,6 +151,7 @@ export function StepBody({
             </Button>
           </form>
         ) : null}
+        {open ? <CancelClaim key={open.assignment} attempt={open} actions={actions} /> : null}
         {card.column === 'failed' && last ? (
           <Button type="button" size="sm" disabled={busy} onClick={() => void actions.retry()}>
             <RotateCcw aria-hidden />

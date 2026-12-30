@@ -15,12 +15,17 @@ import { UpdatePlan } from './UpdatePlan'
 export function PlanHeader({
   plan,
   cards,
+  running,
   execute,
+  stop,
   workspace,
   onDeletePlan,
   onPlanEdited
 }: {
+  /** Steps that an Orca worker holds. */
+  running: number
   execute?: React.ReactNode
+  stop?: React.ReactNode
   /** Where the plan runs. */
   workspace?: React.ReactNode
   plan: PlanSummary | null
@@ -61,6 +66,19 @@ export function PlanHeader({
       </div>
       {plan ? (
         <>
+          {plan.stopped ? (
+            <Badge
+              variant="secondary"
+              title={t('planner.stop.badgeHelp', 'No step starts until you resume the plan.')}
+            >
+              {running > 0
+                ? t('planner.stop.runningBadge', 'stopped, {{count}} steps still running', {
+                    count: running,
+                    defaultValue_one: 'stopped, {{count}} step still running'
+                  })
+                : t('planner.stop.badge', 'stopped')}
+            </Badge>
+          ) : null}
           <Badge
             variant="outline"
             title={
@@ -113,12 +131,10 @@ export function PlanHeader({
         })}
       </span>
       {plan ? (
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-1.5">
           {workspace}
           {execute}
-          {editState?.reason ? (
-            <p className="text-xs text-muted-foreground">{editState.reason}</p>
-          ) : null}
+          {stop}
           <UpdatePlan key={plan.plan_id} planId={plan.plan_id} onUpdated={onPlanEdited} />
           <Button type="button" variant="outline" size="toolbar" onClick={() => setEditOpen(true)}>
             <Pencil className="size-3.5" aria-hidden />
@@ -129,6 +145,9 @@ export function PlanHeader({
             {t('planner.board.deletePlan', 'Delete plan')}
           </Button>
         </div>
+      ) : null}
+      {editState?.reason ? (
+        <p className="basis-full text-right text-xs text-muted-foreground">{editState.reason}</p>
       ) : null}
       {plan ? (
         <EditPlanDialog

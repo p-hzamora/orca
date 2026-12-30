@@ -15,6 +15,8 @@ import {
   validTargetValue
 } from './execute'
 import { agentsOf, planAgentFlags, type PlanAgents } from './plan-agents'
+import { claimHolder } from './release-claim'
+import { openClaims } from './stop-flow'
 
 export type ExecuteResult =
   | { status: 'started' }
@@ -79,6 +81,19 @@ export async function executePlan(
         message: translate('planner.execute.nothingToRun', 'Nothing is ready to execute.')
       }
     }
+    if (instructions.stopped) {
+      // The coordinator that waits for these workers is the one that records their results.
+      const claims = await openClaims(planId, ports.run)
+      if (claims.some((claim) => claimHolder(claim.attempt).kind !== 'person')) {
+        return {
+          status: 'failed',
+          message: translate(
+            'planner.execute.stillFinishing',
+            'Some steps are still claimed by workers. If their coordinator still runs, choose Resume. If not, open each claimed step and complete it or cancel its claim, then execute the plan again.'
+          )
+        }
+      }
+    }
     if (!validTargetValue(models.worker)) {
       throw new Error('Worker model is invalid.')
     }
@@ -92,10 +107,16 @@ export async function executePlan(
       await ports.run<unknown>(['plan', 'edit', planId, ...flags, '--yes'])
     }
     const target: OrcaTarget = {
+      plan: planId,
       run: '',
       ...(workspace === null ? { repo } : { workspace }),
       model: models.worker,
       ...(models.effort ? { effort: models.effort } : {})
+    }
+    if (instructions.stopped) {
+      // One that finished its last steps is idle; two would drive the same plan.
+      await ports.closeCoordinators(planId)
+      await ports.run<unknown>(['plan', 'resume', planId, '--yes'])
     }
     await ports.startCoordinator(
       buildCoordinatorPrompt(planId),

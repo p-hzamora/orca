@@ -3,7 +3,6 @@ import { ArrowLeft, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
-import { toastOk } from '../lib/toasts'
 import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { COLUMNS, nextUp, progress, type Card, type NextAction } from './board'
 import { BoardColumn } from './BoardColumn'
@@ -148,14 +147,13 @@ export function PlannerBoardView({
             next={nextText(nextUp(task), task.next_step === 'review', t)}
             actions={
               <TaskActions
-                task={task}
                 editGate={editGate}
                 ids={actionIds}
                 onEdit={() => setEditing(true)}
                 onDeleteTask={() => setDeletingTask(true)}
               />
             }
-            reasons={<TaskActionReasons task={task} editGate={editGate} ids={actionIds} />}
+            reasons={<TaskActionReasons editGate={editGate} ids={actionIds} />}
           />
           <div className="min-h-0 flex-1 scrollbar-sleek overflow-auto p-(--rail-page-gutter)">
             <div className="grid min-h-0 min-w-[1000px] grid-cols-6 gap-2.5">
@@ -199,7 +197,6 @@ export function PlannerBoardView({
           onOpenChange={setDeletingTask}
           onDeleted={() => {
             setDeletingTask(false)
-            toastOk(t('planner.board.deleteTaskDone', 'Task deleted'))
             onBack()
             void board.refetchAll()
           }}

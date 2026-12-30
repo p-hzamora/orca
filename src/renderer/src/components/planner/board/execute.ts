@@ -17,6 +17,7 @@ export type Instructions = {
   readonly protocol: readonly string[]
   readonly actions: readonly InstructionStep[]
   readonly blocked: readonly unknown[]
+  readonly stopped: boolean
 }
 export type ExecuteBlock = 'outside-orca' | 'done' | 'nothing-ready'
 
@@ -106,7 +107,8 @@ export function toInstructions(raw: unknown): Instructions {
     plan_id: raw.plan_id,
     protocol: stringList(raw.protocol, 'protocol'),
     actions: raw.actions.map(toStep),
-    blocked: Array.isArray(raw.blocked) ? raw.blocked : []
+    blocked: Array.isArray(raw.blocked) ? raw.blocked : [],
+    stopped: raw.stopped === true
   }
 }
 

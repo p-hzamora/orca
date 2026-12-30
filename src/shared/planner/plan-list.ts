@@ -12,6 +12,8 @@ export type PlanSummary = {
   /** The plan's default agents; null when unset, absent from an older engine. */
   coordinator?: Worker | null
   worker?: Worker | null
+  /** No step can start until the plan is resumed. */
+  stopped?: boolean
 }
 
 function parseAgent(value: unknown): Worker | null {
@@ -40,7 +42,8 @@ function parseSummary(value: unknown): PlanSummary | null {
     name: typeof value.name === 'string' ? value.name : '',
     description: typeof value.description === 'string' ? value.description : '',
     coordinator: parseAgent(value.coordinator),
-    worker: parseAgent(value.worker)
+    worker: parseAgent(value.worker),
+    stopped: value.stopped === true
   }
 }
 

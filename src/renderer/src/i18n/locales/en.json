@@ -37395,11 +37395,8 @@
         "receiptRemoved": "removed"
       },
       "deleteTaskTitle": "Delete task {{value0}}",
-      "deleteTaskBody": "Removes the task, its events and its evidence.",
-      "deleteTaskForce": "Delete anyway",
       "searchPlans": "Search plans",
       "deleteTaskDone": "Task deleted",
-      "deleteTaskInPlanRefused": "orca-planner cannot delete a task that belongs to a plan. Delete the plan from its plan view.",
       "searchTasks": "Search tasks",
       "openWorkflow": "Open this workflow",
       "planOpenHelp": "You can still add and edit tasks.",
@@ -37415,7 +37412,19 @@
       "coordinatorAgent": "Coordinator: {{value0}}",
       "stepsAgent": "Steps: {{value0}}",
       "planSealedAgentsOnly": "Built from a plan file: only its default agents can change.",
-      "editPlanSettingsBody": "Change the name, the description, whether a person is in the loop or the default agents."
+      "editPlanSettingsBody": "Change the name, the description, whether a person is in the loop or the default agents.",
+      "deleteTaskFromPlan": "Removes the task from its plan, with its history and evidence. This cannot be undone.",
+      "deleteTaskChecking": "Checking what uses it…",
+      "deleteTaskUnfinished": "This task is not finished.",
+      "deleteTaskEvidence_one": "{{count}} evidence file is removed.",
+      "deleteTaskEvidence_other": "{{count}} evidence files are removed.",
+      "deleteTaskWaited": "These tasks no longer wait for it: {{value0}}.",
+      "deleteTaskWorkspace": "Its workspace stays open in Orca.",
+      "deleteTaskUsed": "Other tasks use what it produces: {{value0}}. Delete them first.",
+      "stopAndDeleteTask": "Stop worker and delete",
+      "cancelAndDeleteTask": "Cancel claim and delete",
+      "deleteTaskHeld": "Someone claimed {{value0}}. Deleting cancels that claim first.",
+      "deleteTaskStarting": "A worker is starting on {{value0}}. Wait until it runs, or open the step and choose Cancel claim."
     },
     "brief": {
       "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
@@ -37496,7 +37505,13 @@
       "modelWorkflow": "The workflow's ({{value0}})",
       "modelPlan": "The plan's default",
       "modelHint": "You can change it until the step starts.",
-      "modelSaved": "Changed the model of {{value0}} in this plan"
+      "modelSaved": "Changed the model of {{value0}} in this plan",
+      "attemptCancelled": "cancelled",
+      "cancelClaim": "Cancel claim",
+      "stopWorker": "Stop worker and cancel claim",
+      "claimCancelled": "Cancelled the claim of {{value0}}",
+      "claimMayRun": "Orca cannot stop the worker of this claim. Check the workspace: if an agent still works on this step, close its terminal first.",
+      "cancelUnstopped": "No agent is running, cancel claim"
     },
     "execute": {
       "blocked": {
@@ -37521,7 +37536,9 @@
       "planButton": "Execute plan",
       "agentsDescription": "Opens a coordinator agent terminal that runs the plan’s tasks. Send saves these agents as the plan’s defaults.",
       "inWorkspace": "Runs in workspace {{workspace}}.",
-      "outsideWorkspace": "Tasks of {{projects}} belong to another project, so their steps cannot run in this workspace."
+      "outsideWorkspace": "Tasks of {{projects}} belong to another project, so their steps cannot run in this workspace.",
+      "resumes": "This plan is stopped. Send resumes it.",
+      "stillFinishing": "Some steps are still claimed by workers. If their coordinator still runs, choose Resume. If not, open each claimed step and complete it or cancel its claim, then execute the plan again."
     },
     "import": {
       "checkWorker": "Check the worker in the Orca workspace.",
@@ -38226,7 +38243,8 @@
       "selectToolShort": "Select",
       "graphHint": "Double-click a task to open it, or right-click it to edit it. Tasks in the same column can run in parallel; a dashed line means both write the same files.",
       "openTaskItem": "Open task",
-      "editTaskItem": "Edit task..."
+      "editTaskItem": "Edit task...",
+      "deleteTaskItem": "Delete task..."
     },
     "request": {
       "removeImage": "Remove image {{value0}}",
@@ -38328,6 +38346,40 @@
       "connectJira": "To search Jira, connect it in Settings.",
       "notFound": "Could not read {{value0}}. Check that it exists and that its tracker is connected.",
       "needsProject": "Choose a workspace for the plan first: {{value0}} is read through its project."
+    },
+    "stop": {
+      "badge": "stopped",
+      "resume": "Resume",
+      "button": "Stop plan",
+      "doneTitle": "{{value0}} is stopped",
+      "title": "Stop {{value0}}",
+      "doneBody": "No step starts until you resume or execute the plan.",
+      "stopping": "Stopping…",
+      "close": "Close",
+      "keepRunning": "Keep running",
+      "coordinatorClosed": "The coordinator terminal is closed.",
+      "coordinatorGone": "The coordinator was no longer running.",
+      "coordinatorUnknown": "Orca has no record of a coordinator for this plan. If you see one working in a terminal, close that terminal.",
+      "keptTitle": "These steps are still claimed:",
+      "workerUnconfirmed": "Orca could not confirm that the worker stopped, so the claim stays. {{value0}}",
+      "keptStarting": "Its worker was still starting. Check the workspace for a running agent, then open the step and choose Cancel claim.",
+      "keptUnconfirmed": "Orca could not confirm that its worker stopped. Check its terminal, then open the step and choose Cancel claim.",
+      "badgeHelp": "No step starts until you resume the plan.",
+      "resumed": "Plan resumed. If no coordinator is working on it, choose Execute plan.",
+      "resumeHelp": "Lets steps start again. It starts no coordinator.",
+      "now": "Stop now",
+      "finishing": "No new step starts. Running steps finish first.",
+      "running_one": "{{count}} step is running. You can continue later.",
+      "running_other": "{{count}} steps are running. You can continue later.",
+      "finish": "Finish running steps",
+      "finishHelp": "Nothing new starts. Workers finish their step, the coordinator records the results and then ends.",
+      "runningBadge_one": "stopped, {{count}} step still running",
+      "runningBadge_other": "stopped, {{count}} steps still running",
+      "keptFinished": "Its worker had already finished, but its result is not recorded. Open the step and complete it with that result, or choose Stop worker and cancel claim to run it again.",
+      "onlyCoordinator": "Its coordinator is open. You can continue later.",
+      "nowHelp": "Closes the coordinator terminal, stops the workers and cancels every claim, also those made by hand. Those steps start over later. Files the workers changed stay as they are.",
+      "cancelled_one": "{{count}} claim was cancelled. That step can start again.",
+      "cancelled_other": "{{count}} claims were cancelled. Those steps can start again."
     }
   },
   "rightSidebar": {

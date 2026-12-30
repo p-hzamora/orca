@@ -17,12 +17,14 @@ function PlanColumn({
   column,
   cards,
   onOpen,
-  onEdit
+  onEdit,
+  onDelete
 }: {
   column: ColumnSpec
   cards: readonly PlanCard[]
   onOpen: (taskId: string) => void
   onEdit: (taskId: string) => void
+  onDelete: (taskId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const headingId = `planner-plan-column-${column.id}`
@@ -55,6 +57,7 @@ function PlanColumn({
                 column={column}
                 onOpen={() => onOpen(card.id)}
                 onEdit={() => onEdit(card.id)}
+                onDelete={() => onDelete(card.id)}
               />
             ))}
           </ul>
@@ -70,13 +73,15 @@ export function PlanBoard({
   cards,
   links,
   onOpen,
-  onEdit
+  onEdit,
+  onDelete
 }: {
   mode: PlanBoardMode
   cards: readonly PlanCard[]
   links: readonly PlanLink[]
   onOpen: (taskId: string) => void
   onEdit: (taskId: string) => void
+  onDelete: (taskId: string) => void
 }): React.JSX.Element {
   const t = useTranslate()
   const { view, waitIds } = useMemo(() => {
@@ -109,11 +114,12 @@ export function PlanBoard({
         ticket={cards.find((c) => c.id === id)?.ticket}
         onOpen={() => onOpen(id)}
         onEdit={() => onEdit(id)}
+        onDelete={() => onDelete(id)}
       >
         {node}
       </TaskCardMenu>
     ),
-    [cards, onOpen, onEdit]
+    [cards, onOpen, onEdit, onDelete]
   )
   if (mode === 'graph') {
     return (
@@ -159,6 +165,7 @@ export function PlanBoard({
             cards={cards.filter((c) => c.column === column.id)}
             onOpen={onOpen}
             onEdit={onEdit}
+            onDelete={onDelete}
           />
         ))}
       </div>

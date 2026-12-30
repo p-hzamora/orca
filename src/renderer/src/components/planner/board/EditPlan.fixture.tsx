@@ -43,7 +43,7 @@ const DRAFT = {
 }
 
 const header = (plan: PlanSummary, cards: readonly PlanCard[]): React.JSX.Element => (
-  <PlanHeader plan={plan} cards={cards} onDeletePlan={noop} onPlanEdited={noop} />
+  <PlanHeader running={0} plan={plan} cards={cards} onDeletePlan={noop} onPlanEdited={noop} />
 )
 
 export const headerOpen = defineFixture({ width: 1100, render: () => header(PLAN, FRESH) })

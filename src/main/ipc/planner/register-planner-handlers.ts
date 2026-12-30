@@ -6,11 +6,11 @@ import type {
   PlannerRunReply,
   PlannerSettings
 } from '#shared/planner/planner-channels'
-import type { OrcaTarget, TargetConfig } from '#shared/planner/planner-ports'
+import type { CoordinatorClose, OrcaTarget, TargetConfig } from '#shared/planner/planner-ports'
 import type { Catalog } from '#shared/planner/planner-types'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { checkCliRequest } from '#shared/planner/cli-allow-list'
-import { isRecord, parseExecuteModels } from '#shared/planner/planner-guards'
+import { isRecord, isStringList, parseExecuteModels } from '#shared/planner/planner-guards'
 import { readPlannerAttachment, savePlannerAttachment } from './planner-attachments'
 import { readCatalog } from './planner-catalog'
 import path from 'node:path'
@@ -25,6 +25,7 @@ import {
 import { readLayouts, saveLayout, validLayoutId } from './planner-layouts'
 import { listOrcaModels, startOrcaCoordinator } from './planner-orca'
 import { readPlanBindings } from './planner-bindings'
+import { closeOrcaCoordinators, isOrcaCoordinatorOpen, stopOrcaWorkers } from './planner-stop'
 import { registerPlannerLinkModeHandler } from './planner-link-mode'
 import { importPlannerStore, isStoreImportMode, pickPlannerFolder } from './planner-store'
 
@@ -49,6 +50,7 @@ function optionalProject(value: unknown): string | undefined {
 function parseTarget(value: unknown): OrcaTarget {
   const v = isRecord(value) ? value : {}
   return {
+    plan: requireString(v.plan, 'plan'),
     run: typeof v.run === 'string' ? v.run : '',
     ...(v.workspace === undefined
       ? { repo: requireString(v.repo, 'repo') }
@@ -147,8 +149,25 @@ export function registerPlannerHandlers(runtime: OrcaRuntimeService): void {
       prompt,
       checkedTarget,
       checkedModel,
-      checkedEffort
+      checkedEffort,
+      await readPlannerStorePath()
     )
+  })
+  handle(C.orcaStopWorkers, (dispatchIds) => {
+    if (!isStringList(dispatchIds)) {
+      throw new Error('dispatchIds must be a list of strings.')
+    }
+    return stopOrcaWorkers(runtime, dispatchIds)
+  })
+  handle(C.orcaCoordinatorOpen, async (planId): Promise<boolean> => {
+    const plan = requireString(planId, 'planId')
+    const store = await readPlannerStorePath()
+    return store !== null && isOrcaCoordinatorOpen(runtime, plan, store)
+  })
+  handle(C.orcaCloseCoordinators, async (planId): Promise<CoordinatorClose> => {
+    const plan = requireString(planId, 'planId')
+    const store = await readPlannerStorePath()
+    return store === null ? 'unknown' : closeOrcaCoordinators(runtime, plan, store)
   })
   handle(C.orcaConfigRead, (project): Promise<TargetConfig> =>
     readOrcaTargetConfig(optionalProject(project))

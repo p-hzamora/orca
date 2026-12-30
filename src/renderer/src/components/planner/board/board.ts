@@ -220,10 +220,10 @@ export function cards(task: Task): Card[] {
   return out
 }
 
-/** The attempt a claimed step is running: the last one, with no evidence and no failure yet. */
+/** The attempt a claimed step is running: the last one, not settled and not cancelled. */
 export function openAttempt(step: Step): Attempt | undefined {
   const last = step.attempts.at(-1)
-  return last && !last.evidence && !last.failure ? last : undefined
+  return last && !last.evidence && !last.failure && !last.cancelled ? last : undefined
 }
 
 /** A fresh assignment ID for the next attempt: step-N, unique among earlier attempts. */

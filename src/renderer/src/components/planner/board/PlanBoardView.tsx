@@ -1,25 +1,24 @@
 import { errorMessage } from '#shared/errors/error-message'
 import { useMemo, useState } from 'react'
-import { FolderPlus, Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import { refreshPlanBindings } from '../lib/plan-bindings'
 import { toastOk } from '../lib/toasts'
-import { PlannerPanelEmpty } from '../ui/PlannerPanelEmpty'
 import { planLinksFromJson } from '../domain/link-view'
 import { DeletePlanDialog } from './DeletePlanDialog'
-import { EditTaskDialog } from './EditTaskDialog'
 import { toInstructions } from './execute'
 import { ExecutePlan } from './ExecutePlan'
 import { plannerFlows } from './flows'
 import { NewPlanForm } from './NewPlanForm'
 import { NewTaskForm } from './NewTaskForm'
 import { PlanBoard } from './PlanBoard'
+import { PlanBoardEmpty } from './PlanBoardEmpty'
 import { planCards } from './plan-board'
 import { PlanHeader } from './PlanHeader'
 import { PlanBoardToolbar } from './PlanBoardToolbar'
 import { PlanWorkspacePicker } from './PlanWorkspacePicker'
+import { StopPlan } from './StopPlan'
+import { TaskCardDialogs, type TaskCardAction } from './TaskCardDialogs'
 import { usePlanBoardMode } from './use-plan-board-mode'
 import type { BoardState } from './use-board'
 
@@ -31,9 +30,8 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
   const [creating, setCreating] = useState(false)
   const [creatingPlan, setCreatingPlan] = useState(false)
   const [deletingPlan, setDeletingPlan] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [taskAction, setTaskAction] = useState<TaskCardAction | null>(null)
   const { list, selectedPlanId, tasksInPlan } = board
-  const editing = tasksInPlan.find((task) => task.id === editingId)
   const plan = selectedPlanId ? board.plan.data : undefined
   const summary = board.plans.find((p) => p.plan_id === selectedPlanId) ?? null
   const openPlanId = summary?.open ? summary.plan_id : null
@@ -61,6 +59,8 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
       return { error: errorMessage(error) }
     }
   }, [rawInstructions.data])
+
+  const running = tasksInPlan.reduce((sum, task) => sum + task.workers, 0)
 
   const loadError = list.error ?? (selectedPlanId ? board.plan.error : undefined)
   const firstLoad =
@@ -114,6 +114,7 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
                 <PlanWorkspacePicker key={selectedPlanId} planId={selectedPlanId} />
               ) : null
             }
+            running={running}
             execute={
               selectedPlanId ? (
                 <ExecutePlan
@@ -131,6 +132,19 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
                 />
               ) : null
             }
+            stop={
+              summary ? (
+                <StopPlan
+                  key={summary.plan_id}
+                  planId={summary.plan_id}
+                  stopped={summary.stopped === true}
+                  finished={summary.finished_count === summary.task_count}
+                  running={running}
+                  flows={plannerFlows}
+                  onChanged={() => void board.refetchAll()}
+                />
+              ) : null
+            }
           />
           {cards.length > 0 ? (
             <PlanBoard
@@ -138,37 +152,18 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
               cards={visible}
               links={links}
               onOpen={board.openTask}
-              onEdit={setEditingId}
+              onEdit={(taskId) => setTaskAction({ kind: 'edit', taskId })}
+              onDelete={(taskId) => setTaskAction({ kind: 'delete', taskId })}
             />
           ) : null}
         </>
       ) : null}
       {empty ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3">
-          <PlannerPanelEmpty
-            title={
-              summary
-                ? t('planner.board.emptyTitle', 'No tasks yet')
-                : t('planner.planBoard.noPlansTitle', 'No plans yet')
-            }
-            body={
-              summary
-                ? t('planner.planBoard.emptyPlanBody', 'Add the first task of this plan.')
-                : t('planner.planBoard.noPlansBody', 'Create a plan, then add its tasks.')
-            }
-          />
-          {openPlanId !== null ? (
-            <Button type="button" size="sm" onClick={() => setCreating(true)}>
-              <Plus aria-hidden />
-              {t('planner.board.newTask', 'New task')}
-            </Button>
-          ) : (
-            <Button type="button" size="sm" onClick={() => setCreatingPlan(true)}>
-              <FolderPlus aria-hidden />
-              {t('planner.newPlan.title', 'New plan')}
-            </Button>
-          )}
-        </div>
+        <PlanBoardEmpty
+          hasPlan={summary !== null}
+          onNewPlan={() => setCreatingPlan(true)}
+          onNewTask={openPlanId === null ? undefined : () => setCreating(true)}
+        />
       ) : null}
       {selectedPlanId ? (
         <DeletePlanDialog
@@ -188,18 +183,12 @@ export function PlanBoardView({ board }: { board: BoardState }): React.JSX.Eleme
           }}
         />
       ) : null}
-      {editing ? (
-        <EditTaskDialog
-          task={editing}
-          open
-          onOpenChange={(open) => !open && setEditingId(null)}
-          onSaved={() => {
-            setEditingId(null)
-            void board.refetchAll()
-          }}
-          onRefused={() => void board.refetchAll()}
-        />
-      ) : null}
+      <TaskCardDialogs
+        action={taskAction}
+        tasks={tasksInPlan}
+        onClose={() => setTaskAction(null)}
+        onChanged={() => void board.refetchAll()}
+      />
       <NewPlanForm
         open={creatingPlan}
         taken={board.plans.map((p) => p.plan_id)}

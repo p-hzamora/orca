@@ -64,6 +64,17 @@ Each task shows its project, or **No project** until the plan has a workspace. O
 
 **Execute plan** opens a coordinator agent in a background terminal, which runs the plan's tasks. The dialog shows the agents and the full prompt. **Send** starts the coordinator and saves the agents as the plan's defaults. If Orca asks for the repository, enter its folder, or an Orca selector such as `id:REPO_ID` or `name:my-app`.
 
+### Stop a plan
+
+**Stop plan**, in red, is in the plan header while a coordinator or a worker is working on the plan. It offers two ways to stop, and you can continue after either:
+
+- **Finish running steps**: nothing new starts. The workers finish their current step, the coordinator records the results and then ends. The header says how many steps still run.
+- **Stop now**: closes the coordinator terminal, stops the workers and cancels every claim, also those made by hand, so those steps start over later. Finished steps stay, and so do the files the workers changed.
+
+To continue, click **Execute plan**, which starts a new coordinator. **Resume** only lets steps start again: use it while workers are still finishing, or to work on steps by hand.
+
+After **Stop now**, the dialog lists every step that is still claimed and why: one whose worker had already finished (open the step and complete it with the result, or cancel the claim to run it again), or one whose worker Orca could not confirm as stopped. A coordinator that Orca did not start from this page has no record here, so close its terminal yourself.
+
 ### Attach a plan to a workspace
 
 A plan needs no workspace. Attach one when you want **Execute plan** to run there instead of in the project's repository:
@@ -82,6 +93,7 @@ A plan works on its own copy of each workflow and step, so saving an edit never 
 In the step drawer you can:
 
 - **Claim** a ready step, then **Complete** it with notes and evidence. Evidence is a flat list of file paths; the CLI stores each file under `evidence/<step>/<step>-1/`.
+- **Cancel claim** when you claimed a step by mistake. The step is ready again, and a task with no other work can be edited again. For a step an Orca worker is running, the button is **Stop worker and cancel claim**. If Orca cannot stop that worker, it asks you to check that no agent is running before it cancels.
 - **Fail** or **Retry** a step.
 - **Approve** a gate, or **Decide** with an optional reason. On a loop gate, choosing retry with a reason reopens the loop and records the reason.
 - Pick the **Model in this plan** until the step starts. It changes neither the workflow nor other plans, and **Update this plan** keeps it.
@@ -95,7 +107,7 @@ Plan and task actions:
   - Once a task has started (a step claimed, delivered or decided), **Human in the loop** is locked with the reason "Human in the loop cannot change once a task has started."; name and description stay editable.
   - If the CLI refuses (`plan_sealed`, `task_started`, or `workflow_gate` when turning human in the loop off while a decision still needs a person), the dialog stays open with your input and shows the CLI's message as returned.
 - **Delete plan**: removes a whole plan with `orca-planner plan delete`. The confirm dialog first shows what the CLI would remove: tasks, evidence files, pins and runs. If the plan has unfinished tasks, is finished or is bound to a workspace, the CLI refuses and the dialog shows its message as returned; **Delete anyway** then asks a second time before it runs the delete with `--force`. A plan with a claimed step is never deleted: the message is shown and there is no force option.
-- **Delete task** stays disabled for a task in a plan, with the reason "Delete the plan instead: use Delete plan."
+- **Delete task**: removes one task from its plan, with its history and evidence, from inside the task or by right-clicking it on the plan. The dialog first says what goes. When a step is claimed, the button cancels that claim first, stopping its worker if it has one. It is refused when another task uses what it produces (delete that one first), and in a plan built from a plan file.
 
 For tasks with sub-workflows, the **Instances** menu filters cards by instance path (for example `first.build`), and **Group by instance** adds a heading per instance.
 
