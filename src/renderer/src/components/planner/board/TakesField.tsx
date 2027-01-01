@@ -65,8 +65,8 @@ function ProducerRow({
                 )
               }
             />
-            <Label htmlFor={`${ids}-${name}`} className="min-w-0 font-mono text-xs break-all">
-              {name}
+            <Label htmlFor={`${ids}-${name}`} variant="settings" className="min-w-0">
+              <span className="font-mono break-all">{name}</span>
             </Label>
           </div>
         ))}
