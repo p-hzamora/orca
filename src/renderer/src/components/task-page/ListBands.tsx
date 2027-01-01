@@ -6,6 +6,8 @@ import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
 import { RailPageNotice } from '@/components/rail-page/RailPage'
 import { useTranslate } from '@/i18n/use-translate'
+import { PlannerButton } from '@/components/planner'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 type Props = { groups: TaskPageListBandsGroups }
 
@@ -43,6 +45,10 @@ export function TaskPageListBands({
   notices?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const plannerEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalPlanner === true
+  )
   const { taskSourceAvailabilityNotice } = groups.availabilityNotices
   const { taskSourceContextSummary } = groups.sourceDisplay
   const { closeTaskPage } = appStoreActions
@@ -66,6 +72,9 @@ export function TaskPageListBands({
           <>
             <TaskPageSourceBar groups={groups} />
             {scope}
+            {plannerEnabled ? (
+              <PlannerButton disabledReason={showContext ? 'remote' : undefined} />
+            ) : null}
           </>
         }
         meta={showContext ? taskSourceContextSummary.label : undefined}

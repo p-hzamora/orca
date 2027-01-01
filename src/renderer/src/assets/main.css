@@ -6689,6 +6689,17 @@ body[data-tab-create-menu-open] [data-contextual-tour-overlay='workspace-agent-s
   display: none;
 }
 
+/* React Flow marker classes: it reads them off the DOM to skip drag and pan. */
+@utility nodrag {
+  cursor: default;
+}
+@utility nopan {
+  cursor: default;
+}
+@utility step-handle {
+  touch-action: none;
+}
+
 /* Rows picked up by a drag leave at once; only the drop gap slides. */
 [data-rows-lifting] .transition-transform {
   transition: none !important;

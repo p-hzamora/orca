@@ -1,0 +1,123 @@
+---
+title: Orca planner
+description: Turn a detailed request into a plan of tasks and gates with orca planner, and run it with Orca workers. Runs locally only in v1.
+keywords:
+  - orca planner
+  - orca-planner
+  - plan
+  - workflow
+  - uv
+---
+
+`orca planner` turns a detailed request into a **plan**: a map of tasks built from reusable, versioned workflows, with checks that run on every write. Agents and Orca workers do the work; the planner keeps the state, the evidence and the rules for what may run next.
+
+The command is a thin front door. `orca planner <args>` runs the bundled Python engine (`orca-planner`) and passes arguments, stdout and the exit code through unchanged, so the engine's JSON output is the same as running it directly.
+
+## Requirements
+
+- **Packaged Orca** has everything: the engine and [uv](https://docs.astral.sh/uv/), the tool that runs it. The first run needs a network connection to download the engine's packages, and Python if this computer has no matching version.
+- **A source checkout** uses the engine in `src/cli/planner/engine` and needs `uv` on `PATH`.
+
+The engine is not published on PyPI, so do not install an `orca-planner` package from there. If Orca finds no engine of its own, it runs an `orca-planner` already on `PATH`, for example one installed from a checkout with `uv tool install --editable <engine checkout>`.
+
+When `uv` is missing, `orca planner` prints instructions and exits with code `127`.
+
+## First plan
+
+```bash
+orca planner --help
+orca planner plan create csv-import request.md --workflow feature-tdd --no-hitl --yes
+orca planner instructions csv-import
+orca planner orca start csv-import --yes
+```
+
+`orca planner orca start` creates one top-level Orca worktree for the plan and launches a coordinator agent in it. Plans, tasks and evidence live in the `planner` folder of Orca's data directory (see [Where plans live](#where-plans-live)); project workflow files stay in `.orca-planner/` in the project. The engine ships no workflows: write your own, or start from one in the engine's `examples/` folder, such as `plan-code-review` (a planner, a coder and a reviewer, repeated until the review passes) or `feature-tdd`. The full command and file reference is the engine's `docs/cheatsheet.md`.
+
+## Workspaces and workers
+
+- The **plan coordinator** (`plan-<id>`) starts one workspace per task, `task-<id>`, nested under its own, once the tasks it depends on are finished. Independent tasks run at the same time in separate worktrees. You can also start one yourself with `orca planner orca start --task TASK_ID --yes`.
+- Each **task coordinator** runs its task's steps as workers inside its own worktree, so a step sees the files earlier steps made. Ready steps run at the same time: each worker locks the files it changes, so two steps never edit the same file at once. `orca planner step locks TASK_ID` shows who holds what.
+- A dependent task's worktree starts from its producer's branch, and its coordinator merges any other producers first. Orca Planner never merges into your main branch. Resolving merge conflicts is left to the coordinator agent.
+- Tasks that change the same files take turns, in plan order, unless the plan has `--parallel-tasks` (`parallel_tasks: true` in a plan file). Then they run at the same time in their own worktrees, and the plan coordinator merges them at the end, keeping what both asked for. A link between two tasks is always respected. Taking turns does not avoid conflicts by itself: only a link makes a task start from another's work.
+- Step workers create no worktree unless you ask with `--placement child` or `--placement top-level`.
+
+These are instructions to agents, carried by the coordinator prompts. The planner itself enforces the task order and refuses `current` outside the task's repository; it keeps the file locks and refuses a second holder, but it cannot stop an agent that edits a file without asking, and it does not enforce the commits or the merges.
+
+## Name, describe and edit a plan
+
+A plan can carry an optional name and description. Give them at creation, and read them back with `plan show` and `plan list` (both always include `name` and `description` in `--json`, empty when unset; plans saved before this existed load with both empty):
+
+```bash
+orca planner plan create csv-import --name "CSV import" --description "Bulk import of customer files" --hitl --yes
+orca planner plan list
+```
+
+Repeating `plan create` with the same settings reports `unchanged`; a different name, description, `--hitl` or `--parallel-tasks` setting is `plan_exists`.
+
+Change an open plan with `plan edit`. Omitted options keep their value, and the plan ID never changes:
+
+```bash
+orca planner plan edit csv-import --description "Bulk import, v2" --yes
+orca planner plan edit csv-import --no-hitl --yes
+orca planner plan edit csv-import --parallel-tasks --yes
+orca planner plan edit csv-import --coordinator-model claude-opus-5-5 --worker-model claude-sonnet-5-5 --yes
+```
+
+The last one sets the plan's default agents: one model for its coordinators and one for the steps that name no worker. They win over `[orca]` in `config.toml`, and a step's own worker wins over them.
+
+`--hitl` or `--no-hitl` applies to every task of the plan, so the plan and its tasks stay equal. An empty `--name ""` or `--description ""` clears the value. With no option, the command exits 2 with `invalid_usage`. Repeating an edit reports `unchanged` and writes nothing.
+
+`plan edit` refuses, and changes nothing, when:
+
+- the plan is compiled from a file (`plan_sealed`); edit the plan file, delete the plan and compile it again;
+- you change `hitl` and a task already has a step claimed, delivered or decided (`task_started`); a name or description edit is still allowed then;
+- you pass `--no-hitl` while a decision has no `resolve` rule and no `by: agent` (`workflow_gate`); give each one, or keep `--hitl`.
+
+Run through Orca the command is `orca planner plan edit`; the bundled guides (`orca skills get orca-planner`) describe it for agents. Behaviour is covered by the engine's `test_plan_edit.py` and `test_plan_legacy_load.py` (file and SQLite stores), and was checked by hand on a scratch store with `--store`.
+
+## Where plans live
+
+Run through Orca (`orca planner`, or the Planner page), plans, tasks and evidence go to one Orca-wide store, whatever folder you run from. The store is the `planner` folder of Orca's data directory: `~/.config/orca/planner` on Linux, `~/Library/Application Support/orca/planner` on macOS, `%APPDATA%\orca\planner` on Windows. So `orca planner plan list` prints the same plans from any directory. An existing `~/.orca-planner` is copied there once and left in place.
+
+To use another folder, set `ORCA_PLANNER_HOME`. To use another plan store only, pass `--store PATH` (a folder, or a database file with `--backend sqlite`), set `ORCA_PLANNER_STORE`, or set `[storage] path` in a project's `.orca-planner/config.toml`. Each wins over the Orca-wide store; the order is the option, the environment, the settings file (`--env-file`), the project config, the Orca-wide store. Backend and path resolve separately.
+
+The Orca-wide store applies only when Orca starts the engine (it sets `ORCA_PLANNER_CENTRAL=1`). A standalone `orca-planner` keeps its old default, the `.orca-planner` folder of the current project, and uses `ORCA_PLANNER_HOME` only for your own workflows.
+
+Workflows and step definitions of a project (`steps/`, `workflows/`, with their pins and runs) stay in the project's `.orca-planner/`.
+
+### Tasks in several projects
+
+Each task records its project: the absolute folder you ran `task create`, `plan create` or `plan compile` from (or `--project`). One plan can hold tasks of several projects. `orca planner orca dispatch` starts a task's worker in that task's project and reads that project's `[orca]` defaults. A task made before this existed has no project and runs from the folder you dispatch from. Move a task that has not started with:
+
+```bash
+orca planner task edit TASK_ID --project /path/to/project --yes
+```
+
+Change what a task that has not started takes from other tasks with `--takes FROM_TASK:OUTPUT` (repeat it; the given links replace all the links into the task) or remove them all with `--no-takes`. It can be combined with `--workflow`, `--param` and `--request`, and the task may take from a task added to the plan after it:
+
+```bash
+orca planner task edit TASK_ID --takes producer:spec --takes other:plan --yes
+```
+
+### Bring in an existing project store
+
+```bash
+orca planner store import --from /path/to/project            # preview, writes nothing
+orca planner store import --from /path/to/project --yes      # copy
+```
+
+`--from` takes a project folder, its `.orca-planner`, or a store folder or database. Plans, tasks, events and evidence are copied; the source is only read and never changed or deleted. Imported tasks without a project get the source project. Running it again changes nothing.
+
+Plan and task IDs are one namespace per store. An ID that already exists with identical content is skipped. The same ID with other content is a clash: the import fails with `store_clash`, writes nothing, and lists each clash with both projects. Add `--skip-clashes` to import the rest, or rename the plan or task in the source first. A task never lands without its plan. Creating a plan or task with an existing ID still fails with `plan_exists` or `task_exists`, whatever the project.
+
+## Limits in v1
+
+- **Local only.** The engine runs on the machine where you type the command, against the project folder it finds there. The CLI spawns the engine as a local process; it is not routed through a paired remote server or SSH host.
+- **No model calls from the engine.** The one exception is importing a workflow from a raster image, which needs the optional `vision` extra and an Anthropic API key.
+- **`orca start` needs a repo.** A coordinator workspace is a top-level worktree, so set `[orca] repo` in `.orca-planner/config.toml`.
+- **No mobile surface.** Use the desktop app or the CLI.
+- **The first run needs a network.** An offline machine needs Python and the engine's packages cached beforehand.
+
+## GUI
+
+The desktop app has a Planner page that shows plans, tasks and gates and can hand a plan to a new workspace. It is experimental and off by default: turn on **Settings > Experimental > Planner**. It uses the same bundled engine as `orca planner`, The CLI works without it.

@@ -8,6 +8,8 @@ import { keepFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-pre
 import { useTranslate } from '@/i18n/use-translate'
 import { ButtonKeyHint } from '@/components/ui/ButtonKeyHint'
 import type { NewWorkspaceComposerCardProps } from './new-workspace-composer-card-props'
+import { PlannerHandoffSwitch } from './PlannerHandoffSwitch'
+import { PlannerPlanFields } from './PlannerPlanFields'
 
 type NewWorkspaceComposerFooterProps = Pick<
   NewWorkspaceComposerCardProps,
@@ -19,6 +21,7 @@ type NewWorkspaceComposerFooterProps = Pick<
   | 'createDisabled'
   | 'creating'
   | 'primaryActionLabel'
+  | 'plannerHandoff'
 > & {
   submitShortcutModifierLabel: string
   createDisabledReason?: string
@@ -33,6 +36,7 @@ export function NewWorkspaceComposerFooter({
   createDisabled,
   creating,
   primaryActionLabel,
+  plannerHandoff,
   submitShortcutModifierLabel,
   createDisabledReason
 }: NewWorkspaceComposerFooterProps): React.JSX.Element {
@@ -68,27 +72,32 @@ export function NewWorkspaceComposerFooter({
         ) : null}
       </Collapse>
 
+      {plannerHandoff?.checked ? <PlannerPlanFields plan={plannerHandoff.plan} /> : null}
+
       <div
         className={cn(
           'flex items-center gap-3',
-          showCreateMultiple ? 'justify-between' : 'justify-end'
+          showCreateMultiple || plannerHandoff ? 'justify-between' : 'justify-end'
         )}
       >
-        {showCreateMultiple ? (
-          <button
-            type="button"
-            role="switch"
-            aria-checked={createMultiple}
-            {...keepFocusPressProps}
-            onClick={() => onCreateMultipleChange?.(!createMultiple)}
-            className="group flex w-fit cursor-pointer items-center gap-2 rounded-md text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-          >
-            <SwitchIndicator checked={createMultiple} />
-            <span className="text-muted-foreground transition-colors group-hover:text-foreground">
-              {t('auto.components.NewWorkspaceComposerCard.createMultiple', 'Create more')}
-            </span>
-          </button>
-        ) : null}
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          {plannerHandoff ? <PlannerHandoffSwitch control={plannerHandoff} /> : null}
+          {showCreateMultiple ? (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={createMultiple}
+              {...keepFocusPressProps}
+              onClick={() => onCreateMultipleChange?.(!createMultiple)}
+              className="group flex w-fit cursor-pointer items-center gap-2 rounded-md text-xs outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <SwitchIndicator checked={createMultiple} />
+              <span className="whitespace-nowrap text-muted-foreground transition-colors group-hover:text-foreground">
+                {t('auto.components.NewWorkspaceComposerCard.createMultiple', 'Create more')}
+              </span>
+            </button>
+          ) : null}
+        </div>
         <Button
           onClick={() => void onCreate()}
           disabled={createDisabled}

@@ -62,6 +62,7 @@ const Settings = lazy(() => import('../components/settings/Settings'))
 const SkillsPage = lazy(() => import('../components/skills/SkillsPage'))
 const ArtifactsPage = lazy(() => import('../components/artifacts/ArtifactsPage'))
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
+const PlannerPage = lazy(() => import('../components/planner/PlannerPage'))
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
 const Terminal = lazy(
@@ -162,6 +163,7 @@ function ActivePage({
   unifiedSidebar: boolean
 }): React.JSX.Element {
   const { activeView, activePendingCreationId, creationLayoutActive } = layout
+  const plannerEnabled = useAppStoreKey('settings', (s) => s?.experimentalPlanner === true)
   const startPages = useAppStoreKeyWhen(unifiedSidebar, 'startPages', selectMounts, NO_START_PAGES)
   const warmPageId = warmStartPageId(startPages)
   const startPageShown = activeView === 'terminal' && shownStartPage(startPages) !== undefined
@@ -188,6 +190,7 @@ function ActivePage({
       {activeView === 'activity' ? <ActivityPrototypePage /> : null}
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
       {activeView === 'mobile' ? <MobilePage /> : null}
+      {activeView === 'planner' && plannerEnabled ? <PlannerPage /> : null}
       {activeView === 'plugins' ? <PluginsPage /> : null}
       <BotDialogMounts />
       {windowUsesUnifiedSidebar(unifiedSidebar) && startPageShown ? <StartPageSidebarTour /> : null}

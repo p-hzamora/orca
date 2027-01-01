@@ -3654,6 +3654,36 @@
       "unsupportedFile": "Unsupported file. Pick a PNG, APNG, JPG, GIF, WebP, or SVG."
     }
   },
+  "planner": {
+    "board": {
+      "checks_one": "{{count}} check",
+      "checks_other": "{{count}} checks",
+      "column": {
+        "blocked": "Blocked",
+        "done": "Done",
+        "failed": "Failed",
+        "ready": "Ready",
+        "running": "In progress",
+        "waiting": "Needs you"
+      }
+    },
+    "brief": {
+      "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
+    },
+    "execute": {
+      "blocked": {
+        "done": "This task is done: nothing is left to execute.",
+        "noPlan": "This task has no plan: Execute needs one.",
+        "nothingReady": "Nothing is ready: no step can be dispatched right now.",
+        "outsideOrca": "Execute task runs only inside Orca."
+      }
+    },
+    "tabs": {
+      "planner": "Planner",
+      "steps": "Steps",
+      "workflows": "Workflows"
+    }
+  },
   "plugins": {
     "displayText": {
       "t0b4f7e19": "Unofficial ports of VS Code's default color themes: Dark Modern, Light Modern, Dark+ and Light+.",

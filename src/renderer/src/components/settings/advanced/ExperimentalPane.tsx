@@ -16,6 +16,7 @@ import { EphemeralVmsExperimentalSetting } from '../virtual-machines/recipes/Eph
 import { BunAotRuntimeExperimentalSetting } from './BunAotRuntimeExperimentalSetting'
 import { AgentHibernationExperimentalSetting } from './AgentHibernationExperimentalSetting'
 import { PetExperimentalSetting } from './PetExperimentalSetting'
+import { PlannerExperimentalSetting } from './PlannerExperimentalSetting'
 import { NewAgentLoaderExperimentalSetting } from './NewAgentLoaderExperimentalSetting'
 import { UnifiedSidebarExperimentalSetting } from './UnifiedSidebarExperimentalSetting'
 import { SharedCodexServersExperimentalSetting } from './SharedCodexServersExperimentalSetting'
@@ -66,6 +67,7 @@ export function ExperimentalPane({
   const showActivityCenter = matchesSettingsSearch(searchQuery, [
     getExperimentalSearchEntry().activityCenter
   ])
+  const showPlanner = matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().planner])
   const showMacTerminalHostIdentity =
     macTerminalHostIdentitySettingAvailable() &&
     matchesSettingsSearch(searchQuery, [getExperimentalSearchEntry().macTerminalHostIdentity])
@@ -111,6 +113,10 @@ export function ExperimentalPane({
 
         {bunAotRuntimeSettingAvailable() ? (
           <BunAotRuntimeExperimentalSetting settings={settings} updateSettings={updateSettings} />
+        ) : null}
+
+        {showPlanner ? (
+          <PlannerExperimentalSetting settings={settings} updateSettings={updateSettings} />
         ) : null}
 
         {showMacTerminalHostIdentity ? (

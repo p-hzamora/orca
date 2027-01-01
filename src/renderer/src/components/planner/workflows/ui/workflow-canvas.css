@@ -1,0 +1,55 @@
+@import '@xyflow/react/dist/style.css';
+
+/* React Flow, themed with Orca's tokens only. */
+.react-flow {
+  --xy-background-color: var(--editor-surface);
+  --xy-background-pattern-color: var(--border);
+  --xy-edge-stroke: var(--ring);
+  --xy-edge-stroke-selected: var(--callout-note);
+  --xy-connectionline-stroke: var(--callout-important);
+  --xy-handle-background-color: var(--muted);
+  --xy-handle-border-color: var(--ring);
+  --xy-controls-button-background-color: var(--popover);
+  --xy-controls-button-background-color-hover: var(--accent);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-border-color: var(--floating-border);
+  --xy-edge-label-background-color: var(--card);
+  --xy-edge-label-color: var(--foreground);
+}
+.react-flow__handle {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--card);
+  border: 1.5px solid var(--ring);
+}
+.react-flow__handle:hover,
+.react-flow__handle.connectingfrom,
+.react-flow__handle.connectionindicator:hover {
+  border-color: var(--callout-important);
+}
+@media (pointer: coarse) {
+  .react-flow__handle {
+    width: 16px;
+    height: 16px;
+  }
+}
+/* Four handles per node would clutter the canvas: they show on the hovered and the selected node. */
+.react-flow__node .step-handle {
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.react-flow__node:hover .step-handle,
+.react-flow__node.selected .step-handle,
+.react-flow__node .step-handle.connectingfrom {
+  opacity: 1;
+}
+.react-flow__edgelabel-renderer {
+  z-index: 1001;
+}
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__handle,
+  .react-flow__node .step-handle {
+    transition: none;
+  }
+}

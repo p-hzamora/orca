@@ -2,6 +2,7 @@ import type { UISlice } from '@/store/slices/ui/ui-slice-contract'
 import type { AppState } from '@/store/types'
 import { useAppStore } from '@/store/index'
 import { leaveSettingsThen } from '@/components/settings/page/settings-leave-guard'
+import { guardPlannerLeave } from '@/components/planner'
 import { isLiveEntry, isViewEntry } from '@/store/slices/ui/workspace-navigation-history'
 import { shownStartPage } from '@/store/slices/ui/start-page-state'
 import { selectRailPageHidesWorkspaceList } from './app-rail-layout'
@@ -18,6 +19,7 @@ type PageCloseActions = Pick<
   | 'closeSpacePage'
   | 'closeMobilePage'
   | 'closePluginsPage'
+  | 'closePlannerPage'
 >
 
 /** The store API the rail navigates through (the real `useAppStore`, or a fake in tests). */
@@ -35,7 +37,8 @@ const CLOSE_PAGE: Record<Exclude<UISlice['activeView'], 'terminal'>, keyof PageC
   activity: 'closeActivityPage',
   space: 'closeSpacePage',
   mobile: 'closeMobilePage',
-  plugins: 'closePluginsPage'
+  plugins: 'closePluginsPage',
+  planner: 'closePlannerPage'
 }
 
 /** Nearest earlier entry that is a live workspace (folder workspaces included), never a page view. */
@@ -158,7 +161,16 @@ export function listHiddenByRailPage(): boolean {
   return selectRailPageHidesWorkspaceList(useAppStore.getState())
 }
 
-/** Every rail exit from Settings goes through Settings' discard check; Cancel leaves everything as it was. */
-export function navigateFromRail(intent: () => void): void {
-  void leaveSettingsThen(() => useAppStore.getState().activeView === 'settings', intent)
+/**
+ * Every rail exit from Settings or the Planner goes through that page's discard check; Cancel leaves everything as it
+ * was. `destination` names the page the rail opens: staying on the Planner asks nothing.
+ */
+export function navigateFromRail(intent: () => void, destination?: string): void {
+  void leaveSettingsThen(
+    () => useAppStore.getState().activeView === 'settings',
+    () =>
+      useAppStore.getState().activeView === 'planner' && destination !== 'planner'
+        ? guardPlannerLeave(intent)
+        : intent()
+  )
 }

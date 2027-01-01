@@ -15,6 +15,7 @@ import {
   WorktreeCardSparseBadge
 } from '../identity/worktree-card-header-items'
 import { WorktreeCardNotificationsMutedBadge } from '../identity/WorktreeCardNotificationsMutedBadge'
+import { PlannerPlanBadge } from '@/components/planner'
 import { WorktreeCardWslBridgeOfflineBadge } from '../identity/WorktreeCardWslBridgeOfflineBadge'
 import { Badge } from '@/components/ui/badge'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
@@ -384,6 +385,9 @@ export const CARD_IDENTITY_PARTS = {
   )),
   NotificationsMuted: part([], (_props, _children, card) => (
     <WorktreeCardNotificationsMutedBadge worktreeId={card.worktree.id} />
+  )),
+  PlannerPlan: part([], (_props, _children, card) => (
+    <PlannerPlanBadge worktreeId={card.worktree.id} />
   )),
   WslBridgeOffline: part([], (_props, _children, card) => (
     <WorktreeCardWslBridgeOfflineBadge

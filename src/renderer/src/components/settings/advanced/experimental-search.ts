@@ -98,6 +98,18 @@ export const getExperimentalSearchEntry = createLocalizedCatalog(
         ])
       },
       activityCenter: getActivityCenterSearchEntry(),
+      planner: {
+        title: translate('settings.experimental.planner.title', 'Planner'),
+        description: translate(
+          'settings.experimental.planner.description',
+          'Plan work as tasks and gates, and hand a plan to a workspace.'
+        ),
+        keywords: searchKeywords([
+          ['auto.components.settings.experimental.search.0d24759f14', 'experimental'],
+          ['settings.experimental.planner.keyword', 'planner'],
+          ['settings.experimental.planner.plan', 'plan']
+        ])
+      },
       ephemeralVms: getEphemeralVmsSearchEntry(),
       bunAotRuntime: {
         title: translate('settings.experimental.bunAotRuntime.title', 'Bun AOT runtime'),

@@ -1,3 +1,4 @@
+import type { PlannerHandoffControl } from './use-planner-handoff'
 import type { StartPageComposerProps } from '@/lib/workspace/creation/start-page-composer-props'
 import type { PendingWorkspaceEmojiShortcodes } from '@/lib/workspace/display/pending-workspace-emoji-shortcodes'
 import type {
@@ -149,6 +150,7 @@ export type NewWorkspaceComposerCardProps = {
   showCreateMultiple?: boolean
   createMultiple?: boolean
   onCreateMultipleChange?: (next: boolean) => void
+  plannerHandoff?: PlannerHandoffControl
   smartNameGitHubSourceContext?: TaskSourceContext | null
   smartNameJiraSourceContext?: TaskSourceContext | null
   forkPushWarning: string | null

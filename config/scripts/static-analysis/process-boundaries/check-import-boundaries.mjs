@@ -12,6 +12,10 @@ import {
   main as checkCompatBoundaryImports,
   compatSourceFilter
 } from './check-compat-boundary-imports.mjs'
+import {
+  main as checkPlannerBoundaryImports,
+  mayImportPlanner
+} from './check-planner-boundary-imports.mjs'
 import { collectModuleSpecifiers } from '../module-requests/static-module-specifiers.mjs'
 
 const SPECIFIERS_MODULE = fileURLToPath(
@@ -25,7 +29,10 @@ export function main(
   const mayImportCompat = compatSourceFilter()
   const sources = collectSources(
     root,
-    (file, text) => mayImportProcessHost(file, text) || mayImportCompat(file, text)
+    (file, text) =>
+      mayImportProcessHost(file, text) ||
+      mayImportCompat(file, text) ||
+      mayImportPlanner(file, text)
   )
   const cache = openCloneResultCache(root, {
     name: 'module-specifiers-v1',
@@ -51,8 +58,9 @@ export function main(
   }
   const processHost = checkProcessHostImports(root, sources, specifiersFor)
   const compatibility = checkCompatBoundaryImports(root, sources, specifiersFor)
+  const planner = checkPlannerBoundaryImports(root, sources, specifiersFor)
   cache.save()
-  return Math.max(processHost, compatibility)
+  return Math.max(processHost, compatibility, planner)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

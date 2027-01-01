@@ -845,6 +845,7 @@
     "**/node_modules",
     "**/dist",
     "**/out",
+    "src/cli/planner/engine/**",
     ".github/actions/cloud-sql-rollout-lease/**",
     "tests/e2e/.cross-version-checkouts",
     "**/src/packages/xterm/src/**",

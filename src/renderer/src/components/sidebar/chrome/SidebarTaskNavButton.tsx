@@ -25,6 +25,7 @@ import {
 } from '../../../../../shared/work-items/task-providers'
 import { localPreflightContextKey } from '../../../runtime/hosts/preflight/local-preflight-context-key'
 import { appStoreActions } from '@/store/actions'
+import { PlannerIcon } from '@/components/planner'
 
 function TaskProviderShortcut({
   label,
@@ -73,6 +74,10 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
   const defaultTaskSource = useAppStoreKey(
     'settings',
     (settings) => settings?.defaultTaskSource ?? 'github'
+  )
+  const plannerEnabled = useAppStoreKey(
+    'settings',
+    (settings) => settings?.experimentalPlanner === true
   )
   const preflightStatus = useAppStoreKey('preflightStatus')
   const preflightStatusChecked = useAppStoreKey('preflightStatusChecked')
@@ -213,6 +218,15 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
                 onOpen={() => openTaskPage({ taskSource: 'jira' })}
               >
                 <JiraIcon className="size-3.5" />
+              </TaskProviderShortcut>
+            ) : null}
+            {/* Web clients have no planner bridge. */}
+            {plannerEnabled && window.api?.planner ? (
+              <TaskProviderShortcut
+                label={t('planner.openShortcut', 'Open the Planner')}
+                onOpen={appStoreActions.openPlannerPage}
+              >
+                <PlannerIcon className="size-3.5" />
               </TaskProviderShortcut>
             ) : null}
           </span>

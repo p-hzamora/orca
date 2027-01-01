@@ -1,0 +1,141 @@
+import { useState } from 'react'
+import { useTranslate } from '@/i18n/use-translate'
+import type { CliError } from '#shared/planner/planner-types'
+import { run, toCliError } from '../lib/planner-client'
+import { toastOk } from '../lib/toasts'
+import { nextAssignment, openAttempt, type Card } from './board'
+import { checkArgs, outputArgs, type EvidenceInput } from './evidence'
+
+export type StepActions = {
+  readonly pending: string | null
+  readonly error: CliError | undefined
+  claim(options: { worker: string }): Promise<boolean>
+  complete(options: {
+    evidence: readonly EvidenceInput[]
+    checks: readonly string[]
+  }): Promise<boolean>
+  fail(options: { reason: string }): Promise<boolean>
+  retry(): Promise<boolean>
+  approve(): Promise<boolean>
+  decide(options: { choice: string; reason: string }): Promise<boolean>
+  loadBrief(): Promise<string>
+}
+
+/** The write commands of one card. Errors stay inline in the drawer; success is a toast. */
+export function useStepActions(options: {
+  task: string
+  card: Card
+  onChanged: () => Promise<void>
+}): StepActions {
+  const { task, card, onChanged } = options
+  const t = useTranslate()
+  const [pending, setPending] = useState<string | null>(null)
+  const [error, setError] = useState<CliError | undefined>(undefined)
+
+  const act = async (name: string, args: string[], done: string): Promise<boolean> => {
+    setPending(name)
+    setError(undefined)
+    try {
+      await run([...args, '--yes'])
+    } catch (failure) {
+      setError(toCliError(failure))
+      setPending(null)
+      return false
+    }
+    toastOk(done)
+    // A failed refetch is not an action failure; polling catches up.
+    await onChanged().catch(() => undefined)
+    setPending(null)
+    return true
+  }
+
+  const key = card.key
+  const step = card.type === 'step' ? card.step : undefined
+  const open = step ? openAttempt(step) : undefined
+  const last = step?.attempts.at(-1)
+
+  const needStep = (): never => {
+    throw new Error('This action needs a step.')
+  }
+
+  return {
+    pending,
+    error,
+    claim: ({ worker }) =>
+      step
+        ? act(
+            'claim',
+            ['step', 'claim', task, key, nextAssignment(key, step), '--worker', worker],
+            t('planner.drawer.claimed', 'Claimed {{value0}}', { value0: key })
+          )
+        : needStep(),
+    complete: ({ evidence, checks }) =>
+      open
+        ? act(
+            'complete',
+            [
+              'step',
+              'complete',
+              task,
+              key,
+              open.assignment,
+              ...outputArgs(evidence),
+              ...checkArgs(checks)
+            ],
+            t('planner.drawer.completed', 'Completed {{value0}}', { value0: key })
+          )
+        : needStep(),
+    fail: ({ reason }) =>
+      open
+        ? act(
+            'fail',
+            ['step', 'fail', task, key, open.assignment, reason.trim()],
+            t('planner.drawer.failedRecorded', 'Recorded the failure of {{value0}}', {
+              value0: key
+            })
+          )
+        : needStep(),
+    retry: () =>
+      last
+        ? act(
+            'retry',
+            ['step', 'retry', task, key, last.assignment],
+            t('planner.drawer.released', 'Released {{value0}} for another attempt', { value0: key })
+          )
+        : needStep(),
+    approve: () =>
+      act(
+        'approve',
+        ['decision', 'resolve', task, key, 'approved'],
+        t('planner.drawer.approved', 'Approved {{value0}}', { value0: key })
+      ),
+    decide: ({ choice, reason }) =>
+      act(
+        'decide',
+        [
+          'decision',
+          'resolve',
+          task,
+          key,
+          choice,
+          ...(reason.trim() ? ['--reason', reason.trim()] : [])
+        ],
+        t('planner.drawer.chose', 'Chose {{value0}}', { value0: choice })
+      ),
+    loadBrief: async () => {
+      setError(undefined)
+      try {
+        const reply = await run<{ content: string }>([
+          card.type === 'step' ? 'step' : 'decision',
+          'brief',
+          task,
+          key
+        ])
+        return reply.content
+      } catch (failure) {
+        setError(toCliError(failure))
+        return t('planner.drawer.briefUnavailable', 'The brief is not available yet.')
+      }
+    }
+  }
+}

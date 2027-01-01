@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { KEY_LITERAL_RE } from '../../localization/catalog-validation/verify-localization-catalog-sources.mjs'
 import { affectsLocalizationExtraction } from '../../localization/extraction-policy/localization-extraction-change-scope.mjs'
+import { PLANNER_ENGINE_CHECK } from '../../planner/planner-engine-check.mjs'
 import { classifyPrJobs } from '../../workflow/source-routing/pr-code-change-scope.mjs'
 import {
   listRatchetScripts,
@@ -624,7 +625,7 @@ export function planChangedChecks(files, { scriptsDir, listDirectory, readVersio
   const selectAll = files.some(
     (file) => SELECT_ALL_FILES.has(file) || matchesPrefix(file, SELECT_ALL_PREFIXES)
   )
-  const checks = [...listRatchetChecks(scriptsDir), ...VERIFY_CHECKS]
+  const checks = [...listRatchetChecks(scriptsDir), ...VERIFY_CHECKS, PLANNER_ENGINE_CHECK]
   return {
     staticAnalysis: jobs.static_analysis,
     typecheckProjects: jobs.typecheck ? selectTypecheckProjects(files) : [],

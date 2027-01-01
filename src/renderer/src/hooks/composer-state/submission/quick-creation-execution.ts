@@ -1,5 +1,5 @@
 import type { ComposerGroups } from '../composer-groups'
-import { resolveQuickCreateLinkedWorkItemPrompt } from '@/lib/work-items/linked-work-item-context'
+import { prepareQuickPlanner } from './quick-creation-planner'
 import { useCallback } from 'react'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import type { WorktreeCreationRequest } from '@/lib/workspace/creation/pending-worktree-creation'
@@ -117,10 +117,14 @@ export function useQuickCreationExecution(
         trimmedNote
       } = prepared
 
-      const promptLinkedWorkItem = agent === null ? null : submitLinkedWorkItem
       const typedPrompt = agent === null ? '' : agentPrompt
-      const { prompt: quickPrompt, draftPrompt: quickDraftPrompt } =
-        resolveQuickCreateLinkedWorkItemPrompt(promptLinkedWorkItem, trimmedNote, typedPrompt)
+      const quick = await prepareQuickPlanner(
+        agent,
+        submitLinkedWorkItem,
+        trimmedNote,
+        typedPrompt,
+        options
+      )
 
       const startupPolicySettlement = await settleComposerSubmit(
         saveSetupAgentStartupPolicy(),
@@ -149,7 +153,7 @@ export function useQuickCreationExecution(
         selectedWorkspaceTarget
       )
 
-      const promptDelivery = quickDraftPrompt ? 'draft' : 'auto-submit'
+      const promptDelivery = quick.draftPrompt ? 'draft' : 'auto-submit'
       const launch = quickLaunchRoutes(useAppStore.getState(), {
         agent,
         choice: options?.launchChoice,
@@ -160,7 +164,7 @@ export function useQuickCreationExecution(
             ? 'runtime:pending-ephemeral-vm'
             : (workspaceRunContext?.hostId ?? selectedRepoExecutionHostId ?? undefined)
         },
-        prompt: quickDraftPrompt ?? quickPrompt,
+        prompt: quick.draftPrompt ?? quick.prompt,
         promptDelivery
       })
 
@@ -180,6 +184,7 @@ export function useQuickCreationExecution(
         route: launch.agentLaunchRoute,
         launchInputs: options?.launchInputs,
         legacyLaunchInputs: options?.legacyLaunchInputs,
+        planner: options?.planner,
         ephemeralVm: Boolean(ephemeralVmRecipe)
       })
 
@@ -256,9 +261,9 @@ export function useQuickCreationExecution(
         pendingFirstAgentMessageRename,
         note: trimmedNote,
         startupPlan: quickStartup.startupPlan,
-        quickPrompt,
+        quickPrompt: quick.prompt,
         promptImages: agent === null ? undefined : options?.promptImages,
-        launchDraftPrompt: quickDraftPrompt,
+        launchDraftPrompt: quick.draftPrompt,
         promptDelivery,
         quickTelemetry: quickStartup.telemetry,
         suppressTerminalFocusOnCompletion: createMultiple,
@@ -274,6 +279,7 @@ export function useQuickCreationExecution(
         clearComposerMemberBaseBranches(draftScopeKey, activeProjectId)
       }
 
+      request.onWorktreeCreated = quick.onWorktreeCreated
       if (handoff) {
         handoff.start(request)
       } else {

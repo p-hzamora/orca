@@ -43,6 +43,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { getFolderWorkspacePrimaryActionLabel } from '@/lib/workspace/creation/folder/folder-workspace-source-selection'
 import { useComposerQuickAgent } from '../new-workspace/composer/use-composer-quick-agent'
+import { usePlannerHandoff } from '../new-workspace/composer/use-planner-handoff'
+import { withPlannerPlan } from '@/components/planner'
 
 type ComposerBodyProps = {
   modalData: ComposerModalData
@@ -175,10 +177,15 @@ function useComposerLaunch(
   })
   const [folder, setFolder] = useState<Record<string, unknown> | null>(null)
   const addingProject = addProject.addProjectOpen || folder !== null
+  const plannerHandoff = usePlannerHandoff(quickAgent, cardProps)
+  const plannerControl = renderPage ? undefined : plannerHandoff.control
+  const plannerOption = plannerControl ? plannerHandoff.option : undefined
   const createDisabled =
     (startsThread ? page.startDisabled : formDisabled) ||
     (!page.talksToContact &&
       (!launchSelection.ready || hostUpdate?.need === 'start' || hostUpdate?.running === true)) ||
+    // An unfinished plan section blocks Create rather than silently creating a plain workspace.
+    (plannerControl?.checked === true && !plannerOption) ||
     addingProject
 
   const createNow = useCallback(async (): Promise<void> => {
@@ -209,6 +216,8 @@ function useComposerLaunch(
       setupOnly: quickAgent === null && !terminalCommand,
       ...(terminalCommand ? { terminalCommand } : {}),
       launchChoice: launchSelection.choice,
+      planner: plannerOption,
+      createPlannerPlan: () => withPlannerPlan(plannerOption),
       ...createOptions,
       openForm,
       onLegacyPreparationFailure: (error) => {
@@ -242,7 +251,8 @@ function useComposerLaunch(
     readPickerInputs,
     readCreateOptions,
     isSubmissionCancelled,
-    readResume
+    readResume,
+    plannerOption
   ])
   const submission = useCreateAfterEmojiShortcodes(
     cardProps,
@@ -259,6 +269,7 @@ function useComposerLaunch(
     agent,
     typed,
     page,
+    plannerControl,
     submission,
     addProject,
     addingProject,
@@ -310,8 +321,18 @@ export function NewWorkspaceComposerBody(props: ComposerBodyProps): React.JSX.El
   const [agentSettingsOpen, setAgentSettingsOpen] = useState(false)
   const agentSettingsMounted = useLatchedOpen(agentSettingsOpen)
   const agentSettingsInvoker = useRef<HTMLButtonElement | null>(null)
-  const { agent, typed, page, submission, addProject, addingProject, folder, setFolder, runOn } =
-    useComposerLaunch(props, composer)
+  const {
+    agent,
+    typed,
+    page,
+    plannerControl,
+    submission,
+    addProject,
+    addingProject,
+    folder,
+    setFolder,
+    runOn
+  } = useComposerLaunch(props, composer)
   // Placement depends on the form. Re-render before committing any workspace effects.
   if (preparingWorkspace !== !page.startsThread) {
     setPreparingWorkspace(!page.startsThread)
@@ -430,6 +451,7 @@ export function NewWorkspaceComposerBody(props: ComposerBodyProps): React.JSX.El
         createDisabled={createBlocked}
         agentSurfaceRows={agentSurfaceRows}
         primaryActionLabel={primaryActionLabel}
+        plannerHandoff={plannerControl}
         onOpenAgentSettings={(invoker) => {
           agentSettingsInvoker.current = invoker
           setAgentSettingsOpen(true)

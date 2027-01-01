@@ -1,0 +1,16 @@
+id: review-code
+kind: task
+profile: review
+description: Check the change against the plan and report what must be fixed.
+inputs:
+- change_plan
+- implementation
+outputs:
+- review_report
+prompt: |
+  Review the change with fresh eyes. Compare it with the plan, then look for bugs, missing cases,
+  missing tests and code that is hard to follow. Mark each finding as must fix or optional, with
+  the file and line. If nothing must be fixed, say so.
+done_when:
+- every case in the plan was checked against the code
+- each finding has a file, a line and a must fix or optional mark

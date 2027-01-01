@@ -104,5 +104,5 @@ export function activateRailDestination(id: AppRailDestinationId): void {
       return
     }
     DESTINATION_OPEN[id](state)
-  })
+  }, id)
 }

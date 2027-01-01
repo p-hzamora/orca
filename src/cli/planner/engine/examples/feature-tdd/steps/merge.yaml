@@ -1,0 +1,22 @@
+id: merge
+kind: task
+description: Commit and merge the integration branch into the target branch.
+inputs:
+- integration_branch
+- conclusion
+outputs:
+- delivery
+requires:
+  skills:
+  - git-commit
+params:
+  target:
+    default: main
+    description: Branch to merge into.
+prompt: |
+  Load the git-commit skill and commit any remaining changes with commit-cli.
+  Merge the integration branch into the target branch without force-pushing, then remove the
+  task's worktrees.
+done_when:
+- the target branch contains the integration branch
+- the task's worktrees are removed

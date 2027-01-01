@@ -1,0 +1,25 @@
+id: plan
+kind: task
+description: Decompose the specification into steps that run in parallel wherever possible.
+inputs:
+- specification
+- test_designs
+outputs:
+- decomposition
+requires:
+  skills:
+  - sdd-workflow
+optional:
+- skill: graphify
+  use: Query the codebase graph for the modules the specification touches and what depends on
+    them, so steps that share a module are not split apart.
+  otherwise: Map the touched modules by reading their imports and callers.
+prompt: |
+  Load the sdd-workflow skill. Read the prior conclusions first and apply them.
+  Split the work into the smallest independent steps and maximise parallelism: a step waits only
+  for an output it consumes or a path it shares. Give every step its inputs, outputs and the
+  paths it may change. Record why each split was made.
+done_when:
+- every step declares inputs, outputs and writes
+- no two parallel steps share a written path
+- every split has a reason

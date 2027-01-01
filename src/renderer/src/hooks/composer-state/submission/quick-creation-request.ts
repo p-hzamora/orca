@@ -1,3 +1,4 @@
+import type { PlannerHandoff } from '@/lib/work-items/planner-handoff-prompt'
 import { translate } from '@/i18n/i18n'
 import {
   buildAgentLaunchRouteInput,
@@ -137,6 +138,10 @@ export type QuickSubmitOptions = {
   launchChoice?: AgentLaunchChoice
   launchInputs?: WorktreeCreationRequest['launchInputs']
   legacyLaunchInputs?: WorktreeCreationRequest['legacyLaunchInputs']
+  /** Hands the task to orca-planner: the agent plans it and coordinates the plan. */
+  planner?: PlannerHandoff
+  /** Creates that plan, and returns what binds it to the new worktree. */
+  createPlannerPlan?: () => Promise<WorktreeCreationRequest['onWorktreeCreated']>
 }
 
 export function buildQuickCreationRequest(
