@@ -273,6 +273,61 @@ class Plan:
             raise InvalidPlan.of([issue.as_error() for issue in issues])
         return replace(self, tasks=(*self.tasks, task_id), links=(*self.links, *links))
 
+    def with_links_into(self, task_id: str, takes: Mapping[str, Sequence[str]]) -> "Plan":
+        """The plan with the links into one task replaced by `takes`, producer to outputs.
+
+        A producer that keeps a link keeps its mode and metadata; a new one gets the defaults
+        of `task create --takes`. Kept links stay where they are and new ones follow, by
+        producer ID, so the order of the flags never shows. The tasks are then put in an order
+        that respects the links, moving only the producers that now have to come earlier.
+
+        Raises:
+            SealedPlanEdit: If the plan is not open.
+            InvalidPlan: If a producer is unknown, is the task itself, or closes a cycle.
+        """
+        self.ensure_editable()
+        current = {link.from_task: link for link in self.links_into(task_id)}
+        wanted = {producer: set(outputs) for producer, outputs in takes.items()}
+        incoming: list[Link] = []
+        for link in self.links_into(task_id):
+            if link.from_task in wanted:
+                kept = tuple(o for o in link.outputs if o in wanted[link.from_task])
+                added = sorted(wanted[link.from_task] - set(link.outputs))
+                incoming.append(replace(link, outputs=(*kept, *added)))
+        incoming += [
+            Link(from_task=producer, to_task=task_id, outputs=tuple(sorted(wanted[producer])))
+            for producer in sorted(wanted.keys() - current.keys())
+        ]
+        links = (*(x for x in self.links if x.to_task != task_id), *incoming)
+        if issues := self.check(self.tasks, links):
+            raise InvalidPlan.of([issue.as_error() for issue in issues])
+        return replace(self, links=links, tasks=self._dependency_order(links))
+
+    def _dependency_order(self, links: Sequence[Link]) -> tuple[str, ...]:
+        """The tasks, each after the tasks it takes from; already-valid order is unchanged.
+
+        A task that nothing forces to move keeps its place: producers are pulled in front of
+        their first consumer, in their own plan order.
+        """
+        position = {task: i for i, task in enumerate(self.tasks)}
+        needs: dict[str, list[str]] = {task: [] for task in self.tasks}
+        for link in links:
+            needs[link.to_task].append(link.from_task)
+        done: dict[str, None] = {}
+        for root in self.tasks:
+            stack = [(root, iter(sorted(needs[root], key=position.__getitem__)))]
+            queued = {root}
+            while stack:
+                task, pending = stack[-1]
+                if (after := next((n for n in pending if n not in done), None)) is not None:
+                    if after not in queued:
+                        queued.add(after)
+                        stack.append((after, iter(sorted(needs[after], key=position.__getitem__))))
+                    continue
+                stack.pop()
+                done.setdefault(task)
+        return tuple(done)
+
     def without_task(self, task_id: str) -> "Plan":
         """The plan minus one task and its links.
 

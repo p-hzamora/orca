@@ -54,6 +54,8 @@ the next request is another `task create`.
   given; an empty value means unset, and plans made before they existed read as empty. Same
   settings again: `unchanged`; another `--hitl`, `--parallel-tasks`, `--name`, `--description` or default agent (so repeating a
   create without `--name` on a named plan too), or an ID that `compile` made: `plan_exists`.
+- To change what an existing task takes, use `task edit TASK_ID --takes FROM_TASK:OUTPUT ... --yes`
+  (replaces all its incoming links) or `--no-takes`; no delete and recreate. Reference `tasks`.
 - `task create --plan`: creates the task, adds it to the plan and records the links with
   `compile`'s checks: no cycle (links only point into the new task from tasks already in the
   plan), a declared output, exactly one producing step that may run, a consumer step that takes

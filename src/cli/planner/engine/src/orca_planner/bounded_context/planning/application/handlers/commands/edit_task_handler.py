@@ -38,6 +38,7 @@ class EditTask(FrozenObject):
     project: str | None = None  # an absolute project directory
     ticket: dict[str, str] | None = None  # the fields of `TicketRef`; None keeps the current one
     no_ticket: bool = False  # drop the current ticket
+    takes: tuple[tuple[str, str], ...] | None = None  # (producer, output); None keeps the links
 
 
 def _invalid(issues: list[PlanIssue]) -> InvalidPlan:
@@ -50,7 +51,7 @@ def _refs(task: Task) -> tuple[str, ...]:
 
 @dataclass
 class EditTaskHandler:
-    """Change the request, workflow or ticket of a task that nothing has started on yet.
+    """Change the request, workflow, ticket or incoming links of a task nothing has started on.
 
     The task is rebuilt with the checks `task create` makes. External effects follow the
     `DeleteTaskHandler` rule: new versions are pinned before the record is saved and the
@@ -104,6 +105,12 @@ class EditTaskHandler:
                 if command.no_ticket
                 else task.ticket
             )
+            linked = plan
+            if command.takes is not None:
+                wanted: dict[str, list[str]] = {}
+                for producer, output in command.takes:
+                    wanted.setdefault(producer, []).append(output)
+                linked = plan.with_links_into(task.id, wanted)
             request = task.request if command.request is None else command.request
             workflow = command.workflow or (task.workflow.ref if task.workflow else None)
             params = (
@@ -128,7 +135,7 @@ class EditTaskHandler:
                 workflow,
                 params,
                 hitl=task.hitl,
-                imports=plan.imports_of(task.id),
+                imports=linked.imports_of(task.id),
                 ticket=ticket,
             )
             if (
@@ -136,6 +143,7 @@ class EditTaskHandler:
                 and task_inputs(built.task) == task_inputs(task)
                 and built.task.same_content(task)
                 and project == task.project
+                and linked.same_as(plan)
             ):
                 return EditedTaskDto(
                     id=task.id,
@@ -151,7 +159,7 @@ class EditTaskHandler:
                     members[member_id] = found
             if built.task is not None:
                 members[task.id] = built.task
-            if issues := [*built.issues, *check_link_outputs(plan, members)] or built.unsupplied:
+            if issues := [*built.issues, *check_link_outputs(linked, members)] or built.unsupplied:
                 raise _invalid(issues)
             replacement = built.task
             assert replacement is not None  # no issue was raised, so the task was built
@@ -166,6 +174,8 @@ class EditTaskHandler:
                     self.catalog.pin(ref, task.id)
             await repository.save_task(task)
             await repository.log(task.id, transitions(before, task))
+            if not linked.same_as(plan):
+                await repository.save_plan(linked)
             for ref in old_refs:
                 if ref not in new_refs:
                     self.catalog.release(ref, task.id, before.project)

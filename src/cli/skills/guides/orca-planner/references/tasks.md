@@ -11,7 +11,7 @@ orca-planner task show TASK_ID [--mermaid] [--expand PATH|all]...
 orca-planner task events TASK_ID
 orca-planner task seal TASK_ID --yes
 orca-planner task delete TASK_ID [--force] --yes
-orca-planner task edit TASK_ID [--request FILE] [--workflow ID[@V]] [--param NAME=VALUE]... --yes
+orca-planner task edit TASK_ID [--request FILE] [--workflow ID[@V]] [--param NAME=VALUE]... [--takes FROM_TASK:OUTPUT]... [--no-takes] --yes
 orca-planner decision resolve TASK_ID NODE BRANCH [--reason TEXT] --yes
 orca-planner decision brief TASK_ID NODE
 ```
@@ -39,10 +39,16 @@ orca-planner decision brief TASK_ID NODE
 - A task made from a tracker ticket shows `Ticket: KEY (URL)` in `task show`; its request holds a copy
   of the ticket's text. Set the reference with `--ticket provider=jira --ticket key=K --ticket url=URL`
   on `task create` or `task edit`, and drop it with `task edit --no-ticket`.
-- `task edit` changes the request, workflow and `--param` values in place (ID, plan and links kept)
+- `task edit` changes the request, workflow, `--param` values and the links into the task in place (ID and plan kept)
   until a claim, evidence or a resolved decision exists: then `task_started` with the reason.
   `plan_sealed` for a plan compiled from a file; `unchanged` for the same values; `invalid_plan`
   (nothing changes) if the new workflow lacks an output a link names.
+  `--takes FROM_TASK:OUTPUT` (repeatable) replaces the whole set of links into the task; `--no-takes` removes them all; both together is `invalid_usage`. Without either, links stay. A kept link keeps its mode and metadata; a new one is `after-output`. The task may take from a
+  task added to the plan later than itself: the plan order then moves that producer ahead. The
+  checks of `task create` run on the final state, also when `--workflow`/`--param`/`--request` come in
+  the same call (a task can move to a workflow that needs an input and get its first link at once).
+  Outgoing links are untouched and must stay valid. Same links again, in any order: `unchanged`. A
+  stopped plan can be edited and stays stopped.
 - `task list` returns `tasks`, ordered by ID, each with `id`, `plan_id`, `request`, `hitl`, `workflow`,
   `next_step`, `sealed`, `statuses` (step count per status), `ready` and `waiting` (open gates
   whose prerequisites are done: approvals and decisions to resolve now) and `workers` (claimed steps

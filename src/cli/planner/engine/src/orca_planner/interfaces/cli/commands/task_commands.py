@@ -301,18 +301,42 @@ def edit(
     no_ticket: Annotated[
         bool, typer.Option("--no-ticket", help="Drop the task's ticket; the request stays.")
     ] = False,
+    takes_option: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--takes",
+            help="FROM_TASK:OUTPUT: replace ALL the links into the task with these; the task "
+            "may take from any other task of the plan, also one added later. Repeat for "
+            "several. Links that stay keep their mode.",
+        ),
+    ] = None,
+    no_takes: Annotated[
+        bool, typer.Option("--no-takes", help="Remove every link into the task.")
+    ] = False,
     yes: YesOption = False,
     machine: JsonOption = False,
 ) -> None:
-    """Change the request, workflow, project or ticket of a task in an open plan, before any step
-    is claimed, delivered or decided. Repeating an edit that changes nothing returns `unchanged`."""
+    """Change the request, workflow, project, ticket or incoming links of a task in an open plan,
+    before any step is claimed, delivered or decided. Changes are checked together against the
+    final state. Repeating an edit that changes nothing returns `unchanged`."""
     if ticket and no_ticket:
         raise InvalidUsage("--ticket and --no-ticket cannot be combined.")
-    given = (request, workflow, project, param or None, ticket or None, no_ticket or None)
+    if takes_option and no_takes:
+        raise InvalidUsage("--takes and --no-takes cannot be combined.")
+    given = (
+        request,
+        workflow,
+        project,
+        param or None,
+        ticket or None,
+        no_ticket or None,
+        takes_option or None,
+        no_takes or None,
+    )
     if all(value is None for value in given):
         raise InvalidUsage(
-            "Give at least one of --request, --workflow, --param, --project, --ticket or "
-            "--no-ticket."
+            "Give at least one of --request, --workflow, --param, --project, --ticket, "
+            "--no-ticket, --takes or --no-takes."
         )
     command = EditTask(
         id=task_id,
@@ -322,6 +346,7 @@ def edit(
         project=None if project is None else str(project.absolute()),
         ticket=pairs(ticket, "--ticket") if ticket else None,
         no_ticket=no_ticket,
+        takes=takes(takes_option) if takes_option or no_takes else None,
     )
     dto = asyncio.run(cast(CliState, ctx.obj).build().edit_task.handle(command))
     emit(EditedTaskResponse.model_validate(dto), _edited_text)

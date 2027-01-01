@@ -382,10 +382,12 @@
   ],
   "task edit": [
     "--json",
+    "--no-takes",
     "--no-ticket",
     "--param",
     "--project",
     "--request",
+    "--takes",
     "--ticket",
     "--workflow",
     "--yes",
