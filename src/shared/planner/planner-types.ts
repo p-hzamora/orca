@@ -31,6 +31,8 @@ export type StepSpec = {
   criteria: string[]
   requires: string[]
   step_definition: string | null
+  /** The step this one was split from; null for a step of the workflow. */
+  split_from?: string | null
   writes: string[]
   profile?: Profile | null
   worker?: Worker | null

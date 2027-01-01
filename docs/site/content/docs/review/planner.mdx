@@ -101,7 +101,11 @@ In the step drawer you can:
 
 Plan and task actions:
 
-- **Edit task**: change the request of a task that has not started, from inside the task or by right-clicking it on the plan (board or graph). Orca asks for confirmation, then runs `orca-planner task edit`, so the task keeps its ID and nothing is deleted and recreated. If the CLI refuses (work has started on the task, or its plan is compiled), the dialog shows the CLI's message as returned, and Edit task stays disabled with that reason.
+- **Edit task**: change the ticket, request, workflow, parameters and links of a task that has not started, from inside the task or by right-clicking it on the plan (board or graph). **Save** runs one `orca-planner task edit` with what you changed, so the task keeps its ID and nothing is deleted and recreated.
+  - **Workflow**, **Version** and **Parameters**: a workflow that needs outputs of other tasks says so here. Another workflow starts from its default parameters.
+  - **Takes from** lists the tasks this one takes outputs from. Pick another task of the plan under **Add a task...** and check the outputs to take; only outputs that task declares are offered. The cross removes a task. The checked outputs replace all the links into the task, and a task can take from one added to the plan later.
+  - A workflow decides which outputs its task takes, so an output it does not use, or a missing one it needs, is refused. Change the workflow and its links in the same save.
+  - If the CLI refuses, nothing changes and the dialog shows its message as returned. For a link problem (a cycle, or an output that no step takes) correct it and save again. Once work has started on the task, or when its plan is compiled, Edit task inside the task stays disabled with that reason.
 - **Edit plan**: change an open plan's **Name**, **Description**, **Human in the loop** and default agents from the plan header. Orca runs `orca-planner plan edit` with only the fields you changed, so the plan keeps its ID and a field you leave alone is untouched; clearing a field saves it empty. Saving with no change closes the dialog without running anything. The header and the plan picker refresh after a save.
   - A plan built from a plan file (compiled) is sealed: the header has no **Edit plan** button and marks the plan **sealed**. Its tasks and links are fixed.
   - Once a task has started (a step claimed, delivered or decided), **Human in the loop** is locked with the reason "Human in the loop cannot change once a task has started."; name and description stay editable.

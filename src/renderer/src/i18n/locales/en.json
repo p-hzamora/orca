@@ -37368,7 +37368,7 @@
       "deleteTask": "Delete task",
       "taskEditActions": "Task edit actions",
       "editTitle": "Edit task {{value0}}",
-      "editBody": "Changes the request in place. The CLI refuses once work started or the plan is compiled.",
+      "editBody": "Changes the task in place. The CLI refuses once work started or the plan is compiled.",
       "editRequest": "Request",
       "editSave": "Save",
       "editEmpty": "Describe the request.",
@@ -37424,7 +37424,16 @@
       "stopAndDeleteTask": "Stop worker and delete",
       "cancelAndDeleteTask": "Cancel claim and delete",
       "deleteTaskHeld": "Someone claimed {{value0}}. Deleting cancels that claim first.",
-      "deleteTaskStarting": "A worker is starting on {{value0}}. Wait until it runs, or open the step and choose Cancel claim."
+      "deleteTaskStarting": "A worker is starting on {{value0}}. Wait until it runs, or open the step and choose Cancel claim.",
+      "takesOutputsOf": "Outputs of {{value0}}",
+      "takesRemove": "Take nothing from {{value0}}",
+      "takesReading": "Reading outputs",
+      "takesNone": "This task declares no outputs.",
+      "takesAdd": "Add a task...",
+      "takes": "Takes from",
+      "takesNeeds": "The workflow needs {{value0}} from other tasks.",
+      "takesAlone": "The plan has no other task.",
+      "takesNoOutput": "Choose at least one output of {{value0}}, or remove it."
     },
     "brief": {
       "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."

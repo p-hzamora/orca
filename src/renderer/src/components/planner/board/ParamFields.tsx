@@ -9,10 +9,12 @@ import { OptionSelect } from '../agents/OptionSelect'
 export function ParamFields({
   params,
   values,
+  disabled,
   onChange
 }: {
   params: Readonly<Record<string, Param>>
   values: Readonly<Record<string, string>>
+  disabled?: boolean
   onChange: (values: Record<string, string>) => void
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -24,7 +26,7 @@ export function ParamFields({
   const set = (name: string, value: string | null): void =>
     onChange({ ...values, [name]: value ?? '' })
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex flex-col gap-2" disabled={disabled}>
       <legend className="mb-1 text-xs font-medium text-muted-foreground">
         {t('planner.new.params', 'Parameters')}
       </legend>

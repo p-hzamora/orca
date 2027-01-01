@@ -23,7 +23,12 @@ export function useEditGate(task: Task | undefined): {
   const key = task ? `${task.id}|${startedSignature(task)}` : ''
   const [found, setFound] = useState<{ key: string; message: string } | null>(null)
   const remember = useCallback(
-    (refusal: TaskEditRefusal): void => setFound({ key, message: refusal.message }),
+    (refusal: TaskEditRefusal): void => {
+      // An invalid draft can be corrected, so only a refusal of any edit blocks the button.
+      if (refusal.kind === 'started' || refusal.kind === 'sealed') {
+        setFound({ key, message: refusal.message })
+      }
+    },
     [key]
   )
   const gate: EditGate =

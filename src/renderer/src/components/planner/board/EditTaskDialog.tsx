@@ -21,7 +21,7 @@ function EditTaskContent({
   onRefused
 }: Pick<EditTaskProps, 'task' | 'onSaved' | 'onRefused'>): React.JSX.Element {
   const t = useTranslate()
-  const { view, draft, repo, submit } = useEditTask(task, {
+  const { view, draft, repo, wiring, submit } = useEditTask(task, {
     onSaved: (result) => {
       toastOk(
         result.outcome === 'unchanged'
@@ -35,10 +35,18 @@ function EditTaskContent({
   return (
     <DialogContent
       className="sm:max-w-xl"
+      scrollable
       busy={view.phase === 'saving'}
       onEscapeKeyDown={keepDialogOnSearchEscape}
     >
-      <EditTaskBody taskId={task.id} draft={draft} view={view} repo={repo} onSubmit={submit} />
+      <EditTaskBody
+        taskId={task.id}
+        draft={draft}
+        view={view}
+        repo={repo}
+        wiring={wiring}
+        onSubmit={submit}
+      />
     </DialogContent>
   )
 }

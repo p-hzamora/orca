@@ -1,5 +1,4 @@
 import { useId, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
 import {
   Dialog,
   DialogContent,
@@ -15,7 +14,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import { PLANNER_ID_PATTERN } from '@/lib/planner/plan-id'
 import { SubmitButton } from '../ui/SubmitButton'
 import { RequestEditor } from '../ui/RequestEditor'
-import { OptionSelect } from '../agents/OptionSelect'
 import { run, toCliError } from '../lib/planner-client'
 import { ticketArgs } from '#shared/planner/request-ticket'
 import { usePlanProject } from '../lib/use-plan-project'
@@ -30,6 +28,7 @@ import { TicketField } from './tickets/TicketField'
 import { useTicketDraft } from './tickets/use-ticket-draft'
 import { useWorkflowCatalog } from './use-workflow-catalog'
 import { useWorkflowChoices } from './use-workflow-choices'
+import { WorkflowFields } from './WorkflowFields'
 
 export function NewTaskForm({
   open,
@@ -56,66 +55,6 @@ export function NewTaskForm({
         />
       ) : null}
     </Dialog>
-  )
-}
-
-/** The workflow the task is built from, and its version. */
-function WorkflowFields({
-  ids,
-  catalog,
-  choices,
-  version,
-  onPick
-}: {
-  ids: string
-  catalog: ReturnType<typeof useWorkflowCatalog>
-  choices: ReturnType<typeof useWorkflowChoices>
-  version: number | null
-  onPick: (workflowId: string | null, version: number | null) => void
-}): React.JSX.Element {
-  const t = useTranslate()
-  const { list, entry, chosen } = catalog
-  return (
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="flex min-w-40 flex-col gap-1.5">
-        <Label htmlFor={`${ids}-workflow`}>{t('planner.new.workflow', 'Workflow')}</Label>
-        <OptionSelect
-          id={`${ids}-workflow`}
-          value={entry?.workflow.id ?? null}
-          loading={list.data === undefined && list.error === undefined}
-          emptyLabel={t('planner.new.noWorkflow', 'No workflow')}
-          choices={choices}
-          onChange={(next) => {
-            onPick(next, null)
-          }}
-        />
-      </div>
-      <div className="flex min-w-32 flex-col gap-1.5">
-        <Label htmlFor={`${ids}-version`}>{t('planner.new.version', 'Version')}</Label>
-        <OptionSelect
-          id={`${ids}-version`}
-          value={String(version ?? entry?.workflow.version ?? '') || null}
-          emptyLabel={t('planner.new.noVersion', 'No version')}
-          choices={[...(entry?.versions ?? [])]
-            .sort((a, b) => b - a)
-            .map((v) => ({
-              value: String(v),
-              label:
-                v === entry?.workflow.version
-                  ? t('planner.new.versionLatest', 'v{{value0}} (latest)', { value0: v })
-                  : t('planner.new.versionN', 'v{{value0}}', { value0: v })
-            }))}
-          onChange={(next) => {
-            onPick(entry?.workflow.id ?? null, next === null ? null : Number(next))
-          }}
-        />
-      </div>
-      {chosen ? (
-        <Badge variant={chosen.status === 'tested' ? 'success' : 'outline'} className="mb-1.5">
-          {chosen.status}
-        </Badge>
-      ) : null}
-    </div>
   )
 }
 
@@ -274,6 +213,7 @@ function NewTaskBody({
           ids={ids}
           catalog={catalog}
           choices={choices}
+          workflowId={workflowId}
           version={version}
           onPick={(nextWorkflow, nextVersion) => {
             setWorkflowId(nextWorkflow)

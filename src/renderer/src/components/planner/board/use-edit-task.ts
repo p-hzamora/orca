@@ -8,13 +8,14 @@ import { useTaskRepo } from '../lib/use-task-repo'
 import type { Run } from './delete-plan-flow'
 import { editTask } from './edit-task-flow'
 import type { EditTaskView } from './edit-task-view'
+import { useTaskWiring, type TaskWiring } from './use-task-wiring'
 import { useTicketDraft, type TicketDraft } from './tickets/use-ticket-draft'
 
 const DEFAULT_PORTS: { run: Run } = { run }
 
-/** The draft request and the submit phase of the Edit task dialog. */
+/** The draft of the task and the submit phase of the Edit task dialog. */
 export function useEditTask(
-  task: Pick<Task, 'id' | 'request' | 'ticket' | 'project'>,
+  task: Pick<Task, 'id' | 'plan_id' | 'request' | 'ticket' | 'project'>,
   handlers: {
     onSaved: (result: TaskEditResult) => void
     onRefused: (refusal: TaskEditRefusal) => void
@@ -24,6 +25,7 @@ export function useEditTask(
   view: EditTaskView
   draft: TicketDraft
   repo: ReturnType<typeof useTaskRepo>
+  wiring: TaskWiring
   submit: () => void
 } {
   const t = useTranslate()
@@ -45,6 +47,8 @@ export function useEditTask(
   const startOver = (): void =>
     setView((current) => (current.phase === 'saving' ? current : { phase: 'editing' }))
 
+  const wiring = useTaskWiring(task, startOver)
+
   const submit = (): void => {
     if (request.trim() === '') {
       setView({
@@ -53,11 +57,17 @@ export function useEditTask(
       })
       return
     }
+    const invalidLinks = wiring.problem()
+    if (invalidLinks) {
+      setView({ phase: 'editing', invalidLinks })
+      return
+    }
     setView({ phase: 'saving' })
     void editTask(
       task.id,
       request,
       sameTicket(ticket, initialTicket) ? undefined : ticket,
+      wiring.args(),
       ports
     ).then((outcome) => {
       if (!live.current) {
@@ -82,5 +92,5 @@ export function useEditTask(
       startOver()
     }
   }
-  return { view, draft, repo, submit }
+  return { view, draft, repo, wiring, submit }
 }
