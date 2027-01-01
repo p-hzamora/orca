@@ -1,5 +1,6 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
+import { appStoreActions } from '@/store/actions'
 import { openPlannerAt } from '../lib/planner-landing'
 import { useBoundPlan } from '../lib/plan-bindings'
 import { PlannerIcon } from './PlannerIcon'
@@ -23,6 +24,7 @@ export function PlannerPlanBadge({ worktreeId }: { worktreeId: string }): React.
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => {
             event.stopPropagation()
+            appStoreActions.visitPlanner({ planId: plan, taskId: null })
             openPlannerAt('planner')
           }}
           className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground/70 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"

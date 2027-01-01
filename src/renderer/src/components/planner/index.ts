@@ -5,6 +5,7 @@
 export { PlannerButton } from './PlannerButton'
 export { guardPlannerLeave } from './lib/unsaved-changes'
 export { PlannerPlanBadge } from './ui/PlannerPlanBadge'
-export { isPlanId, planIdFrom, withPlannerPlan } from './lib/plan-handoff'
+export { PlannerPlanMenuItem } from './board/PlannerPlanMenuItem'
+export { withPlannerPlan } from './lib/plan-handoff'
 export { isPlannerPlanWorkspace, refusePlannerPlanDelete } from './lib/plan-delete-guard'
 export { PlannerIcon } from './ui/PlannerIcon'

@@ -36,10 +36,18 @@ function issuesOf(error: CliFailure): Issue[] {
   return [{ node: null, message: error.error.message }]
 }
 
-export function createWorkflowStoreAdapter(): {
+/** `opened` is the workflow on screen: it is read and written at that version, in its store. */
+export function createWorkflowStoreAdapter(opened?: {
+  id: string
+  version: number
+  layer: string
+}): {
   repository: WorkflowRepository
   validator: WorkflowValidatorPort
 } {
+  const refOf = (id: string): string => (opened?.id === id ? `${id}@${opened.version}` : id)
+  const storeOf = (id: string): string[] =>
+    opened?.id === id && opened.layer === 'user' ? ['--user'] : []
   const repository: WorkflowRepository = {
     create: (id, yaml, scope) =>
       call(
@@ -55,9 +63,10 @@ export function createWorkflowStoreAdapter(): {
         { [file(id)]: yaml }
       ),
     edit: (id, yaml) =>
-      call(['workflow', 'edit', id, '--from', `@file:${file(id)}`, '--yes'], {
-        [file(id)]: yaml
-      }),
+      call(
+        ['workflow', 'edit', refOf(id), '--from', `@file:${file(id)}`, ...storeOf(id), '--yes'],
+        { [file(id)]: yaml }
+      ),
     remove: (id) => call(['workflow', 'delete', id, '--yes']),
     list: async () => {
       const listing = await run<{ workflows: WorkflowShow[] }>(['workflow', 'list'], {
@@ -66,7 +75,7 @@ export function createWorkflowStoreAdapter(): {
       return listing.workflows.map((w) => w.workflow.id)
     },
     read: async (id) => {
-      const shown = await run<WorkflowShow>(['workflow', 'show', id], { quiet: true })
+      const shown = await run<WorkflowShow>(['workflow', 'show', refOf(id)], { quiet: true })
       return JSON.stringify(shown.workflow)
     }
   }

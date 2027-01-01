@@ -15,7 +15,10 @@ describe('parsePlanList [new]', () => {
         task_count: 2,
         finished_count: 0,
         name: '',
-        description: ''
+        description: '',
+        coordinator: null,
+        worker: null,
+        stopped: false
       }
     ])
   })

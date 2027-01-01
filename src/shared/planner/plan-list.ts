@@ -1,4 +1,5 @@
 import { isRecord } from './planner-guards'
+import type { Worker } from './planner-types'
 
 export type PlanSummary = {
   plan_id: string
@@ -8,6 +9,17 @@ export type PlanSummary = {
   finished_count: number
   name?: string
   description?: string
+  /** The plan's default agents; null when unset, absent from an older engine. */
+  coordinator?: Worker | null
+  worker?: Worker | null
+  /** No step can start until the plan is resumed. */
+  stopped?: boolean
+}
+
+function parseAgent(value: unknown): Worker | null {
+  return isRecord(value) && typeof value.model === 'string'
+    ? { model: value.model, effort: typeof value.effort === 'string' ? value.effort : null }
+    : null
 }
 
 function parseSummary(value: unknown): PlanSummary | null {
@@ -28,7 +40,10 @@ function parseSummary(value: unknown): PlanSummary | null {
     task_count: value.task_count,
     finished_count: value.finished_count,
     name: typeof value.name === 'string' ? value.name : '',
-    description: typeof value.description === 'string' ? value.description : ''
+    description: typeof value.description === 'string' ? value.description : '',
+    coordinator: parseAgent(value.coordinator),
+    worker: parseAgent(value.worker),
+    stopped: value.stopped === true
   }
 }
 

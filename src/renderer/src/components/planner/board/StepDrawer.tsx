@@ -10,7 +10,7 @@ import {
 import { useTranslate } from '@/i18n/use-translate'
 import type { Task, TaskEvent } from '#shared/planner/planner-types'
 import { ProfileBadge } from '../domain/StepBits'
-import { roleLabel, workerLabel, type Card, type Column } from './board'
+import { roleLabel, stepWorker, workerLabel, type Card, type Column } from './board'
 import { GateBody } from './GateBody'
 import { InstancePath } from './InstancePath'
 import { StepBody } from './StepBody'
@@ -52,7 +52,7 @@ export function StepDrawer({
     .slice(-6)
     .toReversed()
   const def = card.type === 'step' ? card.step.spec : null
-  const worker = def ? workerLabel(def.worker) : null
+  const worker = card.type === 'step' ? workerLabel(stepWorker(card.step)) : null
   // A new status or attempt remounts the body so its fields start from what the CLI recorded.
   const bodyKey = `${card.key}:${card.type === 'step' ? `${card.step.attempts.length}:${card.step.status}` : (card.gate.resolution ?? '')}`
   return (

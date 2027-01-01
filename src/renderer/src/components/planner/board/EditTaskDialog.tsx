@@ -1,14 +1,17 @@
 import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { useTranslate } from '@/i18n/use-translate'
 import type { Task } from '#shared/planner/planner-types'
-import type { TaskEditRefusal, TaskEditResult } from '#shared/planner/task-edit'
+import type { TaskEditRefusal } from '#shared/planner/task-edit'
+import { toastOk } from '../lib/toasts'
 import { EditTaskBody } from './edit-task-view'
+import { keepDialogOnSearchEscape } from './tickets/ticket-search-escape'
 import { useEditTask } from './use-edit-task'
 
 type EditTaskProps = {
-  task: Pick<Task, 'id' | 'request' | 'plan_id'>
+  task: Pick<Task, 'id' | 'request' | 'plan_id' | 'ticket' | 'project'>
   open: boolean
   onOpenChange: (open: boolean) => void
-  onSaved: (result: TaskEditResult) => void
+  onSaved: () => void
   onRefused: (refusal: TaskEditRefusal) => void
 }
 
@@ -17,14 +20,31 @@ function EditTaskContent({
   onSaved,
   onRefused
 }: Pick<EditTaskProps, 'task' | 'onSaved' | 'onRefused'>): React.JSX.Element {
-  const { view, draft, setDraft, submit } = useEditTask(task, { onSaved, onRefused })
+  const t = useTranslate()
+  const { view, draft, repo, wiring, submit } = useEditTask(task, {
+    onSaved: (result) => {
+      toastOk(
+        result.outcome === 'unchanged'
+          ? t('planner.board.editUnchanged', 'No changes')
+          : t('planner.board.editSaved', 'Task updated')
+      )
+      onSaved()
+    },
+    onRefused
+  })
   return (
-    <DialogContent className="sm:max-w-xl" busy={view.phase === 'saving'}>
+    <DialogContent
+      className="sm:max-w-xl"
+      scrollable
+      busy={view.phase === 'saving'}
+      onEscapeKeyDown={keepDialogOnSearchEscape}
+    >
       <EditTaskBody
         taskId={task.id}
         draft={draft}
         view={view}
-        onDraft={setDraft}
+        repo={repo}
+        wiring={wiring}
         onSubmit={submit}
       />
     </DialogContent>

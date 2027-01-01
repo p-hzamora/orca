@@ -7,6 +7,7 @@ import type {
 } from '../../../../shared/rpc-contract/linear/linear-rpc-results'
 import { callRuntimeRpc } from '../rpc/calls/runtime-rpc-call'
 import { callRememberedRuntimeWrite } from '../rpc/calls/remembered-runtime-write'
+import type { RuntimeClientTarget } from '../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { getLinearRuntimeTarget } from './runtime-linear-client'
 import type { RowLessSource as RuntimeLinearSettings } from '../hosts/selection/default-creation-host'
 
@@ -52,7 +53,14 @@ export async function linearGetIssue(
   id: string,
   workspaceId?: string | null
 ): Promise<LinearIssue | null> {
-  const target = getLinearRuntimeTarget(settings)
+  return linearGetIssueForTarget(getLinearRuntimeTarget(settings), id, workspaceId)
+}
+
+export async function linearGetIssueForTarget(
+  target: RuntimeClientTarget,
+  id: string,
+  workspaceId?: string | null
+): Promise<LinearIssue | null> {
   return target.kind === 'environment'
     ? callRuntimeRpc(
         target,

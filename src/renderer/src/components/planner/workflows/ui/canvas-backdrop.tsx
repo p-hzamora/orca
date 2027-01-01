@@ -1,28 +1,3 @@
-import { Background, BackgroundVariant } from '@xyflow/react'
-
-/** Canvas grid: fine cells, with a stronger line every fifth one. */
-export function CanvasGrid(): React.JSX.Element {
-  return (
-    <>
-      <Background
-        id="grid-minor"
-        variant={BackgroundVariant.Lines}
-        gap={20}
-        className="print:hidden"
-      />
-      <Background
-        id="grid-major"
-        variant={BackgroundVariant.Lines}
-        gap={100}
-        color="var(--border)"
-        // The second layer must not paint over the first.
-        bgColor="transparent"
-        className="print:hidden"
-      />
-    </>
-  )
-}
-
 /** The box a right-drag draws to pick nodes. */
 export function PickBox({
   box

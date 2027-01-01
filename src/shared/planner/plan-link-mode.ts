@@ -4,9 +4,6 @@ import type { Document, YAMLMap } from 'yaml'
 
 export type LinkMode = 'after-output' | 'after-task'
 
-/** Default first: a link without `mode` is `after-output`. */
-export const LINK_MODES: readonly LinkMode[] = ['after-output', 'after-task']
-
 export type PlanLink = {
   readonly fromTask: string
   readonly toTask: string

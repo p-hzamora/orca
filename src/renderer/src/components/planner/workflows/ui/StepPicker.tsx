@@ -24,14 +24,17 @@ type Props = {
   node: DraftNode
   steps: StepDefinitionEntry[]
   workflows?: WorkflowShow[]
+  /** The workflow at hand: its own steps are offered, those of other workflows are not. */
+  workflowId: string
   onChange: (node: DraftNode) => void
-  onEdit?: (stepId: string) => void
+  onEdit?: (stepRef: string) => void
 }
 
 export function StepPicker({
   node,
   steps,
   workflows = NO_WORKFLOWS,
+  workflowId,
   onChange,
   onEdit
 }: Props): React.JSX.Element {
@@ -56,7 +59,7 @@ export function StepPicker({
               size="icon-xs"
               aria-label={t('planner.workflows.picker.edit', 'Edit step')}
               title={t('planner.workflows.picker.editTitle', 'Edit this step')}
-              onClick={() => onEdit(stepId)}
+              onClick={() => onEdit(node.uses)}
             >
               <PencilLine />
             </Button>
@@ -85,33 +88,35 @@ export function StepPicker({
           </p>
         )}
 
-        <div
-          role="group"
-          aria-label={t('planner.workflows.picker.version', 'Step definition version')}
-          className="mt-2.5 flex flex-wrap gap-1"
-        >
-          {versions.map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={v === version}
-              onClick={() => onChange({ ...node, uses: `${stepId}@${v}` })}
-              className={cn(
-                'flex h-6 items-center gap-1 rounded-md border px-2 font-mono text-[11px] transition-colors',
-                v === version
-                  ? 'border-callout-note/50 bg-callout-note/15 text-foreground'
-                  : 'border-border text-muted-foreground hover:bg-accent/50 hover:text-foreground'
-              )}
-            >
-              v{v}
-              {v === latest && versions.length > 1 && (
-                <span className="font-sans text-[10px] opacity-70">
-                  {t('planner.workflows.picker.latest', 'latest')}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        {versions.length > 1 ? (
+          <div
+            role="group"
+            aria-label={t('planner.workflows.picker.version', 'Step definition version')}
+            className="mt-2.5 flex flex-wrap gap-1"
+          >
+            {versions.map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={v === version}
+                onClick={() => onChange({ ...node, uses: `${stepId}@${v}` })}
+                className={cn(
+                  'flex h-6 items-center gap-1 rounded-md border px-2 font-mono text-[11px] transition-colors',
+                  v === version
+                    ? 'border-callout-note/50 bg-callout-note/15 text-foreground'
+                    : 'border-border text-muted-foreground hover:bg-accent/50 hover:text-foreground'
+                )}
+              >
+                v{v}
+                {v === latest && versions.length > 1 && (
+                  <span className="font-sans text-[10px] opacity-70">
+                    {t('planner.workflows.picker.latest', 'latest')}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {version !== latest && (
           <p className="mt-1.5 text-[11px] text-status-warning">
             {t('planner.workflows.picker.newer', 'A newer version, v{{value0}}, exists.', {
@@ -126,6 +131,7 @@ export function StepPicker({
           node={node}
           steps={steps}
           workflows={workflows}
+          workflowId={workflowId}
           onChange={onChange}
           onDone={() => setSwapping(false)}
         />
@@ -142,6 +148,7 @@ export function SwapList({
   node,
   steps,
   workflows = NO_WORKFLOWS,
+  workflowId,
   onChange,
   onDone
 }: Omit<Props, 'onEdit'> & { onDone: () => void }): React.JSX.Element {
@@ -163,6 +170,7 @@ export function SwapList({
       : steps.filter(
           (s) =>
             s.step.kind === kind &&
+            (!s.owner || s.owner === workflowId) &&
             (node.kind === 'workflow' || s.step.id !== current) &&
             matchesStep(s.step, query)
         )

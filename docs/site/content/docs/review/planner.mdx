@@ -1,9 +1,9 @@
 ---
 title: Planner
-description: Turn on the experimental Planner page to write workflows, run plans and follow their tasks, and set the project folder it uses.
+description: Turn on the experimental Planner page to write workflows, create and run plans, follow their tasks and approve their steps.
 ---
 
-The Planner page is the desktop screen for [`orca planner`](/docs/cli/planner). Both use the planner engine that comes with Orca. The page has Workflows, Steps and Planner tabs and shows the CLI version and the plan store path.
+The Planner page is the desktop screen for [`orca planner`](/docs/cli/planner). Both use the planner engine that comes with Orca and the same plans. The page has Workflows, Steps and Planner tabs.
 
 ## Plans, tasks and steps
 
@@ -18,44 +18,102 @@ There is nothing else to install. The first start needs a network connection, be
 
 ## If the engine does not start
 
-The page says "The planner engine is missing" or "The planner engine did not start", with the reason. Check your connection and click **Try again**. You can also set:
+The page says "The planner engine is missing" or "The planner engine did not start", with the reason. Check your connection and click **Try again**. To use another copy of the engine instead of the one in Orca, enter its **orca-planner path**, click **Save**, then **Try again**.
 
-- **orca-planner path**: another copy of the engine to use instead of the one in Orca. Leave it as `orca-planner` to use Orca's.
-- **Project folder**: the directory the engine works in. It can be any folder, not only a git worktree.
+## Plan store
 
-Click **Save**, then **Try again**.
+**Settings > Planner** shows the **Plan folder**, which holds every plan. It appears once Planner is turned on; the gear in the header of the Planner page opens it too. The default is the `planner` folder of Orca's data directory.
 
-## Planner tab: the board
+- **Change...** opens a folder picker. The Planner page then lists the plans of the new folder. Nothing is moved or deleted in either folder. Your workflows and steps stay in the default folder, so they still show. The terminal `orca planner` follows the same choice, so a plan made from the CLI in any folder shows on the page.
+- **Reset to default** goes back to the default folder.
+- If `ORCA_PLANNER_STORE` or `ORCA_PLANNER_HOME` is set when Orca starts, the path is read-only and the row says so.
+- **Import plans** brings in the old plans of a project. Choose the project folder (or its `.orca-planner`); the dialog shows how many plans are new, how many are already in the store, and any clash (same ID, different content, with both projects named). **Import** copies; **Import the rest, skip clashes** copies all but the clashes. The source folder is only read. Importing again changes nothing.
 
-The Planner tab shows one task at a time as a board with six columns: Blocked, Ready, In progress, Needs you, Failed and Done. It polls the CLI, so changes made by agents or by `orca-planner` in another terminal appear without a reload. Polling pauses while the window is hidden.
+Try it by hand with a throwaway store (the same commands the dialog runs):
 
-Pick a plan from the plan picker (it lists every plan from `orca-planner plan list` with its finished and total tasks, and whether it is open), then a task of that plan from the task picker. Create one with **New task**: choose a workflow and version, fill in its parameters and set **Human in the loop**. Click a card to open the step drawer.
+```bash
+export ORCA_PLANNER_HOME=/tmp/demo-home
+orca planner plan create demo request.md --no-hitl --yes   # from any folder; shows on the page
+orca planner store import --from /path/to/project          # preview, writes nothing
+orca planner store import --from /path/to/project --yes    # copy
+```
+
+## Planner tab: plans and tasks
+
+The Planner tab opens on a whole plan. Choose the plan in the plan picker, which shows each plan's name, or its ID when it has none.
+
+- **Board** puts the plan's tasks in six columns: Blocked, Ready, In progress, Needs you, Failed and Done. A blocked task names what it waits for.
+- **Graph** draws the same tasks with the links between them. Tasks in the same column can run in parallel, and a dashed line means that both write the same files. Double-click a task to open it. `Ctrl+G` (`Cmd+G` on a Mac) switches between Board and Graph.
+
+Click a task on the board to see its steps in the same six columns, and click a step to open its drawer. The page keeps itself up to date, so changes made by agents or in a terminal appear without a reload. It stops checking while the window is hidden.
+
+### Create a plan
+
+1. Click **New plan** and give it an **ID**. The name and description are optional, and so is its **Workspace**: you can choose one later.
+1. Click **New task**, choose a workflow and version, and write the request, or link a ticket. You can attach images.
+
+**Link a ticket...** searches the trackers connected to Orca: Jira, Linear, and the issues of the project's GitHub or GitLab repository. Pick a ticket and its title, details and description go into the request; what you write yourself is kept apart as notes. The ticket's key shows on the task's card and in its header, and clicking it opens the ticket. The task holds a copy of the ticket: until work on it starts, open **Edit task** and click **Refresh**, then **Save**, to bring in the latest text. The Planner never writes to the ticket.
+
+The task runs in the project of the plan's workspace; the dialog names it. While the plan has no workspace, its tasks have no project, and they all get one when you attach it. A greyed-out workflow only runs inside another one, which is named next to it.
+
+**Default agents** set one agent for the coordinators and one for the steps. A step that names its own agent keeps it. With **Human in the loop** on, approvals wait for a person.
+
+Each task shows its project, or **No project** until the plan has a workspace. On this page a plan works in one project. For a plan across several, give each task its own with `--project` on `orca planner task create`.
+
+### Execute a plan
+
+**Execute plan** opens a coordinator agent in a background terminal, which runs the plan's tasks. The dialog shows the agents and the full prompt. **Send** starts the coordinator and saves the agents as the plan's defaults. If Orca asks for the repository, enter its folder, or an Orca selector such as `id:REPO_ID` or `name:my-app`.
+
+### Stop a plan
+
+**Stop plan**, in red, is in the plan header while a coordinator or a worker is working on the plan. It offers two ways to stop, and you can continue after either:
+
+- **Finish running steps**: nothing new starts. The workers finish their current step, the coordinator records the results and then ends. The header says how many steps still run.
+- **Stop now**: closes the coordinator terminal, stops the workers and cancels every claim, also those made by hand, so those steps start over later. Finished steps stay, and so do the files the workers changed.
+
+To continue, click **Execute plan**, which starts a new coordinator. **Resume** only lets steps start again: use it while workers are still finishing, or to work on steps by hand.
+
+After **Stop now**, the dialog lists every step that is still claimed and why: one whose worker had already finished (open the step and complete it with the result, or cancel the claim to run it again), or one whose worker Orca could not confirm as stopped. A coordinator that Orca did not start from this page has no record here, so close its terminal yourself.
+
+### Attach a plan to a workspace
+
+A plan needs no workspace. Attach one when you want **Execute plan** to run there instead of in the project's repository:
+
+- Right-click a workspace and choose **Attach to Plan**, then search for the plan. **Remove from Plan** takes it off again.
+- Or pick the workspace next to **Execute plan** in the plan header. **None** removes it.
+
+A workspace holds one plan, and a plan has one workspace. Choosing a pair moves both, and the list says where a plan is now. This is refused while a step of either plan is being worked on. The plan's tasks move to the workspace's project with it; if one has already started in another project, nothing changes and Orca names it. Attaching starts nothing: **Execute plan** does, and its dialog names the workspace. If that workspace was deleted, Execute stops and says so. Its steps can only run on tasks of the same project; the dialog names the projects it cannot reach. Folder workspaces work too; workspaces on another host do not.
+
+### Bring edits into a plan
+
+A plan works on its own copy of each workflow and step, so saving an edit never changes a plan by itself. Click **Update this plan** in the plan header to bring the latest edits in. The dialog first lists what each task gets. Steps that already ran stay as they were, and a started task is left alone, with the reason, when its workflow gained, lost or reconnected steps.
+
+### Work on a step
 
 In the step drawer you can:
 
 - **Claim** a ready step, then **Complete** it with notes and evidence. Evidence is a flat list of file paths; the CLI stores each file under `evidence/<step>/<step>-1/`.
+- **Cancel claim** when you claimed a step by mistake. The step is ready again, and a task with no other work can be edited again. For a step an Orca worker is running, the button is **Stop worker and cancel claim**. If Orca cannot stop that worker, it asks you to check that no agent is running before it cancels.
 - **Fail** or **Retry** a step.
 - **Approve** a gate, or **Decide** with an optional reason. On a loop gate, choosing retry with a reason reopens the loop and records the reason.
+- Pick the **Model in this plan** until the step starts. It changes neither the workflow nor other plans, and **Update this plan** keeps it.
 - Open **Brief** to see the full message an executor receives, and copy the `orca-planner orca dispatch ... --model <model>` command.
 
-Task actions:
+Plan and task actions:
 
-- **Execute task**: pick the coordinator and worker agent, model and effort. Orca opens a background coordinator terminal; the coordinator creates the Run and dispatches ready steps with the worker model. The coordinator works on the task's own plan, which Orca reads from the task (`plan_id`), so a task whose ID differs from its plan's works, on the file and SQLite stores alike. The button is disabled, with a reason, when nothing is ready, outside Orca, or when the task has no plan ("This task has no plan: Execute needs one."). If no repository is configured, Orca asks for one.
-- **Edit task**: change the request of a task that has not started. Orca asks for confirmation, then runs `orca-planner task edit`, so the task keeps its ID and nothing is deleted and recreated. If the CLI refuses (work has started on the task, or its plan is compiled), the dialog shows the CLI's message as returned, and Edit task stays disabled with that reason.
+- **Edit task**: change the ticket, request, workflow, parameters and links of a task that has not started, from inside the task or by right-clicking it on the plan (board or graph). **Save** runs one `orca-planner task edit` with what you changed, so the task keeps its ID and nothing is deleted and recreated.
+  - **Workflow**, **Version** and **Parameters**: a workflow that needs outputs of other tasks says so here. Another workflow starts from its default parameters.
+  - **Takes from** lists the tasks this one takes outputs from. Pick another task of the plan under **Add a task...** and check the outputs to take; only outputs that task declares are offered. The cross removes a task. The checked outputs replace all the links into the task, and a task can take from one added to the plan later.
+  - A workflow decides which outputs its task takes, so an output it does not use, or a missing one it needs, is refused. Change the workflow and its links in the same save.
+  - If the CLI refuses, nothing changes and the dialog shows its message as returned. For a link problem (a cycle, or an output that no step takes) correct it and save again. Once work has started on the task, or when its plan is compiled, Edit task inside the task stays disabled with that reason.
+- **Edit plan**: change an open plan's **Name**, **Description**, **Human in the loop** and default agents from the plan header. Orca runs `orca-planner plan edit` with only the fields you changed, so the plan keeps its ID and a field you leave alone is untouched; clearing a field saves it empty. Saving with no change closes the dialog without running anything. The header and the plan picker refresh after a save.
+  - A plan built from a plan file (compiled) is sealed: the header has no **Edit plan** button and marks the plan **sealed**. Its tasks and links are fixed.
+  - Once a task has started (a step claimed, delivered or decided), **Human in the loop** is locked with the reason "Human in the loop cannot change once a task has started."; name and description stay editable.
+  - If the CLI refuses (`plan_sealed`, `task_started`, or `workflow_gate` when turning human in the loop off while a decision still needs a person), the dialog stays open with your input and shows the CLI's message as returned.
 - **Delete plan**: removes a whole plan with `orca-planner plan delete`. The confirm dialog first shows what the CLI would remove: tasks, evidence files, pins and runs. If the plan has unfinished tasks, is finished or is bound to a workspace, the CLI refuses and the dialog shows its message as returned; **Delete anyway** then asks a second time before it runs the delete with `--force`. A plan with a claimed step is never deleted: the message is shown and there is no force option.
-- **Delete task** stays disabled for a task in a plan, with the reason "Delete the plan instead: use Delete plan."
+- **Delete task**: removes one task from its plan, with its history and evidence, from inside the task or by right-clicking it on the plan. The dialog first says what goes. When a step is claimed, the button cancels that claim first, stopping its worker if it has one. It is refused when another task uses what it produces (delete that one first), and in a plan built from a plan file.
 
 For tasks with sub-workflows, the **Instances** menu filters cards by instance path (for example `first.build`), and **Group by instance** adds a heading per instance.
-
-## Plan view
-
-The plan view shows a whole plan: its tasks, each with its steps and their status (Pending, Running, Completed, Failed, Skipped or Split), and a graph of the links between tasks.
-
-1. Enter a **Plan ID** and click **Show plan**, or use **Open plan file** (or **Choose file**) for a plan file in your project folder.
-1. Read the graph. Each link joins two tasks and lists the outputs that flow along it. The **Links between tasks** table lists the same links as text, and is the fallback if the graph cannot load.
-1. Each link has a **Mode**: **After output** (the next task starts when the outputs it needs exist) or **After task** (it starts when the whole task is done).
-
-You can change a link's mode only for a plan file that is not compiled yet: pick the mode on the link and the file is updated, touching only that line. After `orca-planner plan compile` the plan is sealed, the mode is read-only and the view says "Plan is sealed". Plan files and link modes work on this computer only, not on a remote host.
 
 ## Start a plan from a new workspace
 
@@ -71,16 +129,25 @@ orca planner --store /tmp/demo-store task list
 
 ## Workflows tab
 
-The Workflows tab is a canvas editor for reusable workflows. Pick a workflow from the toolbar and a version from its version menu (**Versions** lists every saved version; picking one opens `ID@VERSION`).
+The Workflows tab opens on a table of every workflow, with the workflows that run it, the tasks made from it, its store and its latest version. Search it, or click a column to sort.
 
-- **Palette**: tabs for Steps, Roles and saved Workflows. Click an entry to add it; a workflow becomes a sub-workflow node, a role becomes a role node.
+- **Open**: click a workflow. The arrow at the start of the toolbar, or Back, returns to the table.
+- **Delete several**: check the workflows (Shift-click checks a range) and click **Delete**. The dialog lists what is deleted and what is kept because another workflow runs it. **Add the ... that run them** chooses those as well. Every version is deleted; tasks keep their own copy.
+
+An open workflow is a canvas editor. Pick a version from its version menu (**Versions** lists every saved version; picking one opens `ID@VERSION`).
+
+- **Grid**: the canvas has a faint two-line grid (fine lines every 20px, stronger ones every 100px) that follows the light and dark theme. The plan graph uses the same grid. It is not printed or exported.
+- **Library**: **This workflow** lists the steps of the open workflow; click one to select its node, or its pencil to edit the step. **Shared**, **Roles** and **Workflows** hold what any workflow can use: click an entry to add it; a workflow becomes a sub-workflow node, a role becomes a role node.
 - **Connect**: drag from a node handle to another node. Decision nodes label each branch (for example `merged` and `retry`); a branch that goes back to an earlier node is a loop and is routed around the nodes.
 - **Sub-workflows**: open `feature-tdd` and click **Expand the sub-workflow in place** on its sub-workflow node. The child steps appear inside a dashed frame with entry and exit ports. Collapse it the same way.
-- **Inspector**: select a node to set its **Worker override** (agent, model and effort), or for a role node its **Variant**. Select the background to edit the workflow's `str` parameters and their values.
-- **Page control and fold**, **align and snap**, and the **Legend** help with large graphs.
-- **Validate** runs `orca-planner workflow validate` on the draft and shows the result in a toast. **Save new version** creates or edits the workflow; saving a tested or pinned version writes the next version. **Delete** asks for confirmation and is refused by the CLI while a task pins the workflow.
+- **Inspector**: select a node to pick its **Model** (agent, model and effort), or for a role node its **Variant**. Select the background to edit the workflow's `str` parameters and their values.
+- **Pinned by**: with the background selected, a workflow that tasks pin lists them under **Pinned by (N)**, where N is the number of entries. Up to 8 entries show open; more start collapsed, and the heading toggles the list. Entries are grouped by store: the store path is printed once as a heading and its tags show only the entry name. Entries without a store (`task:ID~HASH`, `workflow:W@V`) sit in a group with no heading. Hover a tag to see the full entry, store path included. Click a workflow's tag to open it.
+- **Page control**: the page button in the toolbar opens **Lay the flow out for**, with the page size (Screen, Free, A4, A3 or Custom), orientation (Portrait or Landscape), margin, and a line with the resulting size and fit. Custom adds Width and Height fields and lists any invalid value. The popover closes when you click the canvas (empty space or a node), the toolbar, a side panel, or press Escape; choosing a size in its list keeps it open.
+- **Fold**, **align and snap**, and the **Legend** help with large graphs.
+- **Validate** runs `orca-planner workflow validate` on the draft and shows the result in a toast. **Save** changes the version you have open. When several workflows run it as a sub-workflow, Save asks where the change applies: every workflow, one of them on its own copy, or none of them, as a new version. **Save as new version**, in the menu next to it, keeps that version, with the steps only this workflow uses, and writes the next one. **Delete** removes every version, or only the one you have open. When other workflows run it, the dialog lists them, and the ones that run those in turn, with an **Open** button for each; take it out of them or delete them first. Tasks made from it never block the delete, because they keep their own copy.
 
-- **Group selection**: right-drag a box (or Shift-click) to pick connected steps, then right-click a picked step or the frame over the picks, or use the **Group selection** button. The dialog names the new workflow and its store; the steps move into it and one sub-workflow node takes their place. A selection that cannot become one node says why.
+- **Canvas tools**: the floating bar at the bottom of the canvas. **Move** (M) drags the view and never moves a step; **Select** (S) moves steps and picks several with a box. The bar also has Group selection, undo and redo, the layout direction, the Start/End text direction, zoom and fit. Orca remembers the tool.
+- **Group selection**: pick connected steps with a box (**Select**, or right-drag with either tool) or Shift-click, then right-click a picked step or the frame over the picks, or use **Group selection** in the floating bar. The dialog names the new workflow and its store; the steps move into it and one sub-workflow node takes their place. A selection that cannot become one node says why.
 - **Import from image**: choose, drop or paste a diagram image (PNG, JPEG, WEBP, GIF or SVG, up to 5 MB). An Orca worker reads it; name the new workflow and **Create draft** saves it as a draft with placeholder steps.
 - **Share**: save or copy the diagram as SVG or PNG (2x, 4x or 8x), or print it to PDF. The SVG has the same structure as the standalone GUI's export.
 - **Saved layouts**: node positions, hand-shaped edges and the fold are remembered per workflow across reloads.
@@ -93,13 +160,15 @@ The Steps tab lists every step definition in the orca-planner store. Search by t
 
 Select a step to open it. Tabs: **Edit**, **YAML** and **Brief**.
 
-- **Edit**: id, kind, profile, description, prompt, inputs, outputs, writes, forbidden reads, tools, optional skills, params and done-when checks. Under **Role and variant** set the role (`implements`) and the variant; give both or neither. Under **Worker** pick the agent, model and effort the step runs with.
+- **Edit**: id, kind, profile, description, prompt, inputs, outputs, writes, forbidden reads, tools, optional skills, params and done-when checks. Under **Role and variant** set the role (`implements`) and the variant; give both or neither. The model is not part of the step: pick it in the workflow, or for one plan in the step drawer.
 - **Prompt**: type `/` to mention a skill and `@` to mention an agent. Mentions not marked optional become the step's required skills and agents.
 - **Brief**: the message an executor receives for that step version.
 
 Actions:
 
-- **Save** validates the step, then creates or edits it. Saving a pinned step writes the next version. A step needs at least one done-when check.
+- **Save** validates the step and changes it for every workflow that uses this version. When several do, Orca asks first; from a workflow you can also choose **Only** that workflow, which gives it a private copy. A change that would break another workflow is refused, with the reasons. A step needs at least one done-when check.
+- **Save as new version**, in the menu next to **Save**, leaves the workflows on the version they use.
+- **Share** and **Stop sharing**: a step that one workflow uses belongs to it and is offered only there. Share it to offer it to every workflow.
 - **Delete** removes a step after a confirmation.
 - **Prune** removes old versions in each store after a confirmation, and reports what was removed and which versions stay because tasks use them.
 
@@ -109,6 +178,10 @@ Every action runs through the CLI. If it fails, the toast shows the CLI error co
 
 Turn on **Developer log** in the page header to list every `orca-planner` call Orca makes: its arguments, result and time, with a copyable command.
 
+## Projects follow the task
+
+Plan bindings (which workspace coordinates a plan), the new-workspace handoff and the skill and agent catalog use the task's project, not one global folder. Tasks of two plans in different projects each get their own `.claude` skills and their own `[orca]` defaults. Without a project, the catalog lists your user and plugin skills only. Folder workspaces work like any other project: a project is a folder, not a git worktree.
+
 ## Local repositories only
 
-For a remote or SSH repository the Planner button is disabled, and a tooltip says why.
+The plan store, the engine and `orca-planner` run on the computer where Orca runs. A project is a folder on that computer. For a remote or SSH repository the Planner button is disabled with a tooltip, the project field never offers remote repositories, and the new-workspace handoff says "The Planner runs on this computer only."; a remote host has no plan store of its own.

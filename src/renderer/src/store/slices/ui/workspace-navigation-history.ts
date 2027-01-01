@@ -2,20 +2,15 @@ import { isStartPageHandingOver } from './start-page-state'
 import { previewWorkspaceHistory } from './app-rail-preview-history'
 import type { StateCreator } from 'zustand'
 import type { AppState } from '../../types'
-import type { GitHubWorkItem } from '../../../../../shared/github/work-items/work-item-types'
-import type { JiraIssue } from '../../../../../shared/jira/jira-types'
-import type { LinearIssue } from '../../../../../shared/linear/issue-types'
-import type { GitLabWorkItem } from '../../../../../shared/gitlab/gitlab-types'
-import {
-  getTaskSourceCacheScope,
-  type TaskSourceContext
-} from '../../../../../shared/work-items/task-source-context'
+import { getTaskSourceCacheScope } from '../../../../../shared/work-items/task-source-context'
 import { isPersonWorkspaceKey } from '../../../../../shared/workspace/identity/person-workspace-key'
 import {
   automationsPageLocationKey,
   isAutomationsHistoryEntry,
   type AutomationsPageLocation
 } from './automations-page-location'
+import { plannerHistoryKey, type PlannerHistoryEntry } from './planner-page-location'
+import type { WorktreeNavHistoryTaskDetailEntry } from './workspace-navigation-task-entry'
 import type { WindowOwnershipSnapshot as OwnershipSnap } from '../../../../../shared/window-ownership/window-claims'
 import { isLiveWorkspaceHistoryEntry } from './workspace-navigation-live-entry'
 
@@ -30,32 +25,6 @@ const SIMPLE_VIEW_ENTRIES: readonly WorktreeNavHistorySimpleViewEntry[] = [
   'artifacts',
   'skills'
 ]
-export type WorktreeNavHistoryTaskDetailEntry =
-  | {
-      kind: 'task-detail'
-      source: 'github'
-      workItem: GitHubWorkItem
-      sourceContext?: TaskSourceContext | null
-      initialTab?: 'conversation' | 'checks' | 'files'
-    }
-  | {
-      kind: 'task-detail'
-      source: 'linear'
-      issue: LinearIssue
-      sourceContext?: TaskSourceContext | null
-    }
-  | {
-      kind: 'task-detail'
-      source: 'gitlab'
-      workItem: GitLabWorkItem
-      sourceContext?: TaskSourceContext | null
-    }
-  | {
-      kind: 'task-detail'
-      source: 'jira'
-      issue: JiraIssue
-      sourceContext?: TaskSourceContext | null
-    }
 /** One Automations sub-page, so titlebar Back steps through them like any other page. */
 export type WorktreeNavHistoryAutomationsPageEntry = {
   kind: 'automations-page'
@@ -66,6 +35,7 @@ export type WorktreeNavHistoryViewEntry =
   | WorktreeNavHistorySimpleViewEntry
   | WorktreeNavHistoryTaskDetailEntry
   | WorktreeNavHistoryAutomationsPageEntry
+  | PlannerHistoryEntry
 export type WorktreeNavHistoryEntry = (string & {}) | WorktreeNavHistoryViewEntry
 
 export type WorktreeNavHistorySlice = {
@@ -118,6 +88,9 @@ function isTaskStackEntry(entry: WorktreeNavHistoryEntry): boolean {
 export function getHistoryEntryKey(entry: WorktreeNavHistoryEntry): string {
   if (typeof entry === 'string') {
     return isSimpleViewEntry(entry) ? `view:${entry}` : `worktree:${entry}`
+  }
+  if (entry.kind === 'planner-page') {
+    return plannerHistoryKey(entry.location)
   }
   if (entry.kind === 'start-page') {
     return `view:start-page:${entry.id}`

@@ -117,6 +117,7 @@ export function NodeInspector({
               workflows={workflows.filter((w) => w.workflow.id !== draft.id)}
               onChange={(next) => update(next)}
               onEdit={onEditStep}
+              workflowId={draft.id}
             />
           ) : (
             <RoleFields draft={draft} node={node} roles={roles} update={update} />

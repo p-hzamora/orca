@@ -3665,23 +3665,48 @@
         "ready": "Ready",
         "running": "In progress",
         "waiting": "Needs you"
-      }
+      },
+      "deleteTaskEvidence_one": "{{count}} evidence file is removed.",
+      "deleteTaskEvidence_other": "{{count}} evidence files are removed."
     },
     "brief": {
       "hint": "The brief is the full message an executor receives, not a summary: the step's instructions plus the task's request, inputs, parameters and checks."
     },
     "execute": {
       "blocked": {
-        "done": "This task is done: nothing is left to execute.",
-        "noPlan": "This task has no plan: Execute needs one.",
-        "nothingReady": "Nothing is ready: no step can be dispatched right now.",
-        "outsideOrca": "Execute task runs only inside Orca."
+        "nothingReady": "Nothing is ready: no step can be dispatched right now."
       }
+    },
+    "stop": {
+      "cancelled_one": "{{count}} claim was cancelled. That step can start again.",
+      "cancelled_other": "{{count}} claims were cancelled. Those steps can start again.",
+      "runningBadge_one": "stopped, {{count}} step still running",
+      "runningBadge_other": "stopped, {{count}} steps still running",
+      "running_one": "{{count}} step is running. You can continue later.",
+      "running_other": "{{count}} steps are running. You can continue later."
     },
     "tabs": {
       "planner": "Planner",
       "steps": "Steps",
       "workflows": "Workflows"
+    },
+    "workflows": {
+      "bulk": {
+        "addUsers_one": "Add the one that runs them",
+        "addUsers_other": "Add the {{count}} that run them",
+        "confirm_one": "Delete {{count}} workflow",
+        "confirm_other": "Delete {{count}} workflows",
+        "deleted_one": "Deleted {{count}} workflow",
+        "deleted_other": "Deleted {{count}} workflows",
+        "tasks_one": "{{count}} task was made from them. It keeps its own copy, so nothing changes for it.",
+        "tasks_other": "{{count}} tasks were made from them. They keep their own copy, so nothing changes for them.",
+        "title_one": "Delete {{count}} workflow?",
+        "title_other": "Delete {{count}} workflows?"
+      },
+      "table": {
+        "usedByCount_one": "{{count}} workflow",
+        "usedByCount_other": "{{count}} workflows"
+      }
     }
   },
   "plugins": {
@@ -4586,9 +4611,7 @@
       "openTerminals_other": "{{count}} open terminals in this project will be closed."
     },
     "offline": {
-      "driveProjectRefusal": "This workspace is inside {{distro}}, which Orca no longer opens from Windows. Remove it from Orca (its files stay in {{distro}}), or open it from a WSL terminal.",
-      "driveRefusal": "Windows-drive projects opened through {{distro}} are offline. Open them at their Windows drive path, or remove them from Orca.",
-      "refusal": "Projects in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from Orca. If {{distro}} uses WSL 1, convert it first: {{command}}"
+      "driveProjectRefusal": "This workspace is inside {{distro}}, which Orca no longer opens from Windows. Remove it from Orca (its files stay in {{distro}}), or open it from a WSL terminal."
     },
     "orchestrator": {
       "autoMovedNoticeBlockedNamed_one": "{{count}} project stayed on this computer because Orca can’t move some of its saved data yet: {{names}}. Move projects on the {{distro}} host in Settings says why.",

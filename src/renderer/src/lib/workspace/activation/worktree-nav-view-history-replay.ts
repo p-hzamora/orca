@@ -25,6 +25,10 @@ export function applyWorktreeNavViewEntry(entry: WorktreeNavHistoryViewEntry): v
     })
     return
   }
+  if (typeof entry === 'object' && entry.kind === 'planner-page') {
+    useAppStore.setState({ activeView: 'planner', plannerLocation: entry.location })
+    return
+  }
   if (entry === 'tasks' || entry.kind === 'task-detail') {
     // Back/Forward is the user's entry into Tasks, so its first list pass may start a stopped WSL distro.
     const state = useAppStore.getState()

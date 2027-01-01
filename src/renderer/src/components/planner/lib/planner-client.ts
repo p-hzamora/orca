@@ -5,14 +5,8 @@ import type {
   FileEntry,
   ImageImportResult,
   ImageReadReply,
-  Plan,
   RunOptions
 } from '#shared/planner/planner-types'
-import type {
-  ReadPlanFileReply,
-  SetLinkModeReply,
-  SetLinkModeRequest
-} from '#shared/planner/plan-link-mode'
 import { translate } from '@/i18n/i18n'
 import { pushCall } from './call-log'
 
@@ -53,17 +47,17 @@ function base64Bytes(base64: string): number {
 
 /** Run one command; resolves with its result, rejects with CliFailure carrying the error. */
 export async function run<T>(args: string[], options: RunOptions = {}): Promise<T> {
-  const { files, quiet = false } = options
+  const { files, quiet = false, project } = options
   const record: Omit<CallRecord, 'ok' | 'ms' | 'result' | 'error'> = {
     id: nextId++,
-    argv: ['orca-planner', ...args],
+    argv: ['orca-planner', ...(project ? ['--project', project] : []), ...args],
     at: new Date().toISOString(),
     write: args.includes('--yes'),
     files: loggedFiles(files)
   }
   let reply: Awaited<ReturnType<typeof window.api.planner.run>>
   try {
-    reply = await window.api.planner.run({ argv: args, files })
+    reply = await window.api.planner.run({ argv: args, files, ...(project ? { project } : {}) })
   } catch (error) {
     const failure: CliError = { code: 'bridge_error', message: String(error) }
     pushCall({ ...record, ok: false, ms: 0, error: failure })
@@ -197,19 +191,4 @@ export function importImageSave(
     ['import', '--diagram', '@file:diagram.mmd', '--name', sourceName, '--id', id, '--yes'],
     { files: { 'diagram.mmd': mermaid } }
   )
-}
-
-/** `plan show`: the plan's tasks, their steps and the links between them. */
-export function showPlan(planId: string): Promise<Plan> {
-  return run<Plan>(['plan', 'show', planId], { quiet: true })
-}
-
-/** Reads the links of an uncompiled plan file through the main process. */
-export function readPlanFile(planFile: string): Promise<ReadPlanFileReply> {
-  return window.api.planner.readPlanFile(planFile)
-}
-
-/** Rewrites one link's mode in an uncompiled plan file. */
-export function setLinkMode(req: SetLinkModeRequest): Promise<SetLinkModeReply> {
-  return window.api.planner.setLinkMode(req)
 }

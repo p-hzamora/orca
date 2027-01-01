@@ -1,6 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { PlanSummary } from '#shared/planner/plan-list'
-import type { Task, TaskEvent, TaskSummary } from '#shared/planner/planner-types'
+import type { Plan, Task, TaskEvent, TaskSummary } from '#shared/planner/planner-types'
 import { useCli, type Query } from '../lib/use-cli'
 import { usePlans } from './use-plans'
 
@@ -11,6 +13,10 @@ export type BoardState = {
   readonly task: Query<Task>
   readonly events: Query<{ events: TaskEvent[] }>
   readonly instructions: Query<unknown>
+  /** `plan show` of the shown plan, read while the plan's tasks are on screen. */
+  readonly plan: Query<Plan>
+  /** True while one task's steps are shown instead of the plan's tasks. */
+  readonly opened: boolean
   /** The plan shown: the picked one while it exists, else the first; null is the group of tasks outside any plan. */
   readonly selectedPlanId: string | null
   /** The tasks of the shown plan (or of the no-plan group). */
@@ -22,6 +28,8 @@ export type BoardState = {
   readonly planId: string | null
   readonly selectPlan: (id: string | null) => void
   readonly select: (id: string | null) => void
+  /** Shows one task's steps; null goes back to the plan's tasks. */
+  readonly openTask: (id: string | null) => void
   readonly refetchAll: () => Promise<void>
 }
 
@@ -32,8 +40,10 @@ const TASK_POLL_MS = 3000
 export function useBoard(): BoardState {
   const list = useCli<{ tasks: TaskSummary[] }>(['task', 'list'], LIST_POLL_MS)
   const { plans, query: plansQuery } = usePlans()
-  const [pickedPlan, setPickedPlan] = useState<string | null | undefined>(undefined)
-  const [picked, setPicked] = useState<string | null>(null)
+  const location = useAppStoreKey('plannerLocation')
+  const pickedPlan = location.planId
+  const picked = location.taskId ?? null
+  const opened = picked !== null
   const tasks = list.data?.tasks ?? []
   const hasOrphans = tasks.some((p) => p.plan_id === null)
   const planKnown =
@@ -44,15 +54,29 @@ export function useBoard(): BoardState {
   const selectedId = tasksInPlan.some((p) => p.id === picked)
     ? picked
     : (tasksInPlan[0]?.id ?? null)
-  const task = useCli<Task>(selectedId ? ['task', 'show', selectedId] : null, TASK_POLL_MS)
+  const shownTask = opened ? selectedId : null
+  const task = useCli<Task>(shownTask ? ['task', 'show', shownTask] : null, TASK_POLL_MS)
   const events = useCli<{ events: TaskEvent[] }>(
-    selectedId ? ['task', 'events', selectedId, '--json'] : null,
+    shownTask ? ['task', 'events', shownTask, '--json'] : null,
     TASK_POLL_MS
   )
   const planId = task.data?.plan_id ?? null
   const instructions = useCli<unknown>(
-    planId ? ['instructions', planId, '--json'] : null,
+    !opened && selectedPlanId ? ['instructions', selectedPlanId, '--json'] : null,
     TASK_POLL_MS
+  )
+  const plan = useCli<Plan>(
+    !opened && selectedPlanId ? ['plan', 'show', selectedPlanId] : null,
+    TASK_POLL_MS
+  )
+  const selectPlan = useCallback((id: string | null): void => {
+    appStoreActions.visitPlanner({ planId: id, taskId: null })
+  }, [])
+  const openTask = useCallback(
+    (id: string | null): void => {
+      appStoreActions.visitPlanner({ planId: selectedPlanId, taskId: id })
+    },
+    [selectedPlanId]
   )
   const refetchAll = useCallback(async (): Promise<void> => {
     await Promise.all([
@@ -60,9 +84,10 @@ export function useBoard(): BoardState {
       plansQuery.refetch(),
       task.refetch(),
       events.refetch(),
-      instructions.refetch()
+      instructions.refetch(),
+      plan.refetch()
     ])
-  }, [list, plansQuery, task, events, instructions])
+  }, [list, plansQuery, task, events, instructions, plan])
   return {
     list,
     plans,
@@ -70,13 +95,16 @@ export function useBoard(): BoardState {
     task,
     events,
     instructions,
+    plan,
+    opened,
     selectedPlanId,
     tasksInPlan,
     hasOrphans,
     selectedId,
     planId,
-    selectPlan: setPickedPlan,
-    select: setPicked,
+    selectPlan,
+    select: openTask,
+    openTask,
     refetchAll
   }
 }

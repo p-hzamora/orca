@@ -32,6 +32,28 @@ afterEach(async () => {
 })
 
 describe('setLinkMode [new]', () => {
+  it('[guard] refuses a plan file under another project than the one given', async () => {
+    const other = join(root, 'other')
+    await mkdir(other, { recursive: true })
+    const file = join(other, 'plan.yaml')
+    await writeFile(file, PLAN)
+    const reply = await setLinkMode(
+      { planFile: file, from: 'a', to: 'b', mode: 'after-task' },
+      project
+    )
+    expect(reply.ok).toBe(false)
+    expect(await readFile(file, 'utf8')).toBe(PLAN)
+  })
+
+  it('[guard] refuses every file when there is no project', async () => {
+    const reply = await setLinkMode(
+      { planFile: outside, from: 'a', to: 'b', mode: 'after-task' },
+      null
+    )
+    expect(reply.ok).toBe(false)
+    expect(await readFile(outside, 'utf8')).toBe(PLAN)
+  })
+
   it('writes the mode of an uncompiled plan and nothing else', async () => {
     const file = join(project, 'plan.yaml')
     await writeFile(file, PLAN)

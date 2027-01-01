@@ -15,6 +15,8 @@ export type Attempt = {
   } | null
   failure: string | null
   dispatch: unknown
+  /** Given back with `step release`; absent from an older engine. */
+  cancelled?: boolean
 }
 
 /** A step's or node's suggestion of who runs it. */
@@ -29,6 +31,8 @@ export type StepSpec = {
   criteria: string[]
   requires: string[]
   step_definition: string | null
+  /** The step this one was split from; null for a step of the workflow. */
+  split_from?: string | null
   writes: string[]
   profile?: Profile | null
   worker?: Worker | null
@@ -40,6 +44,8 @@ export type StepStatus = 'pending' | 'claimed' | 'completed' | 'failed' | 'skipp
 
 export type Step = {
   spec: StepSpec
+  /** The model chosen for this task only; it wins over the workflow's in `spec`. */
+  worker?: Worker | null
   blockers: string[]
   status: StepStatus
   attempts: Attempt[]
@@ -65,6 +71,15 @@ export type Gate = {
 
 export type Decider = 'rule' | 'person' | 'agent'
 
+/** The tracker ticket a task comes from; `account` is the login or workspace that reads it. */
+export type TaskTicket = {
+  provider: 'jira' | 'linear' | 'github' | 'gitlab'
+  key: string
+  url: string
+  title: string
+  account: string
+}
+
 export type Task = {
   id: string
   request: string
@@ -72,6 +87,9 @@ export type Task = {
   workflow: string | null
   /** The plan the task belongs to; null for a task outside any plan. */
   plan_id: string | null
+  /** Absolute folder the task runs in; absent for a task made before projects existed. */
+  project?: string
+  ticket?: TaskTicket
   params: Record<string, string>
   next_step: string
   steps: Record<string, Step>
@@ -101,6 +119,7 @@ export type PlanTask = {
   next_step: string
   workflow: string | null
   finished: boolean
+  project?: string
   ready: string[]
   steps: Record<string, { status: StepStatus; blockers: string[] }>
 }
@@ -124,15 +143,35 @@ export type Plan = {
   mermaid: string
 }
 
+/** The result of `plan refresh`: what the saved edits change in each task. */
+export type RefreshedPlan = {
+  id: string
+  outcome: 'updated' | 'unchanged' | 'preview'
+  tasks: {
+    id: string
+    outcome: 'updated' | 'unchanged' | 'skipped'
+    workflow: string | null
+    /** Steps that get new content. */
+    changed: string[]
+    /** Steps that ran already and stay as they were. */
+    kept: string[]
+    reason: string | null
+  }[]
+}
+
 export type TaskSummary = {
   id: string
   request: string
   hitl: boolean
   workflow: string | null
   plan_id: string | null
+  project?: string
+  ticket?: TaskTicket
   next_step: string
   sealed: boolean
   statuses: Record<string, number>
+  /** Claimed steps given to an Orca worker; the other claims were made by hand. */
+  workers: number
   ready: string[]
   waiting: string[]
 }
@@ -177,6 +216,7 @@ export type Workflow = {
 
 export type WorkflowShow = {
   workflow: Workflow
+  outcome?: SaveOutcome
   layer: string
   versions: number[]
   pinned_by: string[]
@@ -252,11 +292,24 @@ export type StepDefinition = {
   variant?: string | null
 }
 
+export type SaveOutcome =
+  | 'created'
+  | 'saved'
+  | 'versioned'
+  | 'unchanged'
+  | 'current'
+  | 'valid'
+  | 'promoted'
+
 export type StepDefinitionEntry = {
   step: StepDefinition
   layer: string
   versions: number[]
+  /** What uses this version: `workflow:ID@V`, with ` (PROJECT)` when it is another project's. */
   pinned_by: string[]
+  /** The only workflow that uses the step; null when the step is shared. */
+  owner?: string | null
+  outcome?: SaveOutcome
   capabilities?: {
     checked: boolean
     missing_skills: string[]
@@ -289,6 +342,8 @@ export type FileEntry = string | { base64: string }
 export type RunOptions = {
   /** Documents the command reads; pass `@file:NAME` in args where the path goes. */
   files?: Record<string, FileEntry>
+  /** Absolute project folder the command runs for (the engine's `--project`); tasks and plans it creates record it. */
+  project?: string
   /** Polling reads: log them only when they fail. */
   quiet?: boolean
 }

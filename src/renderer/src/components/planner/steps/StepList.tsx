@@ -101,7 +101,11 @@ export function StepList({
       {error ? (
         <CliErrorBlock error={error} onRetry={onRetry} />
       ) : (
-        <ScrollArea className="min-h-0 flex-1" aria-busy={loading}>
+        <ScrollArea
+          className="min-h-0 flex-1"
+          viewportClassName="[&>div]:block!"
+          aria-busy={loading}
+        >
           {loading && entries.length === 0 ? (
             <div className="flex flex-col gap-2 px-(--rail-page-gutter) py-2">
               {[0, 1, 2, 3].map((i) => (
@@ -158,7 +162,12 @@ export function StepList({
                         ) : null}
                       </span>
                       <span className="truncate text-xs text-muted-foreground">
-                        {e.step.description}
+                        {e.owner
+                          ? t('planner.steps.ownedLine', 'Only in {{value0}} · {{value1}}', {
+                              value0: e.owner,
+                              value1: e.step.description
+                            })
+                          : e.step.description}
                       </span>
                     </button>
                     <span className="absolute top-1.5 right-1.5 opacity-0 group-focus-within/step:opacity-100 group-hover/step:opacity-100">

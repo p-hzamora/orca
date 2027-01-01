@@ -1,7 +1,4 @@
 import { useId, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -13,24 +10,36 @@ import {
 import { DialogCancel, DialogError } from '@/components/ui/dialog-parts'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
-import type { Plan } from '#shared/planner/planner-types'
-import { OptionSelect } from '../agents/OptionSelect'
+import { PLANNER_ID_PATTERN } from '@/lib/planner/plan-id'
+import { SubmitButton } from '../ui/SubmitButton'
+import { RequestEditor } from '../ui/RequestEditor'
 import { run, toCliError } from '../lib/planner-client'
+import { ticketArgs } from '#shared/planner/request-ticket'
+import { usePlanProject } from '../lib/use-plan-project'
+import { useTaskRepo } from '../lib/use-task-repo'
+import { neededInputs, startsAlone } from '../domain/startable'
 import { toastOk } from '../lib/toasts'
 import { ParamFields } from './ParamFields'
+import { PlanProjectNote } from './PlanProjectNote'
+import { keepDialogOnSearchEscape } from './tickets/ticket-search-escape'
+import { taskIdFor } from './tickets/ticket-from-row'
+import { TicketField } from './tickets/TicketField'
+import { useTicketDraft } from './tickets/use-ticket-draft'
 import { useWorkflowCatalog } from './use-workflow-catalog'
-
-const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/
+import { useWorkflowChoices } from './use-workflow-choices'
+import { WorkflowFields } from './WorkflowFields'
 
 export function NewTaskForm({
   open,
+  planId,
   taken,
   onOpenChange,
   onCreated
 }: {
   open: boolean
+  /** The open plan the task is added to; it also sets whether a person is in the loop. */
+  planId: string
   taken: readonly string[]
   onOpenChange: (open: boolean) => void
   onCreated: (created: { planId: string; taskId: string }) => void
@@ -38,17 +47,24 @@ export function NewTaskForm({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {open ? (
-        <NewTaskBody taken={taken} onClose={() => onOpenChange(false)} onCreated={onCreated} />
+        <NewTaskBody
+          planId={planId}
+          taken={taken}
+          onClose={() => onOpenChange(false)}
+          onCreated={onCreated}
+        />
       ) : null}
     </Dialog>
   )
 }
 
 function NewTaskBody({
+  planId,
   taken,
   onClose,
   onCreated
 }: {
+  planId: string
   taken: readonly string[]
   onClose: () => void
   onCreated: (created: { planId: string; taskId: string }) => void
@@ -56,18 +72,23 @@ function NewTaskBody({
   const t = useTranslate()
   const ids = useId()
   const [id, setId] = useState('')
-  const [request, setRequest] = useState('')
   const [workflowId, setWorkflowId] = useState<string | null>(null)
   const [version, setVersion] = useState<number | null>(null)
-  const [hitl, setHitl] = useState(true)
   const [params, setParams] = useState<Record<string, string>>({})
   const [touched, setTouched] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  const { list, entry, chosen, versionLoading } = useWorkflowCatalog({ workflowId, version })
+  const project = usePlanProject(planId)
+  const repo = useTaskRepo(project)
+  const draft = useTicketDraft({ ticket: null, request: '' }, repo)
+  const { request, ticket } = draft
+  const catalog = useWorkflowCatalog({ workflowId, version })
+  const { list, chosen, versionLoading } = catalog
   const workflows = list.data?.workflows ?? []
+  const startable = chosen !== undefined && startsAlone(chosen)
+  const choices = useWorkflowChoices(workflows)
 
-  const idProblem = !ID_PATTERN.test(id)
+  const idProblem = !PLANNER_ID_PATTERN.test(id)
     ? t('planner.new.idInvalid', 'Use lowercase letters, digits, dots, dashes and underscores.')
     : taken.includes(id)
       ? t('planner.new.idTaken', 'A task with this ID already exists.')
@@ -75,20 +96,24 @@ function NewTaskBody({
   const requestProblem =
     request.trim() === '' ? t('planner.new.requestRequired', 'Describe the request.') : null
   const showProblems = touched
+  const reading = draft.read.phase === 'reading'
 
   const submit = async (): Promise<void> => {
     setTouched(true)
-    if (!chosen || idProblem || requestProblem) {
+    if (!chosen || !startable || idProblem || requestProblem || reading) {
       return
     }
     const args = [
-      'plan',
+      'task',
       'create',
       id,
       '@file:request.md',
+      '--plan',
+      planId,
       '--workflow',
       `${chosen.id}@${chosen.version}`,
-      hitl ? '--hitl' : '--no-hitl'
+      ...(project === null ? ['--no-project'] : []),
+      ...(ticket ? ticketArgs(ticket) : [])
     ]
     for (const [k, v] of Object.entries(params)) {
       if (v !== '') {
@@ -98,11 +123,12 @@ function NewTaskBody({
     setBusy(true)
     setFailure(null)
     try {
-      const created = await run<Pick<Plan, 'order'>>([...args, '--yes'], {
-        files: { 'request.md': request }
+      await run([...args, '--yes'], {
+        files: { 'request.md': request },
+        project: project ?? undefined
       })
       toastOk(t('planner.new.created', 'Created task {{value0}}', { value0: id }))
-      onCreated({ planId: id, taskId: created.order[0] ?? id })
+      onCreated({ planId, taskId: id })
       onClose()
     } catch (error) {
       setFailure(toCliError(error).message)
@@ -111,7 +137,7 @@ function NewTaskBody({
   }
 
   return (
-    <DialogContent className="sm:max-w-2xl">
+    <DialogContent className="sm:max-w-2xl" onEscapeKeyDown={keepDialogOnSearchEscape}>
       <form
         className="flex flex-col gap-4"
         noValidate
@@ -121,14 +147,27 @@ function NewTaskBody({
         }}
       >
         <DialogHeader>
-          <DialogTitle>{t('planner.new.title', 'New task')}</DialogTitle>
+          <DialogTitle>
+            {t('planner.new.titleInPlan', 'New task in {{value0}}', { value0: planId })}
+          </DialogTitle>
           <DialogDescription>
             {t(
               'planner.new.description',
-              'Pick a workflow and describe what the task should deliver.'
+              'Link the ticket or describe what the task should deliver, then pick a workflow.'
             )}
           </DialogDescription>
         </DialogHeader>
+        <TicketField
+          draft={draft}
+          repo={repo}
+          disabled={busy}
+          onPick={(next) => {
+            if (id === '') {
+              setId(taskIdFor(next, taken))
+            }
+            draft.load(next)
+          }}
+        />
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${ids}-id`}>{t('planner.new.id', 'Task ID')}</Label>
           <Input
@@ -150,17 +189,19 @@ function NewTaskBody({
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${ids}-request`}>
-            {t('planner.new.request', 'Request, with acceptance criteria and paths')}
+            {ticket
+              ? t('planner.ticket.notes', 'Your notes (optional)')
+              : t('planner.new.request', 'Request, with acceptance criteria and paths')}
           </Label>
-          <Textarea
+          <RequestEditor
             id={`${ids}-request`}
             rows={4}
-            value={request}
-            required
+            value={draft.notes}
+            required={ticket === null}
             aria-invalid={showProblems && requestProblem !== null ? true : undefined}
             aria-describedby={showProblems && requestProblem ? `${ids}-request-error` : undefined}
             onBlur={() => setTouched(true)}
-            onChange={(e) => setRequest(e.target.value)}
+            onChange={draft.setNotes}
           />
           {showProblems && requestProblem ? (
             <p id={`${ids}-request-error`} className="text-xs text-destructive">
@@ -168,69 +209,38 @@ function NewTaskBody({
             </p>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex min-w-40 flex-col gap-1.5">
-            <Label htmlFor={`${ids}-workflow`}>{t('planner.new.workflow', 'Workflow')}</Label>
-            <OptionSelect
-              id={`${ids}-workflow`}
-              value={entry?.workflow.id ?? null}
-              loading={list.data === undefined && list.error === undefined}
-              emptyLabel={t('planner.new.noWorkflow', 'No workflow')}
-              choices={workflows.map((w) => ({ value: w.workflow.id, label: w.workflow.id }))}
-              onChange={(next) => {
-                setWorkflowId(next)
-                setVersion(null)
-                setParams({})
-              }}
-            />
-          </div>
-          <div className="flex min-w-32 flex-col gap-1.5">
-            <Label htmlFor={`${ids}-version`}>{t('planner.new.version', 'Version')}</Label>
-            <OptionSelect
-              id={`${ids}-version`}
-              value={String(version ?? entry?.workflow.version ?? '') || null}
-              emptyLabel={t('planner.new.noVersion', 'No version')}
-              choices={[...(entry?.versions ?? [])]
-                .sort((a, b) => b - a)
-                .map((v) => ({
-                  value: String(v),
-                  label:
-                    v === entry?.workflow.version
-                      ? t('planner.new.versionLatest', 'v{{value0}} (latest)', { value0: v })
-                      : t('planner.new.versionN', 'v{{value0}}', { value0: v })
-                }))}
-              onChange={(next) => {
-                setVersion(next === null ? null : Number(next))
-                setParams({})
-              }}
-            />
-          </div>
-          {chosen ? (
-            <Badge variant={chosen.status === 'tested' ? 'success' : 'outline'} className="mb-1.5">
-              {chosen.status}
-            </Badge>
-          ) : null}
-        </div>
+        <WorkflowFields
+          ids={ids}
+          catalog={catalog}
+          choices={choices}
+          workflowId={workflowId}
+          version={version}
+          onPick={(nextWorkflow, nextVersion) => {
+            setWorkflowId(nextWorkflow)
+            setVersion(nextVersion)
+            setParams({})
+          }}
+        />
+        {chosen && !startable ? (
+          <DialogError>
+            {t(
+              'planner.new.versionNeedsInputs',
+              'This version runs only inside another workflow, which gives it {{value0}}.',
+              { value0: neededInputs(chosen).join(', ') }
+            )}
+          </DialogError>
+        ) : null}
+        <PlanProjectNote project={project} />
         {list.error ? <DialogError>{list.error.message}</DialogError> : null}
         <div aria-busy={versionLoading}>
           <ParamFields params={chosen?.params ?? {}} values={params} onChange={setParams} />
         </div>
-        <div className="flex items-center gap-2">
-          <Checkbox
-            id={`${ids}-hitl`}
-            checked={hitl}
-            onCheckedChange={(v) => setHitl(v === true)}
-          />
-          <Label htmlFor={`${ids}-hitl`} variant="control">
-            {t('planner.new.hitl', 'Human in the loop')}
-          </Label>
-        </div>
         {failure ? <DialogError>{failure}</DialogError> : null}
         <DialogFooter>
           <DialogCancel />
-          <Button type="submit" size="sm" disabled={busy || !chosen}>
-            {t('planner.new.create', 'Create task')}
-          </Button>
+          <SubmitButton type="submit" size="sm" disabled={busy || reading || !startable}>
+            {t('planner.new.submit', 'Create')}
+          </SubmitButton>
         </DialogFooter>
       </form>
     </DialogContent>

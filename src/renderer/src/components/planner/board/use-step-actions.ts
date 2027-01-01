@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { CliError } from '#shared/planner/planner-types'
+import type { CliError, Worker } from '#shared/planner/planner-types'
+import { OrcaStopAdapter } from '../lib/orca'
 import { run, toCliError } from '../lib/planner-client'
 import { toastOk } from '../lib/toasts'
 import { nextAssignment, openAttempt, type Card } from './board'
 import { checkArgs, outputArgs, type EvidenceInput } from './evidence'
+import { cancelClaim, releaseArgs } from './release-claim'
 
 export type StepActions = {
   readonly pending: string | null
@@ -16,8 +18,14 @@ export type StepActions = {
   }): Promise<boolean>
   fail(options: { reason: string }): Promise<boolean>
   retry(): Promise<boolean>
+  /** Cancels the claim, stopping its Orca worker first when it has one. */
+  release(): Promise<boolean>
+  /** Cancels the claim of a worker that Orca cannot stop; the person says that none runs. */
+  releaseUnstopped(): Promise<boolean>
   approve(): Promise<boolean>
   decide(options: { choice: string; reason: string }): Promise<boolean>
+  /** Choose who runs the step in this plan; null goes back to the workflow's. */
+  model(worker: Worker | null): Promise<boolean>
   loadBrief(): Promise<string>
 }
 
@@ -32,11 +40,15 @@ export function useStepActions(options: {
   const [pending, setPending] = useState<string | null>(null)
   const [error, setError] = useState<CliError | undefined>(undefined)
 
-  const act = async (name: string, args: string[], done: string): Promise<boolean> => {
+  const perform = async (
+    name: string,
+    work: () => Promise<unknown>,
+    done: string
+  ): Promise<boolean> => {
     setPending(name)
     setError(undefined)
     try {
-      await run([...args, '--yes'])
+      await work()
     } catch (failure) {
       setError(toCliError(failure))
       setPending(null)
@@ -48,6 +60,9 @@ export function useStepActions(options: {
     setPending(null)
     return true
   }
+
+  const act = (name: string, args: string[], done: string): Promise<boolean> =>
+    perform(name, () => run([...args, '--yes']), done)
 
   const key = card.key
   const step = card.type === 'step' ? card.step : undefined
@@ -103,6 +118,22 @@ export function useStepActions(options: {
             t('planner.drawer.released', 'Released {{value0}} for another attempt', { value0: key })
           )
         : needStep(),
+    release: () =>
+      open
+        ? perform(
+            'release',
+            () => cancelClaim({ task, step: key, attempt: open }, { run, ...OrcaStopAdapter }),
+            t('planner.drawer.claimCancelled', 'Cancelled the claim of {{value0}}', { value0: key })
+          )
+        : needStep(),
+    releaseUnstopped: () =>
+      open
+        ? perform(
+            'release',
+            () => run(releaseArgs({ task, step: key, assignment: open.assignment }, true)),
+            t('planner.drawer.claimCancelled', 'Cancelled the claim of {{value0}}', { value0: key })
+          )
+        : needStep(),
     approve: () =>
       act(
         'approve',
@@ -121,6 +152,23 @@ export function useStepActions(options: {
           ...(reason.trim() ? ['--reason', reason.trim()] : [])
         ],
         t('planner.drawer.chose', 'Chose {{value0}}', { value0: choice })
+      ),
+    model: (worker) =>
+      act(
+        'model',
+        [
+          'step',
+          'agent',
+          task,
+          key,
+          '--model',
+          worker?.model ?? '',
+          '--effort',
+          worker?.effort ?? ''
+        ],
+        t('planner.drawer.modelSaved', 'Changed the model of {{value0}} in this plan', {
+          value0: key
+        })
       ),
     loadBrief: async () => {
       setError(undefined)

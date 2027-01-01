@@ -100,6 +100,7 @@ export function useSettingsNavigationMetadata(
   const groupingSettings = getProjectGroupingSettings(settings)
   const floatingWorkspaceShortcutsActive = useAppStore(selectFloatingWorkspaceShortcutsActive)
   const skillsPageAvailable = settings?.skillsPageAvailable === true
+  const plannerEnabled = settings?.experimentalPlanner === true
   const workspaceBoardAvailable = isWorkspaceBoardAvailable(settings)
   const typedChatPermissions = useChatSettingsOwnPermissions()
   const hostQueuesMessages = useStructuredAgentSessionHostQueuesMessages({ kind: 'local' })
@@ -221,6 +222,7 @@ export function useSettingsNavigationMetadata(
               floatingWorkspaceShortcutsActive,
               workspaceBoardAvailable,
               skillsPageAvailable,
+              plannerEnabled,
               isDev: import.meta.env.DEV,
               showAgentDashboardExperiment: optInOnlyExperiments.agentDashboard,
               isLinearConnected,
@@ -267,6 +269,7 @@ export function useSettingsNavigationMetadata(
       floatingWorkspaceShortcutsActive,
       workspaceBoardAvailable,
       skillsPageAvailable,
+      plannerEnabled,
       optInOnlyExperiments.agentDashboard,
       isLinearConnected,
       accountSelfDeleteAvailable,

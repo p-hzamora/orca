@@ -4,6 +4,7 @@ import { Crosshair, MessageSquarePlus, PenTool } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { floatingToolbarSurface, FloatingToolbarSeparator } from '@/components/ui/floating-toolbar'
 import type { BrowserAnnotateTool } from './use-browser-annotate-tool-switch'
 import {
   PALETTE_BOTTOM_INSET_PX,
@@ -298,8 +299,8 @@ export function BrowserAnnotateToolPalette({
         role="group"
         aria-label={t('browser.annotatePalette.label', 'Annotate tools')}
         className={cn(
-          // Frosted glass with a hairline and deep shadow, so it stands out over any page.
-          'absolute z-40 flex w-max items-center gap-1 rounded-xl border border-floating-border bg-floating-surface p-1 text-xs text-popover-foreground shadow-[0_10px_27px_rgba(0,0,0,0.27),0_1px_2px_rgba(0,0,0,0.12)] backdrop-blur-[14px] backdrop-saturate-[1.4] transition-opacity duration-100 dark:shadow-[0_10px_27px_rgba(0,0,0,0.27),0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.08)]',
+          floatingToolbarSurface,
+          'absolute z-40 transition-opacity duration-100',
           seeThrough ? 'pointer-events-none opacity-15' : 'pointer-events-auto',
           snapping && 'transition-[left,top] duration-150 ease-out',
           left === null && 'invisible'
@@ -369,12 +370,7 @@ export function BrowserAnnotateToolPalette({
             )
           })}
         </div>
-        {hasActions ? (
-          <span
-            className="order-1 mx-0.5 h-4 w-px shrink-0 bg-black/14 dark:bg-white/16"
-            aria-hidden
-          />
-        ) : null}
+        {hasActions ? <FloatingToolbarSeparator className="order-1" /> : null}
         {/* Why shrink-0 until the last step: overflow must show in the palette's width so the fit steps can see it;
             only when every step is used may the actions wrap onto a second line instead of overlapping Done. */}
         <div
@@ -400,10 +396,7 @@ export function BrowserAnnotateToolPalette({
             <div ref={setDrawSlot} className="flex min-w-0 flex-wrap items-center" />
           ) : null}
         </div>
-        <span
-          className="order-1 mx-0.5 h-4 w-px shrink-0 bg-black/14 dark:bg-white/16"
-          aria-hidden
-        />
+        <FloatingToolbarSeparator className="order-1" />
         <PaletteDoneButton
           discardsDrawing={discardsDrawing}
           onDone={onDone}

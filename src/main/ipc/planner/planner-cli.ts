@@ -11,7 +11,12 @@ import {
   plannerUvProgram
 } from '#shared/planner/planner-launch'
 import { plannerHomeEnv, plannerStorePath } from '#shared/planner/planner-home'
-import { isStoreRead, plannerStoreStamp, readThroughCache } from './planner-read-cache'
+import {
+  isStoreRead,
+  plannerStoreStamp,
+  readThroughCache,
+  STORE_OVERRIDES
+} from './planner-read-cache'
 import { checkCliRequest } from '#shared/planner/cli-allow-list'
 import { parseCliEnvelope, type CliEnvelope } from '#shared/planner/cli-envelope'
 import {
@@ -19,7 +24,8 @@ import {
   type PlannerInfo,
   type PlannerRunReply,
   type PlannerRunRequest,
-  type PlannerSettings
+  type PlannerSettings,
+  type PlannerStoreOrigin
 } from '#shared/planner/planner-channels'
 import type { CliError, FileEntry } from '#shared/planner/planner-types'
 
@@ -29,7 +35,7 @@ const DEFAULT_TIMEOUT_MS = 60_000
 const SETUP_TIMEOUT_MS = 10 * 60_000
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024
 
-type CheckedRequest = { argv: string[]; files: Record<string, FileEntry> }
+type CheckedRequest = { argv: string[]; files: Record<string, FileEntry>; project?: string }
 
 type SpawnResult = { stdout: string; stderr: string; failure: string | null }
 
@@ -124,12 +130,24 @@ async function storeReadKey(
     return null
   }
   const home = (await plannerHomeEnv(app.getPath('userData'))).ORCA_PLANNER_HOME
-  const cwd = settings.projectFolder ?? process.cwd()
+  const cwd = checked.project ?? settings.projectFolder ?? process.cwd()
   const stamp = home ? await plannerStoreStamp(home, cwd) : null
   return stamp === null ? null : { key: JSON.stringify([home, cwd, checked]), stamp }
 }
 
-async function runCheckedPlannerCli(
+/** Names the project, and the page's own plan store: a project's `[storage]` would hide the new task from the page. */
+async function projectArgs(project: string): Promise<string[]> {
+  const home = (await plannerHomeEnv(app.getPath('userData'))).ORCA_PLANNER_HOME
+  const keepsOwnStore = STORE_OVERRIDES.some((name) => process.env[name])
+  return [
+    '--project',
+    project,
+    ...(home && !keepsOwnStore ? ['--backend', 'file', '--store', home] : [])
+  ]
+}
+
+/** Runs argv the main process built itself (never renderer input), so the UI allow-list does not apply. */
+export async function runCheckedPlannerCli(
   checked: CheckedRequest,
   settings: PlannerSettings,
   signal?: AbortSignal
@@ -152,7 +170,11 @@ async function runCheckedPlannerCli(
       const match = FILE_TOKEN.exec(arg)
       return match && dir ? path.join(dir, match[1]) : arg
     })
-    const launch = await resolveLaunch(settings, [...args, '--json'])
+    const launch = await resolveLaunch(settings, [
+      ...(checked.project ? await projectArgs(checked.project) : []),
+      ...args,
+      '--json'
+    ])
     const { stdout, stderr, failure } = await exec(
       launch,
       settings.projectFolder ?? undefined,
@@ -175,9 +197,21 @@ async function runCheckedPlannerCli(
   }
 }
 
-/** The CLI version and project store, or why neither can be read. */
+function storeOriginOf(settings: PlannerSettings): PlannerStoreOrigin {
+  if (process.env.ORCA_PLANNER_STORE?.trim() || process.env.ORCA_PLANNER_HOME?.trim()) {
+    return 'env'
+  }
+  return settings.storeFolder ? 'setting' : 'default'
+}
+
+/** The folder holding the plans the engine reads and writes for the Planner page. */
+export async function readPlannerStorePath(): Promise<string | null> {
+  return plannerStorePath(await plannerHomeEnv(app.getPath('userData')))
+}
+
+/** The CLI version and plan store, or why neither can be read. */
 export async function readPlannerInfo(settings: PlannerSettings): Promise<PlannerInfo> {
-  const base = { cliPath: settings.cliPath, projectFolder: settings.projectFolder }
+  const base = { cliPath: settings.cliPath, storeOrigin: storeOriginOf(settings) }
   const launch = await resolveLaunch(settings, ['--version'])
   const { stdout, failure } = await exec(
     launch,
@@ -200,9 +234,7 @@ export async function readPlannerInfo(settings: PlannerSettings): Promise<Planne
     ...base,
     available: true,
     version,
-    storePath:
-      plannerStorePath(await plannerHomeEnv(app.getPath('userData'))) ??
-      (settings.projectFolder ? path.join(settings.projectFolder, '.orca-planner') : null)
+    storePath: await readPlannerStorePath()
   }
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { isPlanId, planIdFrom } from '@/components/planner'
+import { isPlanId, planIdFrom } from '@/lib/planner/plan-id'
 import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
 import type { PlannerHandoff } from '@/lib/work-items/planner-handoff-prompt'
 import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'

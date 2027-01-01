@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { AgentLaunchPicker } from '@/components/agent/AgentLaunchPicker'
 import { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { useTranslate } from '@/i18n/use-translate'
@@ -30,15 +30,18 @@ function draftOf(choice: WorkerChoice): AgentPickerDraft | undefined {
 export function WorkerPicker({
   value,
   emptyLabel,
+  required = false,
   onChange
 }: {
   value: WorkerChoice
   emptyLabel?: string
+  /** A model must stay chosen, so no "Default worker" row. */
+  required?: boolean
   onChange: (next: WorkerChoice) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [open, setOpen] = useState(false)
-  const observation = useAgentMenuObservation(TARGET, open, DETECTION)
+  // Observed while shown: the closed picker stays disabled until its agents are known.
+  const observation = useAgentMenuObservation(TARGET, true, DETECTION)
   const defaultLabel = emptyLabel ?? t('planner.agents.defaultWorker', 'Default worker')
   return (
     <AgentLaunchPicker
@@ -47,16 +50,19 @@ export function WorkerPicker({
       value={draftOf(value)}
       selectAgentOnTab
       emptyLabel={defaultLabel}
-      onOpenChange={setOpen}
-      choices={[
-        {
-          id: 'default-worker',
-          label: defaultLabel,
-          leading: true,
-          checked: !value.worker,
-          onSelect: () => onChange({ worker: null, model: null, effort: null })
-        }
-      ]}
+      choices={
+        required
+          ? []
+          : [
+              {
+                id: 'default-worker',
+                label: defaultLabel,
+                leading: true,
+                checked: !value.worker,
+                onSelect: () => onChange({ worker: null, model: null, effort: null })
+              }
+            ]
+      }
       onPick={(agent, draft) =>
         onChange({
           worker: agent,

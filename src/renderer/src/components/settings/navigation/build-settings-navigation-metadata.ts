@@ -44,6 +44,7 @@ export function buildSettingsNavigationMetadata(
     floatingWorkspaceShortcutsActive = false,
     workspaceBoardAvailable = true,
     skillsPageAvailable = false,
+    plannerEnabled = false,
     isDev = import.meta.env.DEV,
     showAgentDashboardExperiment = false,
     isLinearConnected = false,
@@ -101,6 +102,7 @@ export function buildSettingsNavigationMetadata(
     floatingWorkspaceShortcutsActive,
     workspaceBoardAvailable,
     skillsPageAvailable,
+    plannerEnabled,
     isDev,
     optInOnlyExperiments: {
       agentDashboard: showAgentDashboardExperiment

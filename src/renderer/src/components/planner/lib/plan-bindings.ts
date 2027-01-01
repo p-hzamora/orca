@@ -21,12 +21,23 @@ export async function refreshPlanBindings(): Promise<void> {
   listeners.forEach((listener) => listener())
 }
 
+/** The workspace the plan is bound to right now; a failed read throws instead of reading as none. */
+export async function readBoundWorkspace(planId: string): Promise<string | null> {
+  const current = await window.api.planner.planBindings()
+  return current.find((binding) => binding.plan === planId)?.worktree ?? null
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener)
   if (!loaded) {
     void refreshPlanBindings()
   }
   return () => listeners.delete(listener)
+}
+
+/** Every bound plan; the array keeps its identity until the next refresh. */
+export function usePlanBindings(): readonly PlanBinding[] {
+  return useSyncExternalStore(subscribe, readPlanBindings)
 }
 
 /** The plan a workspace coordinates, or null; every card shares one read of the store. */

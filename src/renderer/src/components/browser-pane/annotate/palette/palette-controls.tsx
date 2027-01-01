@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { floatingToolbarButtonClass } from '@/components/ui/floating-toolbar'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import type { usePaletteDrag } from './use-palette-drag'
 
@@ -273,11 +274,10 @@ export function PaletteToolOptionButton({
           // aria-disabled, not disabled: a disabled button shows no tooltip, and this one says why.
           aria-disabled={unavailable || undefined}
           className={cn(
-            'flex h-6.5 items-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-popover focus-visible:outline-none aria-disabled:opacity-50',
+            floatingToolbarButtonClass(checked),
             showToolLabels ? 'px-2' : shortActions ? 'w-6 justify-center' : 'w-7 justify-center',
-            checked
-              ? 'bg-theme-accent-fill text-theme-accent-foreground shadow-[0_2px_8px_color-mix(in_srgb,var(--color-theme-accent-fill)_55%,transparent)]'
-              : 'text-popover-foreground/80 hover:bg-accent/70 hover:text-popover-foreground'
+            // These stay enabled when unavailable, so hover follows aria-disabled alone.
+            !checked && 'hover:bg-accent/70 hover:text-popover-foreground'
           )}
           onClick={() => {
             if (!unavailable) {

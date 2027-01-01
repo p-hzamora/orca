@@ -1,9 +1,6 @@
-import { useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
-import type { OrcaModels } from '#shared/planner/planner-channels'
 import type { Catalog } from '#shared/planner/planner-types'
-import { WorkerPicker } from '../agents'
-import { agentOfModel } from '../agents/agent-models'
+import { Button } from '@/components/ui/button'
 import { MentionTextarea, type CatalogStatus } from '../mentions'
 import { catalogueNames, type StepDraft } from '../domain/step-model'
 import { Field, Section } from './step-form-fields'
@@ -19,7 +16,6 @@ type StepFormProps = {
   problems: readonly string[]
   /** The ID of an existing step cannot change. */
   locked?: boolean
-  models: OrcaModels | undefined
   catalog: Catalog
   catalogStatus: CatalogStatus
   layer?: 'project' | 'user'
@@ -37,18 +33,16 @@ export function StepForm({
   showProblems,
   problems,
   locked = false,
-  models,
   catalog,
   catalogStatus,
   layer,
   onLayerChange
 }: StepFormProps): React.JSX.Element {
   const t = useTranslate()
-  const [pickedWorker, setPickedWorker] = useState<string | null>(null)
   const set = (patch: Partial<StepDraft>): void => onChange({ ...d, ...patch })
   const step = d.kind === 'task'
   const bad = (name: string): boolean => showProblems && hasProblem(problems, name)
-  const worker = pickedWorker ?? agentOfModel(models, d.model) ?? ''
+  const suggested = [d.model, d.effort].filter(Boolean).join(' · ')
   const names = catalogStatusNames(catalog, catalogStatus)
 
   return (
@@ -69,23 +63,27 @@ export function StepForm({
 
       {step ? <StepRoleSection draft={d} set={set} bad={bad} /> : null}
 
-      <Section
-        title={t('planner.steps.sectionWorker', 'Worker')}
-        hint={t(
-          'planner.steps.workerHint',
-          'A suggestion for who runs the step; a workflow node or `orca dispatch` may override it.'
-        )}
-      >
-        <div className="max-w-sm">
-          <WorkerPicker
-            value={{ worker: worker || null, model: d.model || null, effort: d.effort || null }}
-            onChange={(next) => {
-              setPickedWorker(next.worker)
-              set({ model: next.model ?? '', effort: next.effort ?? '' })
-            }}
-          />
-        </div>
-      </Section>
+      {suggested ? (
+        <Section
+          title={t('planner.steps.sectionModel', 'Model')}
+          hint={t(
+            'planner.steps.modelHint',
+            'An older step may still suggest a model. The workflow picks the model of each step now, and wins over this.'
+          )}
+        >
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs">{suggested}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() => set({ model: '', effort: '' })}
+            >
+              {t('planner.steps.modelRemove', 'Remove')}
+            </Button>
+          </div>
+        </Section>
+      ) : null}
 
       <Section
         title={t('planner.steps.sectionPrompt', 'Prompt')}

@@ -11,6 +11,11 @@ describe('checkCliRequest [new]', () => {
     ['null arg', { argv: ['task', null] }],
     ['object arg', { argv: ['task', {}] }],
     ['argv not an array', { argv: 'task list' }],
+    [
+      'store group is not allow-listed [guard]',
+      { argv: ['store', 'import', '--from', '/x', '--yes'] }
+    ],
+    ['store list is not allow-listed [guard]', { argv: ['store', 'list'] }],
     ['--store flag', { argv: ['task', 'list', '--store', '/tmp/x'] }],
     ['--store=value flag', { argv: ['task', 'list', '--store=/tmp/x'] }],
     ['--backend flag', { argv: ['task', 'list', '--backend', 'x'] }],

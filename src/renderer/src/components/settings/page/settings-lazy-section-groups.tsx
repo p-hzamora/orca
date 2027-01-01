@@ -39,6 +39,7 @@ const SETUP_WORKFLOW_SECTIONS = new Set([
   'integrations',
   'mobile',
   'automations',
+  'planner',
   'artifacts',
   'share-skills',
   'shared-links',
@@ -96,6 +97,7 @@ const LazySetupWorkflowGroup = lazyWithPreload(() =>
           {m.renderIntegrationsSettingsSection(context, t)}
           {m.renderMobileSettingsSection(context, t)}
           {m.renderAutomationsSettingsSection(context, t)}
+          {m.renderPlannerSettingsSection(context, t)}
           {m.renderArtifactsSettingsSection(context, t)}
           {m.renderShareSkillsSettingsSection(context, t)}
           {m.renderSharedLinksSettingsSection(context, t)}

@@ -1,6 +1,6 @@
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { roleLabel, workerLabel, type Card, type ColumnSpec } from './board'
+import { roleLabel, stepWorker, workerLabel, type Card, type ColumnSpec } from './board'
 import { InstancePath } from './InstancePath'
 
 /** One step or gate: a single button that opens its drawer. Status is the column heading plus the dot. */
@@ -38,7 +38,7 @@ export function StepCard({
         })
       : (card.gate.resolution ?? t('planner.board.open', 'open'))
   const step = card.type === 'step' ? card.step.spec.step_definition : null
-  const worker = card.type === 'step' ? workerLabel(card.step.spec.worker) : null
+  const worker = card.type === 'step' ? workerLabel(stepWorker(card.step)) : null
   return (
     <li>
       <button

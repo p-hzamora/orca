@@ -2,10 +2,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { OptionSelect } from '../../agents/OptionSelect'
 import { SectionTitle } from '../../ui/SectionTitle'
 import { nodeFromRole, roleOf, type Draft, type DraftNode, type Role } from '../model/model'
-import { useState } from 'react'
 import type { Worker } from '#shared/planner/planner-types'
-import { WorkerPicker } from '../../agents'
-import { agentOfModel } from '../../agents/agent-models'
+import { WorkerField } from '../../agents'
 import { useOrcaModels } from '../../lib/use-orca-models'
 import { Labeled, Hint } from './parts'
 
@@ -58,7 +56,7 @@ export function RoleFields({
   )
 }
 
-/** Who should run this node: replaces the step's worker suggestion as a whole. */
+/** The model that runs this node in this workflow; it wins over what an older step suggests. */
 export function WorkerFields({
   worker,
   step,
@@ -70,33 +68,25 @@ export function WorkerFields({
 }): React.JSX.Element {
   const t = useTranslate()
   const models = useOrcaModels()
-  const [picked, setPicked] = useState<string | null>(null)
   return (
     <div className="flex flex-col gap-1.5">
-      <SectionTitle>
-        {t('planner.workflows.inspector.workerOverride', 'Worker override')}
-      </SectionTitle>
-      <WorkerPicker
-        emptyLabel={t('planner.workflows.inspector.stepDefault', 'Step definition default')}
-        value={{
-          worker: picked ?? agentOfModel(models, worker?.model ?? '') ?? null,
-          model: worker?.model ?? null,
-          effort: worker?.effort ?? null
-        }}
-        onChange={(next) => {
-          setPicked(next.worker)
-          onChange(next.model || next.effort ? { model: next.model, effort: next.effort } : null)
-        }}
+      <SectionTitle>{t('planner.workflows.inspector.model', 'Model')}</SectionTitle>
+      <WorkerField
+        emptyLabel={
+          step?.model
+            ? t('planner.workflows.inspector.stepModel', "Step's own ({{value0}})", {
+                value0: step.model
+              })
+            : t('planner.workflows.inspector.planModel', "The plan's default")
+        }
+        value={worker}
+        models={models}
+        onChange={onChange}
       />
       <Hint>
-        {step?.model
-          ? t('planner.workflows.inspector.stepWorker', 'The step suggests {{value0}}. ', {
-              value0: step.model
-            })
-          : ''}
         {t(
-          'planner.workflows.inspector.workerHint',
-          "Replaces the step's worker as a whole. `orca dispatch` flags win over both."
+          'planner.workflows.inspector.modelHint',
+          'Who runs this step in this workflow. A plan can pick another model until the step starts.'
         )}
       </Hint>
     </div>

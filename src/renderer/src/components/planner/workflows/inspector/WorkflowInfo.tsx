@@ -1,3 +1,7 @@
+import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { useTranslate } from '@/i18n/use-translate'
@@ -7,6 +11,146 @@ import type { Draft, interfaceNames } from '../model/model'
 import { cn } from '@/lib/class-names'
 import { Labeled, Hint, Tags } from './parts'
 import { StrParams } from './ParamsEditor'
+
+type PinnedEntry = { readonly name: string; readonly raw: string }
+type PinnedGroup = { readonly store: string; readonly items: readonly PinnedEntry[] }
+type PinnedGrouping = {
+  readonly groups: readonly PinnedGroup[]
+  readonly ungrouped: readonly PinnedEntry[]
+}
+
+type OpenWorkflow = (id: string, version: number) => void
+
+const PINNED_COLLAPSE_AFTER = 8
+const PINNED_SUFFIX = /^(.*\S) \((.+)\)$/s
+
+function groupPinned(entries: readonly string[]): PinnedGrouping {
+  const byStore = new Map<string, PinnedEntry[]>()
+  const ungrouped: PinnedEntry[] = []
+  for (const raw of new Set(entries)) {
+    const match = PINNED_SUFFIX.exec(raw)
+    if (!match) {
+      ungrouped.push({ name: raw, raw })
+      continue
+    }
+    const items = byStore.get(match[2]) ?? []
+    items.push({ name: match[1], raw })
+    byStore.set(match[2], items)
+  }
+  return {
+    groups: [...byStore].map(([store, items]) => ({ store, items })),
+    ungrouped
+  }
+}
+
+function PinnedGroupList({
+  store,
+  items,
+  onOpen
+}: {
+  store?: string
+  items: readonly PinnedEntry[]
+  onOpen?: OpenWorkflow
+}): React.JSX.Element {
+  return (
+    <div
+      role={store ? 'group' : undefined}
+      aria-label={store}
+      className="flex min-w-0 flex-col gap-1"
+    >
+      {store ? (
+        <div className="break-all font-mono text-2xs text-muted-foreground" title={store}>
+          {store}
+        </div>
+      ) : null}
+      <ul className="flex min-w-0 flex-wrap gap-1">
+        {items.map((entry) => (
+          <li key={entry.raw} className="min-w-0 max-w-full">
+            <PinnedBadge entry={entry} onOpen={onOpen} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** A workflow of this store opens at the version that uses this one; a task is only named. */
+function PinnedBadge({
+  entry,
+  onOpen
+}: {
+  entry: PinnedEntry
+  onOpen?: OpenWorkflow
+}): React.JSX.Element {
+  const user = /^workflow:([^@]+)@(\d+)$/.exec(entry.raw)
+  return user && onOpen ? (
+    <Badge variant="compactOutline" className="max-w-full cursor-pointer" title={entry.raw} asChild>
+      <button type="button" onClick={() => onOpen(user[1], Number(user[2]))}>
+        <span className="truncate hover:underline">{entry.name}</span>
+      </button>
+    </Badge>
+  ) : (
+    <Badge variant="compactOutline" className="max-w-full" title={entry.raw}>
+      <span className="truncate">{entry.name}</span>
+    </Badge>
+  )
+}
+
+function PinnedBy({
+  entries,
+  onOpen
+}: {
+  entries: readonly string[]
+  onOpen?: OpenWorkflow
+}): React.JSX.Element {
+  const t = useTranslate()
+  const [open, setOpen] = useState<boolean>(entries.length <= PINNED_COLLAPSE_AFTER)
+  const grouping = groupPinned(entries)
+  const title = t('planner.workflows.inspector.pinnedByCount', 'Pinned by ({{value0}})', {
+    value0: entries.length
+  })
+  const list = (
+    <div className="flex min-w-0 flex-col gap-2">
+      {grouping.groups.map((group) => (
+        <PinnedGroupList key={group.store} store={group.store} items={group.items} />
+      ))}
+      {grouping.ungrouped.length > 0 ? (
+        <PinnedGroupList items={grouping.ungrouped} onOpen={onOpen} />
+      ) : null}
+    </div>
+  )
+  const collapsible = entries.length > PINNED_COLLAPSE_AFTER
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      {collapsible ? (
+        <Collapsible open={open} onOpenChange={setOpen}>
+          <SectionTitle>
+            <CollapsibleTrigger variant="row">
+              <span className="flex min-w-0 items-center gap-1">
+                <ChevronRight className="size-3 shrink-0 transition-transform group-data-[state=open]:rotate-90 motion-reduce:transition-none" />
+                {title}
+              </span>
+            </CollapsibleTrigger>
+          </SectionTitle>
+          <CollapsibleContent>
+            <div className="pt-1.5">{list}</div>
+          </CollapsibleContent>
+        </Collapsible>
+      ) : (
+        <>
+          <SectionTitle>{title}</SectionTitle>
+          {list}
+        </>
+      )}
+      <Hint>
+        {t(
+          'planner.workflows.inspector.pinnedCopyHint',
+          'Tasks work on their own copy. Use Update this plan to bring an edit into them.'
+        )}
+      </Hint>
+    </div>
+  )
+}
 
 /** A comma separated list of names, with the ones found in the workflow a click away. */
 export function NameList({
@@ -70,12 +214,14 @@ export function WorkflowInfo({
   draft,
   show,
   names,
-  onDraft
+  onDraft,
+  onOpenWorkflow
 }: {
   draft: Draft
   show?: WorkflowShow
   names: ReturnType<typeof interfaceNames>
   onDraft: (d: Draft) => void
+  onOpenWorkflow?: OpenWorkflow
 }): React.JSX.Element {
   const t = useTranslate()
   const stats: [string, number][] = show
@@ -152,16 +298,7 @@ export function WorkflowInfo({
         <StrParams params={draft.params} onChange={(params) => onDraft({ ...draft, params })} />
       </div>
       {show && show.pinned_by.length > 0 ? (
-        <div className="flex flex-col gap-1.5">
-          <SectionTitle>{t('planner.workflows.inspector.pinnedBy', 'Pinned by')}</SectionTitle>
-          <Tags items={show.pinned_by} />
-          <Hint>
-            {t(
-              'planner.workflows.inspector.pinnedHint',
-              'Pinned versions never change: saving writes the next version.'
-            )}
-          </Hint>
-        </div>
+        <PinnedBy key={draft.id} entries={show.pinned_by} onOpen={onOpenWorkflow} />
       ) : null}
       <Hint>
         {t(

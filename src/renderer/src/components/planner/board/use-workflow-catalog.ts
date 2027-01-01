@@ -1,9 +1,10 @@
 import type { Workflow, WorkflowShow } from '#shared/planner/planner-types'
+import { startsAlone } from '../domain/startable'
 import { useCli, type Query } from '../lib/use-cli'
 
 export type WorkflowCatalog = {
   readonly list: Query<{ workflows: WorkflowShow[] }>
-  /** The workflow chosen, with its versions; the first workflow until one is picked. */
+  /** The workflow chosen, with its versions; the first one a task can start until one is picked. */
   readonly entry: WorkflowShow | undefined
   /** The chosen version's definition (an older one is read on demand). */
   readonly chosen: Workflow | undefined
@@ -18,7 +19,9 @@ export function useWorkflowCatalog(options: {
   const { workflowId, version } = options
   const list = useCli<{ workflows: WorkflowShow[] }>(['workflow', 'list'])
   const workflows = list.data?.workflows ?? []
-  const entry = workflows.find((w) => w.workflow.id === (workflowId ?? workflows[0]?.workflow.id))
+  const entry = workflows.find((w) =>
+    workflowId === null ? startsAlone(w.workflow) : w.workflow.id === workflowId
+  )
   const older = entry !== undefined && version !== null && version !== entry.workflow.version
   // `workflow list` carries the latest version only.
   const detail = useCli<WorkflowShow>(

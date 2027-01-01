@@ -75,7 +75,7 @@ export function PlannerPlanFields({
       <p className="text-2xs break-all text-muted-foreground">
         {t(
           'components.newWorkspace.plannerHandoff.storeHint',
-          'Saved in {{value0}}/.orca-planner; the Planner board switches to this project.',
+          'The plan is saved in the Orca plan store and its tasks run in {{value0}}.',
           { value0: plan.folder }
         )}
       </p>

@@ -1,9 +1,10 @@
-// Execute opens the coordinator only; the worker model is named in its prompt for every dispatch.
+// Execute opens the coordinator only; the agents travel in the plan, never in the prompt.
 import { describe, expect, it } from 'vitest'
 import type { ExecutePorts, Run } from '#shared/planner/planner-ports'
 import { withCatalogModels } from '../agents/agent-models'
-import { buildCoordinatorPrompt, type InstructionStep } from './execute'
-import { executeTask } from './execute-flow'
+import type { InstructionStep } from './execute'
+import { executePlan } from './execute-flow'
+import { agentsOf } from './plan-agents'
 
 const step = (node: string): InstructionStep => ({
   kind: 'dispatch',
@@ -15,7 +16,7 @@ const step = (node: string): InstructionStep => ({
 
 function ports(steps: InstructionStep[]) {
   const argvs: string[][] = []
-  const started: { prompt: string; model: string }[] = []
+  const started: { prompt: string; model: string; effort: string | undefined }[] = []
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the fake answers by argv, so it cannot satisfy the generic Run result type.
   const run = (async (args: string[]) => {
     argvs.push(args)
@@ -23,30 +24,53 @@ function ports(steps: InstructionStep[]) {
   }) as Run
   const p: ExecutePorts = {
     run,
-    startCoordinator: async (prompt, _target, model) => {
-      started.push({ prompt, model })
+    closeCoordinators: async () => 'not-running',
+    startCoordinator: async (prompt, _target, model, effort) => {
+      started.push({ prompt, model, effort })
     },
     readConfig: async () => ({ repo: '/repo', model: 'claude-haiku-5-5' }),
     saveConfig: async () => {},
-    askTargets: async () => null
+    askTargets: async () => null,
+    boundWorkspace: async () => null
   }
   return { p, argvs, started }
 }
 
-describe('[new] executeTask', () => {
+describe('[new] executePlan', () => {
   const models = { coordinator: 'claude-opus-5-5', worker: 'claude-haiku-5-5' }
-  it('runs no dispatch itself and starts the coordinator with the worker model in its prompt', async () => {
+  const saved = agentsOf(models)
+  it('starts the coordinator without a model in its prompt, so a step keeps its own agent', async () => {
     const { p, argvs, started } = ports([step('intake'), step('contract')])
-    expect(await executeTask('demo', p, models, 'demo')).toEqual({ status: 'started' })
+    expect(await executePlan('demo', p, models, saved, ['/project'])).toEqual({ status: 'started' })
     expect(argvs.every((a) => a[0] === 'instructions')).toBe(true)
     expect(started).toHaveLength(1)
     expect(started[0]?.model).toBe('claude-opus-5-5')
-    expect(started[0]?.prompt).toContain('--model claude-haiku-5-5')
+    expect(started[0]?.prompt).not.toContain('claude-haiku-5-5')
+  })
+  it('saves changed agents to the plan before the coordinator starts', async () => {
+    const { p, argvs, started } = ports([step('a')])
+    const chosen = { ...models, coordinatorEffort: 'high', worker: 'gpt-6-luna', effort: 'low' }
+    expect(await executePlan('demo', p, chosen, saved, ['/project'])).toEqual({ status: 'started' })
+    expect(argvs.at(-1)).toEqual([
+      'plan',
+      'edit',
+      'demo',
+      '--coordinator-effort',
+      'high',
+      '--worker-model',
+      'gpt-6-luna',
+      '--worker-effort',
+      'low',
+      '--yes'
+    ])
+    expect(started[0]?.effort).toBe('high')
   })
   it('cancel from the repository prompt launches nothing', async () => {
     const { p, started } = ports([step('a')])
     const noRepo: ExecutePorts = { ...p, readConfig: async () => ({}) }
-    expect(await executeTask('demo', noRepo, models, 'demo')).toEqual({ status: 'cancelled' })
+    expect(await executePlan('demo', noRepo, models, saved, ['/project'])).toEqual({
+      status: 'cancelled'
+    })
     expect(started).toEqual([])
   })
   it('coordinator launch failure is returned, not thrown', async () => {
@@ -57,18 +81,10 @@ describe('[new] executeTask', () => {
         throw new Error('no terminal')
       }
     }
-    expect(await executeTask('demo', bad, models, 'demo')).toEqual({
+    expect(await executePlan('demo', bad, models, saved, ['/project'])).toEqual({
       status: 'failed',
       message: 'no terminal'
     })
-  })
-  it('names an effort in the prompt only when one is chosen', () => {
-    const prompt = buildCoordinatorPrompt({
-      task: 'demo',
-      models: { ...models, effort: 'high' },
-      steps: []
-    })
-    expect(prompt).toContain('--effort high')
   })
 })
 

@@ -145,7 +145,7 @@ export function Legend(): React.JSX.Element {
   const text = (key: string): { name: string; meaning: string } => LEGEND_TEXT(t)[key]
   const [open, setOpen] = useState(false)
   return (
-    <Panel position="bottom-left" className="!m-3 print:hidden">
+    <Panel position="top-right" className="!m-3 print:hidden">
       <div
         className={cn(
           'rounded-lg border bg-card/95 text-card-foreground shadow-sm backdrop-blur',

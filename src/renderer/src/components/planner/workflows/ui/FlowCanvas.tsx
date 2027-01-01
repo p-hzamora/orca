@@ -1,7 +1,7 @@
 import {
   ConnectionMode,
-  Controls,
   ReactFlow,
+  SelectionMode,
   useReactFlow,
   useReactFlowStoreApi,
   type EdgeChangeset
@@ -18,14 +18,15 @@ import { AlignGuides, AlignProvider } from '../align'
 import type { GroupLayout } from '../model/subflow-group'
 import type { PageSpec } from '../page/page'
 import { stepDropHandlers, usePickBox, useFraming } from '../model/use-canvas-gestures'
-import { canvasAriaLabels } from '../model/canvas-aria'
+import { canvasAriaLabels } from '../../ui/canvas-aria'
+import { CanvasGrid } from '../../ui/FlowGrid'
 import { buildNodes } from '../model/canvas-nodes'
 import { buildEdges } from '../model/canvas-edges'
 import { isTerminal, pageOutline, terminalPlaces } from '../model/canvas-places'
 import { useNodeChanges } from '../model/use-node-changes'
 import { useNodeSizes } from '../model/use-node-sizes'
 import { PageNode } from '../page/PageNode'
-import { CanvasGrid, PickBox } from './canvas-backdrop'
+import { PickBox } from './canvas-backdrop'
 import { StepNode } from './StepNode'
 import { GroupNode, PortNode } from './SubflowNode'
 import { TerminalNode } from './TerminalNode'
@@ -75,8 +76,14 @@ type Props = {
   onFit?: (scale: number | null) => void
   /** Which way Start, End, ENTRY and EXIT write their text. */
   terminalText?: TerminalText
+  /** The Select tool is on: steps can be dragged, and a drag on the empty canvas picks with a box. */
+  selecting: boolean
+  /** The floating tools, drawn over the canvas. */
+  tools?: React.ReactNode
   /** Share's scene reader, the picked nodes and the group menu request. */
   extras?: CanvasExtras
+  /** A pointer press on the canvas. React Flow swallows the press's later events, so popovers outside it cannot see an outside click. */
+  onPress?: () => void
 }
 
 export function FlowCanvas(props: Props): React.JSX.Element {
@@ -87,9 +94,25 @@ export function FlowCanvas(props: Props): React.JSX.Element {
   )
 }
 
+/** A press on the empty canvas: with the Select tool its box must not pick Start or End instead of the steps. */
+function startsBox({ target }: React.PointerEvent): boolean {
+  return !(target instanceof Element && target.closest('.react-flow__node'))
+}
+
+/** Takes focus from the search box, so M and S reach the tools; a press in a node's menu keeps its own. */
+function takeFocus({ target, currentTarget }: React.PointerEvent<HTMLDivElement>): void {
+  if (
+    target instanceof Element &&
+    currentTarget.contains(target) &&
+    !currentTarget.contains(document.activeElement)
+  ) {
+    currentTarget.focus({ preventScroll: true })
+  }
+}
+
 function Canvas(props: Props): React.JSX.Element {
   const t = useTranslate()
-  const { draft, steps, direction, positions, selected, flagged } = props
+  const { draft, steps, direction, positions, selected, flagged, selecting } = props
   const flow = useReactFlow()
   const { optionsStore } = useReactFlowStoreApi()
   // A group of nodes picked together (right-drag a box, or Shift-click). The inspector shows one
@@ -251,8 +274,14 @@ function Canvas(props: Props): React.JSX.Element {
       ref={wrapper}
       role="region"
       aria-label={t('planner.workflows.canvas.label', 'Workflow canvas')}
-      className="relative size-full"
-      onPointerDownCapture={pickBox}
+      tabIndex={-1}
+      className="relative size-full outline-none"
+      onPointerDownCapture={(event) => {
+        props.onPress?.()
+        pickBox(event)
+        toggling.current = toggling.current || (selecting && startsBox(event))
+        takeFocus(event)
+      }}
       onContextMenu={(e) => e.preventDefault()}
     >
       <ReactFlow
@@ -279,6 +308,11 @@ function Canvas(props: Props): React.JSX.Element {
         {...stepDropHandlers(flow, props.onDropStep)}
         // A finger has to travel before a tap turns into a drag: taps select, swipes pan.
         nodeDragThreshold={8}
+        nodesDraggable={selecting}
+        selectionOnDrag={selecting}
+        selectionMode={SelectionMode.Partial}
+        // With the Select tool the middle button still moves the view; the right one draws a box in both.
+        panOnDrag={selecting ? [1] : true}
         connectOnClick
         fitView
         // Readable first: on a phone the flow starts at a legible zoom and you pan, rather than fit a speck.
@@ -290,9 +324,9 @@ function Canvas(props: Props): React.JSX.Element {
         multiSelectionKeyCode={['Shift', 'Control', 'Meta']}
       >
         <CanvasGrid />
-        <Controls showInteractive={false} position="bottom-right" className="print:hidden" />
         <Legend />
         <AlignGuides />
+        {props.tools}
       </ReactFlow>
       {box && <PickBox box={box} />}
     </div>

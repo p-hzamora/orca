@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useTranslate } from '@/i18n/use-translate'
+import { SubmitButton } from '../../../ui/SubmitButton'
 import type { Scope } from '../../model/workflow-actions'
 import { WORKFLOW_ID } from '../domain/group'
 import type { GroupPreview } from '../domain/group-types'
@@ -165,9 +166,9 @@ export function GroupDialog(props: GroupDialogProps): React.JSX.Element {
               {t('planner.workflows.group.cancel', 'Cancel')}
             </Button>
             {ready && (
-              <Button type="submit" disabled={busy} aria-busy={busy}>
+              <SubmitButton type="submit" disabled={busy} aria-busy={busy}>
                 {t('planner.workflows.group.create', 'Create workflow')}
-              </Button>
+              </SubmitButton>
             )}
           </DialogFooter>
         </form>

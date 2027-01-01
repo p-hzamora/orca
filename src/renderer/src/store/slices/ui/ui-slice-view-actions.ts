@@ -2,6 +2,7 @@ import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { routeAppViewToMainWindow } from '@/lib/workspace/ownership/route-app-view-to-main-window'
 import type { UISlice } from './ui-slice-contract'
 import { rewindHistoryIndexPastView } from './workspace-navigation-history'
+import { rewindHistoryIndexPastPlanner } from './planner-page-history'
 import { isAutomationsHistoryEntry } from './automations-page-location'
 import { appendAutomationsPageEntry } from './automations-page-history'
 import type { AppStoreGet, AppStoreSet } from '../../types'
@@ -164,7 +165,14 @@ export function createUiViewActions(set: AppStoreSet, get: AppStoreGet): Partial
         activeView: state.previousViewBeforeArtifacts,
         worktreeNavHistoryIndex: rewindHistoryIndexPastView(state, 'artifacts')
       })),
+    plannerLocation: { tab: 'workflows' },
+    visitPlanner: (patch) => {
+      const location = { ...get().plannerLocation, ...patch }
+      set({ plannerLocation: location })
+      get().recordViewVisit({ kind: 'planner-page', location })
+    },
     openPlannerPage: () => {
+      get().recordViewVisit({ kind: 'planner-page', location: get().plannerLocation })
       set((state) => ({
         activeView: 'planner',
         previousViewBeforePlanner:
@@ -173,7 +181,8 @@ export function createUiViewActions(set: AppStoreSet, get: AppStoreGet): Partial
     },
     closePlannerPage: () =>
       set((state) => ({
-        activeView: state.previousViewBeforePlanner
+        activeView: state.previousViewBeforePlanner,
+        worktreeNavHistoryIndex: rewindHistoryIndexPastPlanner(state)
       })),
     openMobilePage: () => {
       if (!isMainWindow()) {

@@ -95,6 +95,13 @@ export const SETTINGS_PAGES: readonly SettingsPageDefinition[] = [
     members: ['automations']
   },
   {
+    id: 'planner',
+    group: 'agents',
+    titleKey: 'planner.title',
+    titleDefault: 'Planner',
+    members: ['planner']
+  },
+  {
     id: 'browser-computer-use',
     group: 'agents',
     titleKey: 'settings.pages.browserComputerUse',

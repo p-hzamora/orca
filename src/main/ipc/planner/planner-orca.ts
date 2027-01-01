@@ -1,6 +1,7 @@
 /** Orca side of "Execute task": the model menus and worker dispatch, through the runtime's own RPC methods (no `orca` executable). */
 import { randomUUID } from 'node:crypto'
 import path from 'node:path'
+import { errorMessage } from '#shared/errors/error-message'
 import { ORCHESTRATION_CONTRACT_VERSION } from '#shared/orchestration/orchestration-runtime-capabilities'
 import type { AgentSessionModelCatalogResult } from '#shared/agent-session/agent-session-wire'
 import type { OrcaModels } from '#shared/planner/planner-channels'
@@ -18,7 +19,9 @@ import {
 } from '../../runtime/rpc/methods/eager-rpc-method-registry'
 import { DESKTOP_RENDERER_RUNTIME_CLIENT_CAPABILITIES } from '../../runtime/client/desktop-renderer-runtime-capabilities'
 import { isRecord, isStringList } from '#shared/planner/planner-guards'
-import { agentOfModel, coordinatorSession } from './planner-dispatch'
+import { agentOfModel } from '#shared/planner/model-agent'
+import { addCoordinator } from './planner-coordinators'
+import { coordinatorSession } from './planner-dispatch'
 
 function installedAgentIds(reply: unknown): string[] {
   return isRecord(reply) && isStringList(reply.agents) ? reply.agents : []
@@ -26,6 +29,8 @@ function installedAgentIds(reply: unknown): string[] {
 
 /** Runs and workers belong to a live coordinator terminal or agent session; a desktop call has neither. */
 export const NEEDS_COORDINATOR_MARKER = 'planner_needs_coordinator'
+/** The workspace a plan is bound to no longer exists. */
+const WORKSPACE_MISSING_MARKER = 'planner_workspace_missing'
 const NEEDS_COORDINATOR_CODES: ReadonlySet<string> = new Set([
   'stable_pane_required',
   'run_required'
@@ -33,10 +38,12 @@ const NEEDS_COORDINATOR_CODES: ReadonlySet<string> = new Set([
 
 let dispatcher: RpcDispatcher | undefined
 
-async function call(
+export async function callOrca(
   runtime: OrcaRuntimeService,
   method: string,
-  params: unknown
+  params: unknown,
+  /** Lets Orca recognise a repeated change; a worker on another server needs it. */
+  requestId?: string
 ): Promise<unknown> {
   dispatcher ??= new RpcDispatcher({
     runtime,
@@ -49,7 +56,8 @@ async function call(
       authToken: 'planner-ipc',
       orchestrationContractVersion: ORCHESTRATION_CONTRACT_VERSION,
       method,
-      params
+      params,
+      ...(requestId === undefined ? {} : { orchestrationRequestId: requestId })
     },
     {
       clientId: 'desktop-renderer',
@@ -86,7 +94,7 @@ async function modelWorkspace(
 ): Promise<ModelWorkspace | undefined> {
   if (projectFolder) {
     try {
-      const shown = await call(runtime, 'worktree.show', {
+      const shown = await callOrca(runtime, 'worktree.show', {
         worktree: `path:${projectFolder}`,
         matchFolderWorkspaces: true
       })
@@ -99,7 +107,7 @@ async function modelWorkspace(
     }
   }
   try {
-    const listed = await call(runtime, 'worktree.list', {})
+    const listed = await callOrca(runtime, 'worktree.list', {})
     const worktrees = isRecord(listed) && Array.isArray(listed.worktrees) ? listed.worktrees : []
     return worktrees.map(workspaceOf).find((w) => w !== undefined)
   } catch {
@@ -112,7 +120,7 @@ export async function listOrcaModels(
   runtime: OrcaRuntimeService,
   projectFolder: string | null = null
 ): Promise<OrcaModels> {
-  const installed = installedAgentIds(await call(runtime, 'preflight.installedAgents', {}))
+  const installed = installedAgentIds(await callOrca(runtime, 'preflight.installedAgents', {}))
   const workspace = await modelWorkspace(runtime, projectFolder)
   const agents: OrcaModels['agents'] = []
   for (const id of installed) {
@@ -144,12 +152,12 @@ async function readCatalog(
 ): Promise<unknown> {
   if (workspace) {
     try {
-      return await call(runtime, 'preflight.agentModels', { agent, ...workspace })
+      return await callOrca(runtime, 'preflight.agentModels', { agent, ...workspace })
     } catch {
       // Not every agent is listed per workspace; use the host catalog.
     }
   }
-  return call(runtime, 'agentSession.modelCatalog', { agent, waitForListing: true })
+  return callOrca(runtime, 'agentSession.modelCatalog', { agent, waitForListing: true })
 }
 
 function newOperationId(): string {
@@ -168,22 +176,59 @@ async function repoPath(runtime: OrcaRuntimeService, repo: string): Promise<stri
   return found.path
 }
 
-/** Opens an agent terminal on the coordinator model in the repository's workspace; the coordinator creates its own Run. */
+/** A bound workspace that is gone is an error: the repository is never used in its place. */
+async function coordinatorWorktree(
+  runtime: OrcaRuntimeService,
+  { workspace, repo }: OrcaTarget
+): Promise<string> {
+  if (workspace === undefined) {
+    return `path:${await repoPath(runtime, repo ?? '')}`
+  }
+  const selector = path.isAbsolute(workspace) ? `path:${workspace}` : `id:${workspace}`
+  try {
+    await callOrca(runtime, 'worktree.show', { worktree: selector, matchFolderWorkspaces: true })
+  } catch (error) {
+    throw new Error(
+      errorMessage(error).includes('selector_not_found')
+        ? WORKSPACE_MISSING_MARKER
+        : errorMessage(error)
+    )
+  }
+  return selector
+}
+
+/** Opens an agent terminal on the coordinator model in the plan's workspace, else in the repository's; the coordinator creates its own Run. */
 export async function startOrcaCoordinator(
   runtime: OrcaRuntimeService,
   models: OrcaModels,
   prompt: string,
   target: OrcaTarget,
-  model: string
+  model: string,
+  effort: string | undefined,
+  store: string | null
 ): Promise<void> {
   const agent = agentOfModel(models, model)
   if (agent === undefined) {
     throw new Error(`Unknown model '${model}': no Orca agent is known for it.`)
   }
-  const repo = await repoPath(runtime, target.repo)
-  await call(
+  const worktree = await coordinatorWorktree(runtime, target)
+  const reply = await callOrca(
     runtime,
     'terminal.createAgentSession',
-    coordinatorSession(prompt, { ...target, repo }, model, agent, newOperationId())
+    coordinatorSession(prompt, worktree, { model, effort }, agent, newOperationId())
   )
+  const terminal = isRecord(reply) && isRecord(reply.terminal) ? reply.terminal : {}
+  if (store !== null && typeof terminal.handle === 'string') {
+    const { handle, tabId } = terminal
+    try {
+      await addCoordinator(target.plan, {
+        store,
+        handle,
+        tabId: typeof tabId === 'string' ? tabId : null
+      })
+    } catch (error) {
+      // The coordinator runs; only Stop plan will not find its terminal.
+      console.warn('[planner] could not save the coordinator terminal', error)
+    }
+  }
 }
