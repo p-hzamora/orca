@@ -93,6 +93,12 @@ Each task records its project: the absolute folder you ran `task create`, `plan 
 orca planner task edit TASK_ID --project /path/to/project --yes
 ```
 
+Change what a task that has not started takes from other tasks with `--takes FROM_TASK:OUTPUT` (repeat it; the given links replace all the links into the task) or remove them all with `--no-takes`. It can be combined with `--workflow`, `--param` and `--request`, and the task may take from a task added to the plan after it:
+
+```bash
+orca planner task edit TASK_ID --takes producer:spec --takes other:plan --yes
+```
+
 ### Bring in an existing project store
 
 ```bash

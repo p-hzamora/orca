@@ -17,7 +17,7 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `plan refresh PLAN_ID` | command | Brings the saved edits of its workflows and steps into the plan. `tasks` lists each one's `outcome` (`updated`, `unchanged`, `skipped`), the steps `changed` and `kept`, and a `reason`. `--preview` saves nothing; otherwise needs `--yes`. |
 | `step agent TASK_ID STEP_ID` | command | Chooses the model of one step in this task (`--model`, `--effort`) until it is claimed. |
 | `step-definition share STEP_ID` | command | Marks a step definition as shared; `--off` takes the mark off. |
-| `task edit TASK_ID` | command | Changes `--request`, `--workflow` and `--param` of a task in place, keeping its ID, plan and links. Allowed only while nothing has started. Needs `--yes`. |
+| `task edit TASK_ID` | command | Changes `--request`, `--workflow`, `--param` and the links into the task (`--takes`, `--no-takes`) in place, keeping its ID and plan. Allowed only while nothing has started. Needs `--yes`. |
 | `store import --from PATH` | command | Copies the plans, tasks, events and evidence of another store into this one, rewriting absolute evidence paths. Preview without `--yes` (exit 2); `store_clash` on an ID with other content, `--skip-clashes` to import the rest. The source is never changed. |
 
 ## Flags
@@ -37,6 +37,8 @@ accepts `--json`; the envelope is `{"ok": true, "result": ...}` or `{"ok": false
 | `--from PATH`, `--backend`, `--skip-clashes` | flags of `store import` | The source store, its backend, and import-the-rest on clashes. |
 | `--request FILE` | flag of `task edit` | A file with the new request. |
 | `--workflow W[@V]` | flag of `task edit` | Rebuilds the task from this workflow; `--param` values are then taken from the command only. A new workflow must still produce every output its links name. |
+| `--takes FROM_TASK:OUTPUT` | flag of `task edit` | Replaces all links into the task; repeatable; may name a task added later than this one. |
+| `--no-takes` | flag of `task edit` | Removes every link into the task; with `--takes` it is `invalid_usage`. |
 | `--param NAME=VALUE` | flag of `task edit` | A workflow parameter. Without `--workflow` it overrides the current value. Repeatable. |
 
 ## JSON keys
