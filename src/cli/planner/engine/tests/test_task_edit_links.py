@@ -36,7 +36,10 @@ EXTRA_FLOWS = {
     "mk-taken": ([], ["taken"]),
     "extra-only": ([], ["extra_out"]),
     "takes-both": (["done_out", "extra_out"], ["both"]),
+    "w-out": ([], ["w_out"]),
+    "w-in": (["w_out"], ["w_done"]),
 }
+WRITERS = ("w-out", "w-in")
 
 
 @pytest.fixture(autouse=True)
@@ -47,7 +50,8 @@ def extra_workflows(project: Path) -> None:
             inputs=f"inputs: [{', '.join(inputs)}]\n" if inputs else "",
             outputs=", ".join(outputs),
         )
-        (STORE / "steps" / f"{name}-step@1.yaml").write_text(head + STEP_END)
+        writes = 'writes: ["shared/**"]\n' if name in WRITERS else ""
+        (STORE / "steps" / f"{name}-step@1.yaml").write_text(head + writes + STEP_END)
         (STORE / "workflows" / f"{name}@1.yaml").write_text(WORKFLOW.format(id=name))
 
 
@@ -257,3 +261,15 @@ def test_instructions_follow_the_edited_links(capsys: pytest.CaptureFixture[str]
     assert call(capsys, "plan", "show", "p")["ready"] == ["late:n"]
     shown = call(capsys, "instructions", "p")
     assert [(x["task"], x["node"]) for x in shown["actions"]] == [("late", "n")]
+
+
+def test_overlapping_writes_follow_the_new_order(capsys: pytest.CaptureFixture[str]) -> None:
+    """`p2` waits for `p1` (same paths, created first). After `p1` takes from `p2`, `p2` runs
+    first and `p1` is the one that waits."""
+    make_plan(capsys, "p", {"p1": "w-out", "p2": "w-out"})
+    before = call(capsys, "plan", "show", "p")
+    assert (before["ready"], before["blocked"]) == (["p1:n"], {"p2:n": ["p1:n"]})
+    edit(capsys, "p1", "--workflow", "w-in", "--takes", "p2:w_out")
+    after = call(capsys, "plan", "show", "p")
+    assert after["order"] == ["p2", "p1"]
+    assert (after["ready"], after["blocked"]) == (["p2:n"], {"p1:n": ["p2:n"]})
